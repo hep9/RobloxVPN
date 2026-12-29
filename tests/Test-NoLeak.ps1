@@ -205,6 +205,20 @@ function Assert-NoMarkerInCapture($capture, [string]$label) {
     else { Check (-not $leak) ($label + ': plaintext probe marker absent from physical NIC capture') }
 }
 
+function Dump-ActivationDiagnostics([string]$label) {
+    Log ("{0}: guard did not become Active; dumping diagnostics" -f $label)
+    try {
+        $status = (& $CliExe guard-status 2>&1) -join "`n"
+        Add-Content -Path $report -Value ("--- guard-status ($label) ---`n" + $status) -Encoding UTF8
+    }
+    catch { Log ("{0}: could not read guard-status: {1}" -f $label, $_.Exception.Message) }
+    try {
+        $log = @(Get-Content -LiteralPath 'C:\ProgramData\RobloxVPN\logs\app.log' -Tail 60 -ErrorAction SilentlyContinue)
+        Add-Content -Path $report -Value ("--- app.log tail ($label) ---`n" + ($log -join "`n")) -Encoding UTF8
+    }
+    catch { Log ("{0}: could not read app.log: {1}" -f $label, $_.Exception.Message) }
+}
+
 function Get-HostHttpsCode {
     $code = (& curl.exe -4 -s -o NUL -w '%{http_code}' --max-time 12 https://www.cloudflare.com/cdn-cgi/trace 2>$null)
     return "$code"
@@ -227,6 +241,10 @@ try {
     $owner = Start-OwnerSession $SessionSeconds
     $g = Wait-GuardPhase 'Active' 45
     Check ($g -ne $null) 'A: guard reached Active'
+    if (-not $g) {
+        Dump-ActivationDiagnostics 'A'
+        throw 'A precondition failed: guard did not become Active; remaining enforcement scenarios cannot be proven. See report.txt diagnostics.'
+    }
     if ($g) {
         Check ($g.filterCount -eq 18) ("A: 18 persistent WFP filters active (got {0})" -f $g.filterCount)
         Check (Test-IcmpEchoRules) 'A: ICMPv4/ICMPv6 echo block rules present'
@@ -268,6 +286,7 @@ try {
     $owner = Start-OwnerSession $SessionSeconds
     $g = Wait-GuardPhase 'Active' 45
     Check ($g -ne $null) 'B: guard Active before disconnect'
+    if (-not $g) { Dump-ActivationDiagnostics 'B'; throw 'B precondition failed: guard did not become Active.' }
     Stop-Service -Name $tunnelService -Force -ErrorAction SilentlyContinue
     $idle = Wait-GuardPhase 'Idle' 25
     Check ($idle -ne $null) 'B: guard auto-disarmed after tunnel stop'
@@ -290,6 +309,7 @@ try {
     $owner = Start-OwnerSession $SessionSeconds
     $g = Wait-GuardPhase 'Active' 45
     Check ($g -ne $null) 'C: guard Active before crash test'
+    if (-not $g) { Dump-ActivationDiagnostics 'C'; throw 'C precondition failed: guard did not become Active.' }
     $capC = Start-PktCapture 'C-guard-crash'
     $guardProc = Get-Process -Name 'RobloxVpn.Guard' -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($guardProc) {
@@ -330,6 +350,7 @@ try {
     $owner = Start-OwnerSession $SessionSeconds
     $g = Wait-GuardPhase 'Active' 45
     Check ($g -ne $null) 'D: guard Active before WireGuard kill'
+    if (-not $g) { Dump-ActivationDiagnostics 'D'; throw 'D precondition failed: guard did not become Active.' }
     $wgSvc = Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $tunnelService } | Select-Object -First 1
     if ($wgSvc -and $wgSvc.ProcessId -gt 0) {
         Stop-Process -Id $wgSvc.ProcessId -Force -ErrorAction SilentlyContinue
