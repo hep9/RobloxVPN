@@ -174,7 +174,7 @@ if (-not $repoInfo) {
     }
     $repoInfo = Invoke-GitHub -Method POST -Path '/user/repos' -Body @{
         name        = $repoName
-        description = 'Roblox VPN public updates: installer releases and update feed. Source code is not hosted here.'
+        description = 'Roblox VPN public updates: installer releases and update feed. Open-source code: https://github.com/hep9/RobloxVPN'
         private     = $false
         auto_init   = $true
         has_issues  = $false
@@ -268,6 +268,8 @@ try {
 
 هذا المستودع عام ويحتوي فقط على مثبّتات برنامج **Roblox VPN** وملفات التحديث. لا يحتوي على
 كود المصدر ولا على أي مفاتيح VPN أو أسرار.
+
+- كود المصدر المفتوح (رخصة MIT): https://github.com/hep9/RobloxVPN
 
 ## التثبيت لأول مرة
 
