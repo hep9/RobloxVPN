@@ -45,7 +45,8 @@ param(
     [string]$Token = '',
     [switch]$SkipBuild,
     [switch]$SkipVerify,
-    [switch]$AllowDirtyBuild
+    [switch]$AllowDirtyBuild,
+    [switch]$AllowUnsignedStable
 )
 
 $ErrorActionPreference = 'Stop'
@@ -111,13 +112,18 @@ try {
 $hasCodeSigning = (-not [string]::IsNullOrWhiteSpace($CodeSigningPfx)) -or
                   (-not [string]::IsNullOrWhiteSpace($CodeSigningCertThumbprint))
 if ($Channel -eq 'release' -and -not $hasCodeSigning) {
-    throw @'
+    if (-not $AllowUnsignedStable) {
+        throw @'
 Stable (release channel) builds must be Authenticode signed. Pass
   -CodeSigningPfx <path to .pfx> -CodeSigningPfxPassword <password>
 or
   -CodeSigningCertThumbprint <thumbprint> (install the certificate in CurrentUser\My, or add -MachineStore for LocalMachine\My).
-Dev builds may remain unsigned, but they are never a public stable release.
+Pass -AllowUnsignedStable only when the maintainer explicitly accepts an unsigned stable
+release (for example before a CA-issued certificate is available). Dev builds may remain
+unsigned.
 '@
+    }
+    Write-Warning 'Publishing an unsigned STABLE release because -AllowUnsignedStable was explicitly passed. The Ed25519-signed manifest + provenance still protect integrity, but SmartScreen will not show a verified publisher.'
 }
 
 $script:github = [System.Net.Http.HttpClient]::new()
@@ -189,6 +195,9 @@ if (-not $SkipBuild) {
         if ($MachineStore) { $arguments += @('-MachineStore') }
         $arguments += @('-TimestampUrl', $TimestampUrl)
     }
+    elseif ($Channel -eq 'release' -and $AllowUnsignedStable) {
+        Write-Warning 'Publishing an unsigned STABLE build (explicit -AllowUnsignedStable).'
+    }
     elseif ($Channel -ne 'release') {
         Write-Warning 'Publishing an unsigned dev build (no Authenticode certificate supplied). Do not use this for a stable release.'
     }
@@ -207,9 +216,14 @@ foreach ($required in @($installer, ($installer + '.sha256'), $manifestPath)) {
 $installerSignature = Get-AuthenticodeSignature -LiteralPath $installer
 if ($Channel -eq 'release') {
     if ($installerSignature.Status -ne 'Valid') {
-        throw "Stable release installer is not validly Authenticode signed: $($installerSignature.Status) - $($installerSignature.StatusMessage). Refusing to publish."
+        if (-not $AllowUnsignedStable) {
+            throw "Stable release installer is not validly Authenticode signed: $($installerSignature.Status) - $($installerSignature.StatusMessage). Refusing to publish without -AllowUnsignedStable."
+        }
+        Write-Warning 'Stable installer is NOT Authenticode signed (explicit -AllowUnsignedStable); publishing with the signed Ed25519 manifest and provenance only.'
     }
-    Write-Output ("Installer Authenticode signature valid: {0}" -f $installerSignature.SignerCertificate.Subject)
+    else {
+        Write-Output ("Installer Authenticode signature valid: {0}" -f $installerSignature.SignerCertificate.Subject)
+    }
 } elseif ($installerSignature.Status -ne 'Valid') {
     Write-Warning 'Dev installer is not Authenticode signed (allowed for dev builds).'
 }

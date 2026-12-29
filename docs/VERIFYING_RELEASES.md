@@ -3,8 +3,11 @@
 The currently published Roblox VPN installers are **not Authenticode code-signed yet**, so
 Windows SmartScreen may warn. Do not rely on the warning alone: verify the file's SHA-256
 against the signed manifest, or build from source. `build\package.ps1` now supports
-Authenticode signing (`-CodeSigningPfx` / `-CodeSigningCertThumbprint`) and stable publishing is
-blocked until the installer signature is valid; a CA-issued certificate is still required.
+Authenticode signing (`-CodeSigningPfx` / `-CodeSigningCertThumbprint`). Stable publishing is
+refused by default without a valid signature, but the maintainer can explicitly publish an
+unsigned stable release with `-AllowUnsignedStable` (as done for the releases before a CA-issued
+certificate is available). Unsigned installers are bound to their signed Ed25519 manifest,
+SHA-256 and signed provenance only; SmartScreen will warn.
 
 ## 1. ⬇️ Download from the official place
 

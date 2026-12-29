@@ -168,7 +168,10 @@ The tests in `tests/security` exercise overlap acceptance and revoked-key reject
 - Existing published installers are **not** Authenticode-signed (no CA-issued certificate was
   available), so SmartScreen will not show a verified publisher. `build\package.ps1` supports
   Authenticode signing (`-CodeSigningPfx` / `-CodeSigningCertThumbprint`); stable publishing is
-  now blocked until the installer signature is `Valid`. The Ed25519 signature authenticates the
+  refused by default until the installer signature is `Valid`. The maintainer can pass
+  `-AllowUnsignedStable` to explicitly publish an unsigned stable release (the signed Ed25519
+  manifest and provenance still protect integrity; SmartScreen will not show a verified
+  publisher). The Ed25519 signature authenticates the
   manifest, and the installer is bound to it through the SHA-256 + size.
 - Third-party sources such as the `.NET` / VC++ runtimes and Roblox installer are verified
   separately (pinned hashes / Authenticode signer checks).

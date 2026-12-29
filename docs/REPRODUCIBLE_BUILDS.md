@@ -65,10 +65,12 @@ dotnet build src\RobloxVPN.sln -c Release --no-restore
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version 2.6.0-dev -Channel dev
 ```
 
-For a stable release `publish-github.ps1` additionally requires a **trusted** Authenticode
-certificate (`-CodeSigningPfx` + password, or `-CodeSigningCertThumbprint`) and refuses to publish
-an installer whose `Get-AuthenticodeSignature` status is not `Valid`. Pass the same certificate to
-`package.ps1` when building manually.
+For a stable release `publish-github.ps1` requires a **trusted** Authenticode certificate
+(`-CodeSigningPfx` + password, or `-CodeSigningCertThumbprint`) by default and refuses to publish
+an installer whose `Get-AuthenticodeSignature` status is not `Valid`. The maintainer can pass
+`-AllowUnsignedStable` to explicitly publish an accepted unsigned stable release; its provenance
+then records `authenticodeSigned=false`. Pass the same certificate to `package.ps1` when building
+manually.
 
 ## Signed release provenance
 
