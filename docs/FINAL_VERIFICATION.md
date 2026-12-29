@@ -10,13 +10,16 @@ A requirement with multiple independent tests is split into rows so each result 
 
 ## How this phase was run
 
-- The editing session was **not elevated** (ordinary user `M\mh201`). It therefore could not run
-  WFP, firewall, guard-service, tunnel, reboot or installation tests. Those remain **NOT TESTED**
-  until an elevated run on a real Windows machine.
-- No release, feed, GitHub asset or public evidence was published in this phase.
-- Local evidence for the checks that were executed is stored under
-  `reports/evidence/final-phase-20261229-*.txt` and
-  `reports/release-verification/20261229-175531/` (both excluded from git).
+- The editing session was **not elevated** (ordinary user `M\mh201`); elevated checks were run
+  through UAC-launched orchestrators (`tests/helpers/Run-Elevated-Retest.ps1`) on 2026-12-29.
+- **Published (user command, 2026-12-29):** stable **v2.5.12** (21:40) and dev **v2.5.13-dev**
+  (21:41), plus dev v2.5.12-dev earlier (21:31). All installers are Authenticode-unsigned; the
+  update manifests and provenance are Ed25519-signed with the pinned key. `releases/latest` is
+  v2.5.12. Stable v2.5.12 was released via the explicit `-AllowUnsignedStable` override.
+- Evidence: elevated test logs under `C:\Users\Public\RobloxVPN-Retest\run-*-*` (18:08 run under
+  `C:\ProgramData\RobloxVPN\reports\final-verification\final-20261229-180819\`), release
+  verification under `reports/release-verification/`, and local summaries under
+  `reports/evidence/final-phase-20261229-*.txt` (reports are excluded from git).
 
 ## P0 — Required runtime tests
 
@@ -66,14 +69,14 @@ P0-6 (full clean install) or P0-7.
 | ID | Required item | Status | Evidence / remaining gap |
 |----|---------------|--------|--------------------------|
 | P1-1a | Authenticode signing implementation for the installer | **PASS** (self-signed path) | `build/package.ps1` signs the installer with `signtool` (PFX or certificate thumbprint), RFC3161 timestamps it, verifies `Get-AuthenticodeSignature = Valid` before hashing, and `build/publish-github.ps1` refuses a stable release unless the installer signature is valid (the maintainer can override explicitly with `-AllowUnsignedStable`). Self-signed test in `tests/Test-AuthenticodeSigning.ps1`: signature embedded, timestamp present, tampering invalidates it → PASS. Evidence: `reports/evidence/final-phase-20261229-authenticode-selftest.txt`. |
-| P1-1b | Trusted production Authenticode signature on a published installer | **NOT TESTED** | No CA-issued code-signing certificate exists on this machine. Self-signed certificates show `UnknownError` (untrusted root) by design. The existing v2.5.10 / v2.5.11-dev installers are unsigned. |
+| P1-1b | Trusted production Authenticode signature on a published installer | **NOT TESTED** | No CA-issued code-signing certificate exists on this machine. Self-signed certificates show `UnknownError` (untrusted root) by design. The stable **v2.5.12** and dev **v2.5.13-dev** installers (published 2026-12-29 21:40–21:41) are intentionally unsigned via `-AllowUnsignedStable` / dev channel; they are protected by the signed Ed25519 manifest, SHA-256 and signed provenance only. Existing v2.5.10 / v2.5.12-dev are also unsigned. |
 | P1-2a | TPM/CNG-backed protection of the Ed25519 private signing key | **PASS** | `RobloxVpn.Cli protect-signing-key` sealed the real Ed25519 seed with a non-exportable CNG RSA key in **Microsoft Platform Crypto Provider** (TPM), RSA-OAEP-SHA256. Blob: `%LOCALAPPDATA%\RobloxVPN-Signing\update-signing-key-2026.rvpn-cng.json`. Signing a manifest with `--cng-blob` and verifying it succeeded; software KSP path also passed in unit tests (24 pass / 1 admin-only skip). Evidence: `reports/evidence/final-phase-20261229-cng-tpm.txt`. |
 | P1-2b | Retire the unencrypted PEM copy of the signing key | **PASS** | The CNG blob was re-verified by signing and verifying a manifest with the TPM-backed key; then the user-level `ROBLOX_VPN_SIGNING_KEY` was pointed at `%LOCALAPPDATA%\RobloxVPN-Signing\update-signing-key-2026.rvpn-cng.json` and the plaintext PEM was deleted (2026-12-29 ~21:37). Only the sealed blob remains in the signing folder. Note: the blob is only usable with the non-exportable TPM key on this Windows user/machine; there is no portable plaintext backup. |
 | P1-3a | Reproducible-build documentation + local release provenance | **PASS** (local) | Added `docs/REPRODUCIBLE_BUILDS.md`. `build/package.ps1` writes `*.provenance.json` (source commit, dirty flag, SDK, installer hash/size, Authenticode info); `RobloxVpn.Cli sign-file` / `verify-file` sign/verify it with Ed25519; `build/publish-github.ps1` refuses dirty trees and uploads signed provenance. Verified locally on a test build (dirty=true recorded) and on a signed/verification round-trip; tampering the file is rejected. |
 | P1-3b | Bit-reproducible installer rebuild | **NOT TESTED** | The installer/Inno build is not yet bit-reproducible. The provenance asset binds metadata to the installer hash; it does not prove a byte-identical rebuild. |
-| P1-3c | Published signed provenance for a release | **PASS** for v2.5.12-dev; older releases lack it | `v2.5.12-dev` publishes `RobloxVPN-Setup-2.5.12-dev.exe.provenance.json` + `.sig.json`; `build/verify-release.ps1` verified the Ed25519 signature, installer-hash/version binding and `sourceCommit=13367101e9af0d3047a92ecea46c91a3592f07c6` with `sourceDirty=false` in main and mirror (26 checks, 0 failures, 2 notes for stable). v2.5.10 / v2.5.11-dev have no provenance asset. |
-| P1-4 | Stable release assets match the exact reviewed source commit | **NOT TESTED** for stable v2.5.10; **PASS** for dev v2.5.12-dev | The new dev release's signed provenance binds its installer hash to clean source commit `1336710` (uploaded 2026-12-29). Stable v2.5.10 still has no signed provenance and no bit-identical rebuild; tag history does not prove it (21 older tags at `37dfd18`; `v2.5.10` tag `2d022fb` vs feed commit `9279854`). |
-| P1-5a | Current stable/dev feed manifests verify against the pinned Ed25519 key | **PASS** | After publishing dev 2.5.12-dev: `build/verify-release.ps1` verified stable 2.5.10 and dev 2.5.12-dev in `hep9/RobloxVPN` and mirrored in `hep9/RobloxVPN-Releases`, installer SHA-256/size/URL, `.sha256`, and the dev provenance signature — **26 checks, 0 failures, 2 notes** (stable has no provenance asset). |
+| P1-3c | Published signed provenance for a release | **PASS** for v2.5.12 and v2.5.13-dev; older releases lack it | Both new releases publish `.provenance.json` + `.sig.json`. `build/verify-release.ps1` verified Ed25519 signatures, installer-hash/version binding and source commits in main and mirror: stable `v2.5.12` → `ef3849816d2cf9b4f3446e917574c4c689eaf453`; dev `v2.5.13-dev` → `58b441a294409313d0532b2ccc036b848a104a79`; both `sourceDirty=false` (**34 checks, 0 failures, 0 notes**, 2026-12-29 21:42). `v2.5.12-dev` (commit `1336710`) also had verified provenance; v2.5.10 / older releases do not. |
+| P1-4 | Stable release assets match the exact reviewed source commit | **PASS** for stable v2.5.12; **NOT TESTED** for older v2.5.10 | Stable `v2.5.12` carries signed provenance binding its installer hash (`58eebafb…009b`, 10.4 MB) to clean commit `ef3849816d2cf9b4f3446e917574c4c689eaf453`; the installer is intentionally unsigned. This proves publisher-recorded provenance, not a bit-identical independent rebuild (still NOT TESTED). Old stable v2.5.10 has no signed provenance and tag history does not prove it. |
+| P1-5a | Current stable/dev feed manifests verify against the pinned Ed25519 key | **PASS** | After publishing stable 2.5.12 and dev 2.5.13-dev: `build/verify-release.ps1` verified both manifests, installer SHA-256/size/URL, `.sha256`, and both signed provenance assets in `hep9/RobloxVPN` and mirrored in `hep9/RobloxVPN-Releases` — **34 checks, 0 failures, 0 notes** (2026-12-29 21:42). |
 | P1-5b | Every published release asset checked | **PASS** (archive hashes) | `build/verify-release.ps1 -AllReleases`: all **23** release installers match their published `.sha256` assets (43 checks total, 0 failures). Evidence: `reports/release-verification/20261229-175531/`. |
 | P1-5c | Every historical release verified against a **signed manifest** | **NOT TESTED / NOT VERIFIABLE** | Only the current channel feeds are signed; the 22 earlier releases predate manifest signing and have no signed manifest or signed provenance asset. Hash-matching their `.sha256` proves archive consistency only, not authenticity/provenance. |
 
