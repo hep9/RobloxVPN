@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.ServiceProcess;
 
 namespace RobloxVpn.Core;
@@ -68,13 +69,95 @@ public static class IcmpEchoBlocker
 
     public static (bool Ok, string Message) AreBlocked()
     {
-        var v4 = RunNetsh($"advfirewall firewall show rule name=\"{RuleNameV4}\"");
-        if (v4.ExitCode != 0 || v4.Output.IndexOf(RuleNameV4, StringComparison.OrdinalIgnoreCase) < 0)
-            return (false, "ICMPv4 echo block rule missing.");
-        var v6 = RunNetsh($"advfirewall firewall show rule name=\"{RuleNameV6}\"");
-        if (v6.ExitCode != 0 || v6.Output.IndexOf(RuleNameV6, StringComparison.OrdinalIgnoreCase) < 0)
-            return (false, "ICMPv6 echo block rule missing.");
-        return (true, "ICMP echo blocking rules present.");
+        try
+        {
+            if (!FirewallServiceRunning())
+                return (false, "Windows Firewall service (MpsSvc) is not running.");
+
+            // Presence by name is not enough: an administrator (or malware running as admin)
+            // could keep the rule name and change its action to Allow, disable it, narrow its
+            // profiles, or widen/narrow the ICMP type. Inspect the live rule properties through
+            // the Windows Firewall COM policy API (locale-independent, no netsh output parsing).
+            Type? policyType = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
+            if (policyType == null)
+                return (false, "Windows Firewall COM policy API is unavailable.");
+            object? policy = Activator.CreateInstance(policyType);
+            if (policy == null)
+                return (false, "Could not open the Windows Firewall policy.");
+            try
+            {
+                var v4 = FindMatchingRule(policy, RuleNameV4, protocol: 1, icmpType: "8");
+                if (!v4.Ok)
+                    return (false, "ICMPv4 echo block rule missing or tampered: " + v4.Message);
+                var v6 = FindMatchingRule(policy, RuleNameV6, protocol: 58, icmpType: "128");
+                if (!v6.Ok)
+                    return (false, "ICMPv6 echo block rule missing or tampered: " + v6.Message);
+                return (true, "ICMP echo blocking rules present and verified (outbound block, IPv4 type 8 / IPv6 type 128, all profiles).");
+            }
+            finally
+            {
+                try { Marshal.FinalReleaseComObject(policy); } catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            return (false, "Could not inspect the ICMP echo firewall rules: " + ex.Message);
+        }
+    }
+
+    private static (bool Ok, string Message) FindMatchingRule(object policy, string name, int protocol, string icmpType)
+    {
+        dynamic rules = ((dynamic)policy).Rules;
+        dynamic? rule = null;
+        try
+        {
+            // INetFwRules::Item takes the rule NAME (not a numeric index). Calling it with an
+            // integer (as an earlier version did) raises ERROR_FILE_NOT_FOUND for every rule and
+            // made activation fail after the COM-based validation was introduced. Look the rule
+            // up by name and inspect its live properties.
+            try
+            {
+                rule = rules.Item(name);
+            }
+            catch
+            {
+                return (false, "rule not found");
+            }
+            if (rule == null) return (false, "rule not found");
+
+            if (!Convert.ToBoolean(rule.Enabled)) return (false, "rule is disabled");
+            if (Convert.ToInt32(rule.Direction) != 2) return (false, "direction is not outbound");
+            if (Convert.ToInt32(rule.Action) != 0) return (false, "action is not block");
+            if (Convert.ToInt32(rule.Protocol) != protocol)
+                return (false, "protocol is not the expected ICMP protocol");
+            int profiles = Convert.ToInt32(rule.Profiles);
+            if ((profiles & 7) != 7)
+                return (false, "rule does not apply to Domain, Private and Public profiles");
+
+            string types = Convert.ToString(rule.IcmpTypesAndCodes) ?? "";
+            bool typeOk = false;
+            foreach (var raw in types.Split(new[] { ';', ',' },
+                         StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (raw == "*") { typeOk = true; continue; }
+                var parts = raw.Split(':', 2);
+                if (!string.Equals(parts[0].Trim(), icmpType, StringComparison.OrdinalIgnoreCase)) continue;
+                string code = parts.Length > 1 ? parts[1].Trim() : "";
+                if (code.Length == 0 || code == "*" || code.Equals("any", StringComparison.OrdinalIgnoreCase) ||
+                    code == "0" || code == "65535")
+                    typeOk = true;
+            }
+            if (!typeOk) return (false, "ICMP type/code is not the expected echo request");
+            return (true, "");
+        }
+        catch (Exception ex)
+        {
+            return (false, "could not inspect rule properties: " + ex.Message);
+        }
+        finally
+        {
+            if (rule != null) { try { Marshal.FinalReleaseComObject(rule); } catch { } }
+        }
     }
 
     public static (bool Ok, string Message) Remove()

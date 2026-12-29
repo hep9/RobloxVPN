@@ -121,7 +121,11 @@ On a machine with a working WireGuard config, the environment account and Roblox
 - `Test-AssociationFlow.ps1`: all checks PASS (the interactive default-app click is manual).
 - `Test-NoLeak.ps1`: PASS (41 checks, 0 failures, 0 skips) — elevated evidence recorded
   2026-12-29 17:26–17:28.
-- `tests/security`: 23 PASS / 0 FAIL / 0 SKIP when elevated (22 PASS / 1 SKIP as non-admin).
+- `tests/security`: 25 PASS / 0 FAIL when elevated with a TPM; on a non-elevated
+  developer machine with a TPM: 24 PASS / 0 FAIL / 1 SKIP (the elevated-only filesystem test).
+  Without a TPM the TPM CNG test is also skipped. Run it via the .NET host
+  (`dotnet tests\security\bin\x64\Release\net10.0-windows\RobloxVpn.SecurityTests.dll`) in
+  sandboxed shells where a directly launched apphost may have a restricted token.
 
 Free VPN servers can be unavailable or drop egress during a long test run. A timeout in
 `VPN egress probe timed out` is a provider/network problem, not proof of a WFP failure; fix
@@ -168,3 +172,47 @@ the VPN configuration and re-run. A real isolation failure appears as an explici
   if interrupted.
 - `RobloxVpn.Cli.exe setup-info`, `vpn-normalize <file>`, `audio-list` — additional
   diagnostics.
+
+## Final-verification scripts (added 2026-12-29)
+
+These cover the remaining P0 scenarios and were authored **but not executed** in the non-elevated
+editing session. Their status is tracked in [FINAL_VERIFICATION.md](FINAL_VERIFICATION.md); a
+prepared script is not a PASS.
+
+```powershell
+# Elevated, no user session, working WireGuard config:
+#   EnvProcess  – cmd.exe/powershell.exe under RobloxEnv removed by SID sweep before filters go
+#   DnsExfil    – direct UDP/TCP sockets to 1.1.1.1:53 / 8.8.8.8:53 with the guard dead, plus pktmon
+#   Tamper      – firewall rule changed to Allow; WFP filter deleted; block filter re-added as Permit
+#   Blackhole   – local firewall drop of the WireGuard endpoint UDP while Wintun stays Up
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-FinalVerification.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-FinalVerification.ps1 -Scenario Tamper
+
+# Real reboot / forced power interruption (two phases):
+#   Arm starts a real protected session and records Active + 18 filters; -Reboot issues a forced
+#   restart. Otherwise reboot/power-cut manually, then run Verify after boot. Verify requires
+#   OS events 41/6008 for a forced interruption and lastCleanupReason=startup-recovery.
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Reboot.ps1 -Phase Arm
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Reboot.ps1 -Phase Verify
+
+# Non-destructive helpers (no VPN needed):
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-PowerShellSyntax.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-AuthenticodeSigning.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\verify-release.ps1 -AllReleases
+
+# Sanitize text/JSON reports into a staging folder (does NOT publish; raw pcaps are excluded):
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\helpers\Sanitize-Evidence.ps1 `
+  -SourceDir 'C:\ProgramData\RobloxVPN\reports\no-leak\<stamp>' -DestDir "$env:TEMP\rvpn-public-evidence"
+```
+
+Notes:
+
+- `Test-FinalVerification.ps1` marks selected scenarios that could not start (for example the VPN
+  did not reach Active) as **NOT TESTED**, and a completed scenario with any failed check as
+  **FAIL**. Evidence (`report.txt`, `results.json`, pcapng/txt when pktmon is available) is written
+  under `C:\ProgramData\RobloxVPN\reports\final-verification\<stamp>\`.
+- `Test-Reboot.ps1 -Phase Verify` never reports a forced interruption unless Windows logged an
+  unexpected-shutdown event after the Arm time. A clean restart is accepted only with either
+  `startup-recovery` or an already-clean state.
+- `wfp-tamper <0..17> [delete|permit]` is a CLI diagnostic used only by the tamper test. It
+  mutates RobloxVPN's own WFP filters and requires elevation; never use it outside a test.

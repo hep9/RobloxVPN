@@ -1,8 +1,10 @@
 # ✅ VERIFYING_RELEASES — check what you download
 
-The Roblox VPN installer is **not code-signed yet**, so Windows SmartScreen may warn. Do not
-rely on the warning alone: verify the file's SHA-256 against the published manifest, or
-build from source.
+The currently published Roblox VPN installers are **not Authenticode code-signed yet**, so
+Windows SmartScreen may warn. Do not rely on the warning alone: verify the file's SHA-256
+against the signed manifest, or build from source. `build\package.ps1` now supports
+Authenticode signing (`-CodeSigningPfx` / `-CodeSigningCertThumbprint`) and stable publishing is
+blocked until the installer signature is valid; a CA-issued certificate is still required.
 
 ## 1. ⬇️ Download from the official place
 
@@ -29,9 +31,22 @@ The hash printed by `Get-FileHash` must match the hash in the `.sha256` file **a
 - Stable: <https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-stable.json>
 - Dev: <https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-dev.json>
 
-The manifest also contains the exact expected file size and the download URL. For example
-at the time of writing the stable manifest was `v2.5.9` with
-SHA-256 `2606c93f…1af3ed7`; always use the live manifest for the version you are installing.
+The manifest also contains the exact expected file size and the download URL. Always use the
+live manifest for the version you are installing. Manifests are Ed25519-signed with the pinned
+key `rvpn-26b7af5c`; the built CLI can verify one:
+
+```powershell
+dotnet RobloxVpn.Cli.dll verify-manifest .\update-stable.json
+```
+
+Newer releases also publish `.provenance.json` + `.provenance.json.sig.json` assets recording
+the source commit and clean/dirty state that produced the installer hash. The full feed/release
+verification script is read-only:
+
+```powershell
+.\build\verify-release.ps1            # current signed stable + dev feeds/assets
+.\build\verify-release.ps1 -AllReleases   # also hash-check every published installer
+```
 
 If `Get-FileHash` does not match, **do not run the file** — delete it and download again
 from the official Releases page.
@@ -76,4 +91,5 @@ The solution targets `net10.0-windows` and uses the MIT-licensed dependencies li
   repository/account is compromised, both could change. Code signing of the installer is on
   the project roadmap.
 - 🧾 **Source:** the repository contains the full source and build scripts; comparing the
-  release manifest version with a source checkout + changelog is encouraged.
+  signed provenance asset (source commit, dirty flag, installer hash) with a source checkout is
+  encouraged. Reproducibility limits are documented in `docs/REPRODUCIBLE_BUILDS.md`.

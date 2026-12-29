@@ -35,6 +35,8 @@ internal static class Program
         Run("ed25519: key outside validity window rejected", Ed25519KeyOutsideWindow);
         Run("ed25519: not-yet-valid key rejected", Ed25519KeyNotYetValid);
         Run("ed25519: repository feeds verify with pinned production key", Ed25519RepositoryFeeds);
+        Run("cng: software KSP seals Ed25519 seed and signs a manifest", CngSoftwareRoundTrip);
+        Run("cng: TPM-backed key seals Ed25519 seed and signs a manifest (needs TPM)", CngTpmRoundTrip);
         Run("updateservice: legacy manifest reader accepts signed feed", LegacyReaderAcceptsSignedFeed);
         Run("update service: signed downgrade manifest rejected", UpdateServiceDowngradeRejected);
         Run("update service: unsigned manifest rejected", UpdateServiceUnsignedRejected);
@@ -64,6 +66,8 @@ internal static class Program
         {
             _fail++;
             Console.WriteLine("FAIL  " + name + " — " + ex.GetType().Name + ": " + ex.Message);
+            if (Environment.GetEnvironmentVariable("RVPN_TEST_TRACE") == "1")
+                Console.WriteLine(ex.ToString());
         }
     }
 
@@ -447,6 +451,66 @@ internal static class Program
         }
     }
 
+    private static string MakeTestKeyPem(Ed25519PrivateKeyParameters privateKey)
+    {
+        byte[] seed = privateKey.GetEncoded();
+        byte[] prefix = Convert.FromHexString("302e020100300506032b657004220420");
+        byte[] der = prefix.Concat(seed).ToArray();
+        string body = Convert.ToBase64String(der, Base64FormattingOptions.InsertLineBreaks);
+        return "-----BEGIN PRIVATE KEY-----\n" + body + "\n-----END PRIVATE KEY-----\n";
+    }
+
+    private static void CngRoundTrip(string provider)
+    {
+        string root = NewTempDir();
+        string keyName = "rvpn-sectest-" + Guid.NewGuid().ToString("N");
+        string blob = Path.Combine(root, "key.rvpn-cng.json");
+        bool created = false;
+        try
+        {
+            var (priv, pub) = NewKey();
+            string pem = Path.Combine(root, "key.pem");
+            File.WriteAllText(pem, MakeTestKeyPem(priv));
+            CngKeyProtectionInfo info;
+            try
+            {
+                info = SigningKeyStore.Protect(pem, blob, keyName, provider, "test-cng");
+                created = true;
+            }
+            catch (Exception ex) when (provider == "tpm")
+            {
+                throw new SkipException("TPM Platform Crypto Provider unavailable: " + ex.Message);
+            }
+            string expectedKind = provider == "tpm" ? "tpm" : "software";
+            Assert(info.ProviderKind == expectedKind, "unexpected provider kind: " + info.ProviderKind);
+            Assert(info.PublicKeyHex == pub, "protected blob public key differs from the generated key");
+
+            var unsealed = SigningKeyStore.Unprotect(blob);
+            Assert(UpdateManifestSigner.GetPublicKeyHex(unsealed) == pub, "unsealed public key differs");
+
+            var manifest = UpdateManifestSigner.LoadManifest(RepoFile("tests", "fixtures", "update-unsigned.json"))
+                           ?? throw new Exception("could not load unsigned fixture");
+            UpdateManifestSigner.Sign(manifest, unsealed, "test-cng", Now, Now.AddDays(30));
+            var ok = UpdateManifestSigner.Verify(manifest, Now.AddHours(1), new[] { KeyFor("test-cng", pub) });
+            Assert(ok.Ok, "manifest signed with the unsealed CNG key was rejected: " + ok.Message);
+
+            manifest.Version += "-tamper";
+            var bad = UpdateManifestSigner.Verify(manifest, Now.AddHours(1), new[] { KeyFor("test-cng", pub) });
+            Assert(!bad.Ok, "tampered manifest signed with the unsealed CNG key was accepted");
+        }
+        finally
+        {
+            if (created)
+            {
+                try { SigningKeyStore.DeletePersistedKey(blob); } catch { }
+            }
+            TryDeleteTree(root);
+        }
+    }
+
+    private static void CngSoftwareRoundTrip() => CngRoundTrip("software");
+    private static void CngTpmRoundTrip() => CngRoundTrip("tpm");
+
     /// <summary>Shape of the pre-signing manifest reader (only the old fields).</summary>
     private sealed class LegacyManifest
     {
@@ -466,11 +530,15 @@ internal static class Program
     {
         string path = RepoFile("feed", "update-stable.json");
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var legacy = JsonSerializer.Deserialize<LegacyManifest>(File.ReadAllText(path), options);
+        string json = File.ReadAllText(path);
+        var legacy = JsonSerializer.Deserialize<LegacyManifest>(json, options);
         Assert(legacy != null, "legacy reader could not deserialize signed feed");
+        using var document = JsonDocument.Parse(json);
+        string currentVersion = document.RootElement.GetProperty("version").GetString() ?? "";
         Assert(legacy!.Schema == 1 && legacy.Product == "RobloxVPN" && legacy.Channel == "stable",
             "legacy fields missing after deserialization");
-        Assert(legacy.Version == "2.5.9" && legacy.Sha256.Length == 64 && legacy.Size > 0,
+        Assert(legacy.Version == currentVersion && currentVersion.Length > 0 &&
+               legacy.Sha256.Length == 64 && legacy.Size > 0,
             "legacy readable values changed");
     }
 
@@ -514,7 +582,11 @@ internal static class Program
         var r = UpdateService.CheckAsync(RepoFile("feed", "update-stable.json")).GetAwaiter().GetResult();
         Assert(r.Ok, "signed stable feed rejected: " + r.Message);
         Assert(r.Manifest != null && r.Manifest.KeyId == "rvpn-26b7af5c", "unexpected key id");
-        Assert(r.UpdateAvailable && r.Manifest!.Version == "2.5.9", "stable feed should be available over test build 2.4.0");
+        using var document = JsonDocument.Parse(File.ReadAllText(RepoFile("feed", "update-stable.json")));
+        string currentVersion = document.RootElement.GetProperty("version").GetString() ?? "";
+        Assert(r.Manifest!.Version == currentVersion, "stable feed version mismatch: " + r.Manifest.Version);
+        Assert(r.UpdateAvailable || currentVersion == AppInfo.Version,
+            "signed stable feed should parse cleanly against test build " + AppInfo.Version);
     }
 
     private sealed class SkipException : Exception

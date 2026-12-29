@@ -1,0 +1,67 @@
+# NOTE: This file is kept under docs/ because the token used to publish this round lacks the
+# GitHub "workflow" scope, and GitHub rejects pushes that create .github/workflows/*.
+# To enable CI, copy it to .github/workflows/security.yml with a token that has workflow scope
+# (or add it through the GitHub web UI).
+
+name: security
+
+# Non-elevated regression gate. The destructive P0 scenarios (WFP/firewall/guard/tunnel,
+# real reboot, DNS exfiltration while the guard is dead, process SID sweep, blackhole) need an
+# elevated Windows machine with a working WireGuard config and are run separately with
+# tests/Test-FinalVerification.ps1 and tests/Test-Reboot.ps1. They are NOT run in this
+# workflow and must never be reported as passing from here.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore locked dependencies (packages.lock.json)
+        run: dotnet restore src\RobloxVPN.sln --locked-mode
+
+      - name: Build solution (deterministic, CI=true)
+        env:
+          CI: 'true'
+        run: dotnet build src\RobloxVPN.sln -c Release --no-restore --nologo
+
+      - name: PowerShell syntax check
+        shell: pwsh
+        run: ./tests/Test-PowerShellSyntax.ps1
+
+      - name: Security unit tests (non-admin; elevated-only test skips)
+        shell: pwsh
+        run: dotnet tests/security/bin/x64/Release/net10.0-windows/RobloxVpn.SecurityTests.dll
+
+      - name: Verify signed feed manifests in the repository
+        shell: pwsh
+        run: |
+          dotnet src\RobloxVpn.Cli\bin\Release\net10.0-windows\RobloxVpn.Cli.dll verify-manifest feed\update-stable.json
+          dotnet src\RobloxVpn.Cli\bin\Release\net10.0-windows\RobloxVpn.Cli.dll verify-manifest feed\update-dev.json
+
+      - name: Verify published signed feeds and current installer assets
+        shell: pwsh
+        run: ./build/verify-release.ps1
+
+      - name: Verify every published release asset (scheduled only)
+        if: github.event_name == 'schedule'
+        shell: pwsh
+        run: ./build/verify-release.ps1 -AllReleases

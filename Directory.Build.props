@@ -1,0 +1,11 @@
+<Project>
+  <!-- Build reproducibility / supply-chain basics shared by every project. -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- CI sets CI=true: embeds source-link mapping and makes builds path-independent. -->
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <EnableSourceLink>true</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using RobloxVpn.Core;
@@ -32,6 +33,46 @@ internal static class Program
             {
                 using var wfp = new WfpIsolation();
                 Console.WriteLine(wfp.CountInstalled());
+                return 0;
+            }
+
+            if (command == "wfp-tamper")
+            {
+                // Diagnostic/verification helper only: mutate one of our own WFP filters so the
+                // tamper-detection test can prove the guard notices and tears down fail-closed.
+                if (args.Length < 2 || !int.TryParse(args[1], out int filterIndex) ||
+                    filterIndex < 0 || filterIndex > 17)
+                {
+                    Console.Error.WriteLine("Usage: wfp-tamper <0..17> [delete|permit]");
+                    return 2;
+                }
+                string mode = args.Length > 2 ? args[2].ToLowerInvariant() : "delete";
+                using var wfp = new WfpIsolation();
+                if (mode == "delete")
+                {
+                    wfp.TamperDeleteForTest(filterIndex);
+                }
+                else if (mode is "permit" or "replace-permit")
+                {
+                    var tamperSettings = AppSettings.Load();
+                    ulong tamperLuid = WfpIsolation.TryGetInterfaceLuid(tamperSettings.TunnelInterface);
+                    if (tamperLuid == 0)
+                    {
+                        Console.Error.WriteLine("The tunnel interface does not exist.");
+                        return 1;
+                    }
+                    wfp.TamperReplaceBlockWithPermitForTest(tamperSettings, tamperLuid, filterIndex);
+                }
+                else
+                {
+                    Console.Error.WriteLine("Unknown wfp-tamper mode. Use delete or permit.");
+                    return 2;
+                }
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    ok = true, filterIndex, mode, installedAfter = wfp.CountInstalled(),
+                    stillVerified = wfp.IsApplied(includeDns: true)
+                }, JsonOptions));
                 return 0;
             }
 
@@ -125,6 +166,32 @@ internal static class Program
                 WriteOutcome(completed);
                 return completed.Ok ? 0 : 1;
             }
+            if (command is "protect-signing-key" or "protect-key")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("protect-signing-key requires the path to a PKCS#8 Ed25519 PEM file.");
+                    return 2;
+                }
+                string pemPath = args[1];
+                string blobPath = GetOption(args, "--out") ?? Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "RobloxVPN-Signing", "update-signing-key-2026.rvpn-cng.json");
+                string keyName = GetOption(args, "--key-name") ?? SigningKeyStore.DefaultKeyName;
+                string provider = GetOption(args, "--provider") ?? "auto";
+                string keyId = GetOption(args, "--key-id") ?? UpdateManifestSigner.PinnedKeys[0].KeyId;
+                try
+                {
+                    var info = SigningKeyStore.Protect(pemPath, blobPath, keyName, provider, keyId);
+                    Console.WriteLine(JsonSerializer.Serialize(info, JsonOptions));
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Could not protect the signing key: " + ex.Message);
+                    return 1;
+                }
+            }
             if (command is "sign-manifest" or "sign-update-manifest")
             {
                 if (args.Length < 2)
@@ -134,6 +201,7 @@ internal static class Program
                 }
                 string manifestPath = args[1];
                 string? keyFile = GetOption(args, "--key");
+                string? cngBlob = GetOption(args, "--cng-blob");
                 string keyId = GetOption(args, "--key-id") ?? UpdateManifestSigner.PinnedKeys[0].KeyId;
                 int days = 180;
                 string? daysText = GetOption(args, "--days");
@@ -142,9 +210,19 @@ internal static class Program
                     Console.Error.WriteLine("--days must be between 1 and 400.");
                     return 2;
                 }
-                if (string.IsNullOrWhiteSpace(keyFile) || !File.Exists(keyFile))
+                if (string.IsNullOrWhiteSpace(keyFile) && string.IsNullOrWhiteSpace(cngBlob))
                 {
-                    Console.Error.WriteLine("--key <PKCS#8 Ed25519 PEM file outside the repository> is required.");
+                    Console.Error.WriteLine("--key <PKCS#8 Ed25519 PEM file> or --cng-blob <CNG-protected blob> (both outside the repository) is required.");
+                    return 2;
+                }
+                if (!string.IsNullOrWhiteSpace(cngBlob) && !File.Exists(cngBlob))
+                {
+                    Console.Error.WriteLine("CNG signing-key blob not found: " + cngBlob);
+                    return 2;
+                }
+                if (string.IsNullOrWhiteSpace(cngBlob) && !File.Exists(keyFile))
+                {
+                    Console.Error.WriteLine("Signing key file not found: " + keyFile);
                     return 2;
                 }
                 try
@@ -152,13 +230,22 @@ internal static class Program
                     var manifest = UpdateManifestSigner.LoadManifest(manifestPath)
                                    ?? throw new InvalidDataException("Manifest is empty or invalid.");
                     DateTimeOffset now = DateTimeOffset.UtcNow;
-                    UpdateManifestSigner.Sign(manifest, keyFile, keyId, now, now.AddDays(days));
+                    if (!string.IsNullOrWhiteSpace(cngBlob))
+                    {
+                        var cngKey = SigningKeyStore.Unprotect(cngBlob);
+                        UpdateManifestSigner.Sign(manifest, cngKey, keyId, now, now.AddDays(days));
+                    }
+                    else
+                    {
+                        UpdateManifestSigner.Sign(manifest, keyFile!, keyId, now, now.AddDays(days));
+                    }
                     UpdateManifestSigner.SaveManifest(manifestPath, manifest);
                     var check = UpdateManifestSigner.Verify(manifest, DateTimeOffset.UtcNow);
                     Console.WriteLine(JsonSerializer.Serialize(new
                     {
                         ok = check.Ok, message = check.Message, keyId = manifest.KeyId,
-                        signedAtUtc = manifest.SignedAtUtc, expiresUtc = manifest.ExpiresUtc
+                        signedAtUtc = manifest.SignedAtUtc, expiresUtc = manifest.ExpiresUtc,
+                        keyProtection = string.IsNullOrWhiteSpace(cngBlob) ? "pem-file" : "windows-cng"
                     }, JsonOptions));
                     return check.Ok ? 0 : 1;
                 }
@@ -190,6 +277,104 @@ internal static class Program
                 catch (Exception ex)
                 {
                     Console.Error.WriteLine("Could not verify manifest: " + ex.Message);
+                    return 1;
+                }
+            }
+            if (command is "sign-file" or "sign-provenance")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("sign-file requires a file path.");
+                    return 2;
+                }
+                string filePath = args[1];
+                string? keyFile = GetOption(args, "--key");
+                string? cngBlob = GetOption(args, "--cng-blob");
+                string keyId = GetOption(args, "--key-id") ?? UpdateManifestSigner.PinnedKeys[0].KeyId;
+                string? signaturePath = GetOption(args, "--sig");
+                if (string.IsNullOrWhiteSpace(keyFile) && string.IsNullOrWhiteSpace(cngBlob))
+                {
+                    Console.Error.WriteLine("--key <PEM> or --cng-blob <blob> is required.");
+                    return 2;
+                }
+                if (!File.Exists(filePath))
+                {
+                    Console.Error.WriteLine("File not found: " + filePath);
+                    return 2;
+                }
+                try
+                {
+                    string sha256;
+                    using (var stream = File.OpenRead(filePath))
+                        sha256 = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+                    var key = !string.IsNullOrWhiteSpace(cngBlob)
+                        ? SigningKeyStore.Unprotect(cngBlob)
+                        : UpdateManifestSigner.LoadPrivateKeyPem(keyFile!);
+                    string signature = UpdateManifestSigner.SignFileHash(sha256, key, keyId);
+                    if (string.IsNullOrWhiteSpace(signaturePath))
+                        signaturePath = filePath + ".sig.json";
+                    var document = new
+                    {
+                        format = "RobloxVPN-ProvenanceSignature-v1",
+                        algorithm = "Ed25519",
+                        keyId,
+                        sha256,
+                        signature
+                    };
+                    File.WriteAllText(signaturePath, JsonSerializer.Serialize(document, JsonOptions) + "\n",
+                        new UTF8Encoding(false));
+                    var check = UpdateManifestSigner.VerifyFileHash(sha256, signature, keyId, DateTimeOffset.UtcNow);
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        ok = check.Ok, message = check.Message, keyId, sha256,
+                        signatureFile = signaturePath,
+                        keyProtection = string.IsNullOrWhiteSpace(cngBlob) ? "pem-file" : "windows-cng"
+                    }, JsonOptions));
+                    return check.Ok ? 0 : 1;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Could not sign file: " + ex.Message);
+                    return 1;
+                }
+            }
+            if (command is "verify-file" or "verify-provenance")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("verify-file requires a file path.");
+                    return 2;
+                }
+                string filePath = args[1];
+                string signaturePath = GetOption(args, "--sig") ?? (filePath + ".sig.json");
+                try
+                {
+                    if (!File.Exists(filePath)) throw new FileNotFoundException("File not found.", filePath);
+                    if (!File.Exists(signaturePath)) throw new FileNotFoundException("Signature file not found.", signaturePath);
+                    using var document = JsonDocument.Parse(File.ReadAllText(signaturePath));
+                    var root = document.RootElement;
+                    string format = root.TryGetProperty("format", out var f) ? f.GetString() ?? "" : "";
+                    if (format != "RobloxVPN-ProvenanceSignature-v1")
+                        throw new InvalidDataException("Unsupported signature file format: " + format);
+                    string keyId = root.TryGetProperty("keyId", out var k) ? k.GetString() ?? "" : "";
+                    string expectedSha = root.TryGetProperty("sha256", out var s) ? s.GetString() ?? "" : "";
+                    string signature = root.TryGetProperty("signature", out var g) ? g.GetString() ?? "" : "";
+                    string actualSha;
+                    using (var stream = File.OpenRead(filePath))
+                        actualSha = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+                    bool hashOk = string.Equals(actualSha, expectedSha, StringComparison.OrdinalIgnoreCase);
+                    var check = UpdateManifestSigner.VerifyFileHash(actualSha, signature, keyId, DateTimeOffset.UtcNow);
+                    bool ok = hashOk && check.Ok;
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        ok, message = hashOk ? check.Message : "File SHA-256 does not match the signed provenance.",
+                        keyId, sha256 = actualSha
+                    }, JsonOptions));
+                    return ok ? 0 : 1;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Could not verify file: " + ex.Message);
                     return 1;
                 }
             }
@@ -852,7 +1037,11 @@ internal static class Program
         Console.WriteLine("  update [manifest-url-or-file] [--yes] [--download-only]  Download/verify a newer installer and apply it in place");
         Console.WriteLine("  update --file <installer.exe> --sha256 <hex> [--yes]  Apply an installer sent to you (checksum required)");
         Console.WriteLine("  sign-manifest <manifest.json> --key <pem> --key-id <id> [--days N]  Sign an update manifest (Ed25519)");
+        Console.WriteLine("  sign-manifest <manifest.json> --cng-blob <blob> --key-id <id> [--days N]  Sign with a Windows CNG-protected Ed25519 key");
+        Console.WriteLine("  protect-signing-key <pem> [--out <blob>] [--key-name <name>] [--provider auto|tpm|software]  Seal an Ed25519 PEM with CNG (TPM when available)");
         Console.WriteLine("  verify-manifest <manifest.json>  Verify an update manifest signature and expiry");
+        Console.WriteLine("  sign-file <file> --key <pem>|--cng-blob <blob> --key-id <id> [--sig <path>]  Create a detached Ed25519 provenance signature");
+        Console.WriteLine("  verify-file <file> [--sig <path>]  Verify a detached provenance signature against the pinned key");
         Console.WriteLine("  setup-info      Show first-run setup status as JSON (account, guard, VPN, Roblox, browser)");
         Console.WriteLine("  setup-apply     Run automatic provisioning/repair (account, secret, settings, guard, tunnel)");
         Console.WriteLine("  import-vpn <file>  Import/normalize a WireGuard .conf, install the tunnel and test it (--no-test skips the test)");
@@ -879,5 +1068,6 @@ internal static class Program
         Console.WriteLine("  run-env <exe>   Run a diagnostic command as the environment account");
         Console.WriteLine("  wfp-hold <n>    Diagnostic: hold direct WFP isolation for n seconds (--no-dns optional)");
         Console.WriteLine("  wfp-count       Diagnostic: print the number of installed RobloxVPN WFP filters");
+        Console.WriteLine("  wfp-tamper <0..17> [delete|permit]  Diagnostic: tamper one own WFP filter (tamper-detection tests only)");
     }
 }

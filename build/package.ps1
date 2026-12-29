@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     Builds the distributable Roblox VPN installer (single RobloxVPN-Setup-<version>.exe).
@@ -20,11 +20,18 @@ param(
     [string]$FeedBaseUrl = '',
     [switch]$SkipPublish,
     [switch]$SkipInstaller,
-    [string]$InnoCompiler
+    [string]$InnoCompiler,
+    [string]$CodeSigningPfx = '',
+    [string]$CodeSigningPfxPassword = '',
+    [string]$CodeSigningCertThumbprint = '',
+    [switch]$MachineStore,
+    [string]$TimestampUrl = 'http://timestamp.digicert.com',
+    [switch]$RequireCodeSigning
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$buildStartedUtc = (Get-Date).ToUniversalTime()
 $stage = Join-Path $root 'stage'
 $app = Join-Path $stage 'app'
 $dist = Join-Path $root 'dist'
@@ -101,6 +108,24 @@ function Install-InnoIfNeeded {
     return $iscc
 }
 
+function Find-SignTool {
+    $cmd = Get-Command signtool.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $kits = @(
+        'C:\Program Files (x86)\Windows Kits\10\bin',
+        'C:\Program Files\Windows Kits\10\bin'
+    )
+    foreach ($base in $kits) {
+        if (-not (Test-Path -LiteralPath $base)) { continue }
+        $found = Get-ChildItem -LiteralPath $base -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+        if ($found) { return $found.FullName }
+    }
+    return $null
+}
+
 $projects = @(
     @{ Name = 'Launcher'; Path = 'src\RobloxVpn.Launcher\RobloxVpn.Launcher.csproj' },
     @{ Name = 'Cli'; Path = 'src\RobloxVpn.Cli\RobloxVpn.Cli.csproj' },
@@ -117,7 +142,9 @@ if (-not $SkipPublish) {
         $out = Join-Path $app $project.Name
         Write-Output "  publish $($project.Name) -> $out"
         & dotnet publish (Join-Path $root $project.Path) -c Release -r win-x64 --self-contained false `
-            -o $out -p:DebugType=None -p:DebugSymbols=false -p:Version=$displayVersion --nologo
+            -o $out -p:DebugType=None -p:DebugSymbols=false -p:Version=$displayVersion `
+            -p:Deterministic=true -p:ContinuousIntegrationBuild=true `
+            -p:NuGetLockFilePath=packages.lock.json.win-x64 -p:RestoreLockedMode=true --nologo
         if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($project.Name)." }
     }
 
@@ -190,8 +217,88 @@ if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed (ISCC exit code 
 $output = Join-Path $outputDir "RobloxVPN-Setup-$displayVersion.exe"
 if (-not (Test-Path -LiteralPath $output)) { throw "Installer was not produced: $output" }
 $size = [math]::Round((Get-Item -LiteralPath $output).Length / 1MB, 1)
+
+# --- Authenticode signing of the installer -------------------------------------------------
+# Supply either -CodeSigningPfx (+ password) or -CodeSigningCertThumbprint (certificate already
+# installed in CurrentUser\My, or LocalMachine\My with -MachineStore). Production releases must
+# pass -RequireCodeSigning so an unsigned installer can never be published by accident.
+# Signing happens before the SHA-256 is computed: the signed bytes are what the manifest pins.
+$signingRequested = (-not [string]::IsNullOrWhiteSpace($CodeSigningPfx)) -or
+                    (-not [string]::IsNullOrWhiteSpace($CodeSigningCertThumbprint))
+$authenticodeSigner = $null
+$authenticodeThumbprint = $null
+if ($signingRequested) {
+    if (-not [string]::IsNullOrWhiteSpace($CodeSigningPfx) -and
+        -not [string]::IsNullOrWhiteSpace($CodeSigningCertThumbprint)) {
+        throw 'Pass either -CodeSigningPfx or -CodeSigningCertThumbprint, not both.'
+    }
+    $signtool = Find-SignTool
+    if (-not $signtool) {
+        throw 'Code signing was requested but signtool.exe was not found. Install the Windows SDK (Signing Tools) or add signtool.exe to PATH.'
+    }
+    $signArgs = @('sign', '/fd', 'sha256', '/td', 'sha256', '/tr', $TimestampUrl)
+    if (-not [string]::IsNullOrWhiteSpace($CodeSigningPfx)) {
+        $pfxFull = [System.IO.Path]::GetFullPath($CodeSigningPfx)
+        if (-not (Test-Path -LiteralPath $pfxFull -PathType Leaf)) {
+            throw "Code signing PFX not found: $pfxFull"
+        }
+        $signArgs += @('/f', $pfxFull, '/p', $CodeSigningPfxPassword)
+    } else {
+        if ($MachineStore) { $signArgs += '/sm' }
+        $signArgs += @('/sha1', $CodeSigningCertThumbprint.Trim())
+    }
+    $signArgs += $output
+    Write-Output "Authenticode signing $output ..."
+    & $signtool @signArgs
+    if ($LASTEXITCODE -ne 0) { throw "signtool sign failed (exit $LASTEXITCODE)." }
+    $signature = Get-AuthenticodeSignature -LiteralPath $output
+    if ($signature.Status -ne 'Valid') {
+        throw "The installer Authenticode signature is not valid: $($signature.Status) - $($signature.StatusMessage)"
+    }
+    $authenticodeSigner = $signature.SignerCertificate.Subject
+    $authenticodeThumbprint = $signature.SignerCertificate.Thumbprint
+    Write-Output ("Authenticode signature valid: {0} (thumbprint {1})" -f
+        $authenticodeSigner, $authenticodeThumbprint)
+} elseif ($RequireCodeSigning) {
+    throw 'Code signing is required but neither -CodeSigningPfx nor -CodeSigningCertThumbprint was supplied.'
+} else {
+    Write-Warning 'The installer is NOT Authenticode signed (no signing certificate supplied). Do not publish this build as a production release.'
+}
+
 $hash = (Get-FileHash -LiteralPath $output -Algorithm SHA256).Hash
 Set-Content -LiteralPath ($output + '.sha256') -Value ("{0}  {1}" -f $hash, (Split-Path -Leaf $output)) -Encoding ASCII
+
+# Release provenance: which source commit produced the installer, whether that working tree was
+# clean, which toolchain built it and whether it carries an Authenticode signature. The publish
+# script signs this file with the pinned Ed25519 key and uploads it next to the installer.
+$gitCommit = ''
+$gitDirty = $null
+try {
+    $gitCommit = ((& git -C $root rev-parse HEAD 2>$null | Select-Object -First 1) + '').Trim()
+    $gitStatus = @(& git -C $root status --porcelain 2>$null)
+    $gitDirty = ($gitStatus.Count -gt 0)
+} catch { }
+$dotnetSdk = ''
+try { $dotnetSdk = ((& dotnet --version 2>$null | Select-Object -First 1) + '').Trim() } catch { }
+$provenancePath = $output + '.provenance.json'
+$provenance = [ordered]@{
+    schema                = 1
+    product               = 'RobloxVPN'
+    version               = $displayVersion
+    channel               = $channelName
+    installer             = (Split-Path -Leaf $output)
+    installerSha256       = $hash.ToLowerInvariant()
+    installerSize         = (Get-Item -LiteralPath $output).Length
+    sourceCommit          = $gitCommit
+    sourceDirty           = $gitDirty
+    buildStartedUtc       = $buildStartedUtc.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    buildFinishedUtc      = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    dotnetSdk             = $dotnetSdk
+    authenticodeSigned    = [bool]$signingRequested
+    authenticodeSigner    = $authenticodeSigner
+    authenticodeThumbprint = $authenticodeThumbprint
+} | ConvertTo-Json -Depth 4
+Set-Content -LiteralPath $provenancePath -Value $provenance -Encoding UTF8
 
 # The update manifest sits next to the installer. Its url is relative, so the pair can be
 # copied to any folder, network share, USB drive or HTTPS host without edits.
@@ -223,4 +330,5 @@ Write-Output "Size: $size MB"
 Write-Output "SHA256: $hash"
 Write-Output "Checksum file: $output.sha256"
 Write-Output "Update manifest: $manifestPath"
+Write-Output "Provenance: $provenancePath (sourceCommit=$gitCommit, dirty=$gitDirty)"
 exit 0

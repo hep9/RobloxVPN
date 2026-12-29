@@ -65,10 +65,92 @@ public sealed class WfpIsolation : IDisposable
         DnsBlockTcpV4, DnsBlockUdpV4, DnsBlockTcpV6, DnsBlockUdpV6
     };
 
-    private const int AccountFilterCount = 10; // 8 tunnel/block protocol filters + 2 loopback permits
     private const ulong PermitWeight = 0xF000000000000000UL;
     private const ulong BlockWeight = 0x1000000000000000UL;
     private const ushort SubLayerWeight = 0xFFFF;
+
+    private static readonly Guid LayerV4 = Fwp.FWPM_LAYER_ALE_AUTH_CONNECT_V4;
+    private static readonly Guid LayerV6 = Fwp.FWPM_LAYER_ALE_AUTH_CONNECT_V6;
+
+    private enum FilterKind
+    {
+        UserPermitTcp, UserPermitUdp, UserBlockTcp, UserBlockUdp, LoopbackUser,
+        DnsPermitTcp, DnsPermitUdp, DnsBlockTcp, DnsBlockUdp
+    }
+
+    /// <summary>
+    /// Single source of truth for every filter installed by Apply() and for what IsApplied()
+    /// verifies. The guard compares the live filter's action, weight, layer, flags and condition
+    /// fields against this specification, so deleting a filter or re-adding it with the same key
+    /// but a different action (for example replacing a block with a permit) is detected as
+    /// isolation-missing instead of being accepted because the key merely exists.
+    /// </summary>
+    private sealed record FilterSpec(
+        Guid Key, bool V4, FilterKind Kind, Fwp.FWP_ACTION_TYPE Action, ulong Weight,
+        string Name, string Description)
+    {
+        public Guid Layer => V4 ? LayerV4 : LayerV6;
+        public bool IsDns => Kind is FilterKind.DnsPermitTcp or FilterKind.DnsPermitUdp
+            or FilterKind.DnsBlockTcp or FilterKind.DnsBlockUdp;
+    }
+
+    private static readonly FilterSpec[] FilterSpecs =
+    {
+        new(UserPermitTcpV4, true, FilterKind.UserPermitTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            $"RobloxVPN - {settingsName()} permit TCP over tunnel (IPv4)",
+            "RobloxEnv may send TCP only through the WireGuard tunnel interface."),
+        new(UserPermitUdpV4, true, FilterKind.UserPermitUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            $"RobloxVPN - {settingsName()} permit UDP over tunnel (IPv4)",
+            "RobloxEnv may send UDP only through the WireGuard tunnel interface."),
+        new(UserBlockTcpV4, true, FilterKind.UserBlockTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            $"RobloxVPN - {settingsName()} block TCP outside tunnel (IPv4)",
+            "Blocks TCP from RobloxEnv unless it uses the WireGuard tunnel interface."),
+        new(UserBlockUdpV4, true, FilterKind.UserBlockUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            $"RobloxVPN - {settingsName()} block UDP outside tunnel (IPv4)",
+            "Blocks UDP from RobloxEnv unless it uses the WireGuard tunnel interface."),
+        new(LoopbackV4, true, FilterKind.LoopbackUser, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            $"RobloxVPN - {settingsName()} permit loopback (IPv4)",
+            "Allows RobloxEnv to reach local loopback services only (no LAN/internet egress)."),
+        new(DnsPermitTcpV4, true, FilterKind.DnsPermitTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            "RobloxVPN - DNS TCP via tunnel (IPv4)",
+            "DNS over TCP is permitted only through the WireGuard tunnel interface."),
+        new(DnsPermitUdpV4, true, FilterKind.DnsPermitUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            "RobloxVPN - DNS UDP via tunnel (IPv4)",
+            "DNS over UDP is permitted only through the WireGuard tunnel interface."),
+        new(DnsBlockTcpV4, true, FilterKind.DnsBlockTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            "RobloxVPN - DNS TCP block off-tunnel (IPv4)",
+            "Blocks DNS over TCP on every interface except the WireGuard tunnel."),
+        new(DnsBlockUdpV4, true, FilterKind.DnsBlockUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            "RobloxVPN - DNS UDP block off-tunnel (IPv4)",
+            "Blocks DNS over UDP on every interface except the WireGuard tunnel."),
+        new(UserPermitTcpV6, false, FilterKind.UserPermitTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            $"RobloxVPN - {settingsName()} permit TCP over tunnel (IPv6)",
+            "RobloxEnv may send TCP only through the WireGuard tunnel interface."),
+        new(UserPermitUdpV6, false, FilterKind.UserPermitUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            $"RobloxVPN - {settingsName()} permit UDP over tunnel (IPv6)",
+            "RobloxEnv may send UDP only through the WireGuard tunnel interface."),
+        new(UserBlockTcpV6, false, FilterKind.UserBlockTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            $"RobloxVPN - {settingsName()} block TCP outside tunnel (IPv6)",
+            "Blocks TCP from RobloxEnv unless it uses the WireGuard tunnel interface."),
+        new(UserBlockUdpV6, false, FilterKind.UserBlockUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            $"RobloxVPN - {settingsName()} block UDP outside tunnel (IPv6)",
+            "Blocks UDP from RobloxEnv unless it uses the WireGuard tunnel interface."),
+        new(LoopbackV6, false, FilterKind.LoopbackUser, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            $"RobloxVPN - {settingsName()} permit loopback (IPv6)",
+            "Allows RobloxEnv to reach local loopback services only (no LAN/internet egress)."),
+        new(DnsPermitTcpV6, false, FilterKind.DnsPermitTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            "RobloxVPN - DNS TCP via tunnel (IPv6)",
+            "DNS over TCP is permitted only through the WireGuard tunnel interface."),
+        new(DnsPermitUdpV6, false, FilterKind.DnsPermitUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT, PermitWeight,
+            "RobloxVPN - DNS UDP via tunnel (IPv6)",
+            "DNS over UDP is permitted only through the WireGuard tunnel interface."),
+        new(DnsBlockTcpV6, false, FilterKind.DnsBlockTcp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            "RobloxVPN - DNS TCP block off-tunnel (IPv6)",
+            "Blocks DNS over TCP on every interface except the WireGuard tunnel."),
+        new(DnsBlockUdpV6, false, FilterKind.DnsBlockUdp, Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK, BlockWeight,
+            "RobloxVPN - DNS UDP block off-tunnel (IPv6)",
+            "Blocks DNS over UDP on every interface except the WireGuard tunnel.")
+    };
 
     private Fwp.SafeHFWPENG _engine;
     private bool _disposed;
@@ -126,12 +208,10 @@ public sealed class WfpIsolation : IDisposable
                 EnsureProvider(providerGuidPtr);
                 EnsureSubLayer(providerGuidPtr);
 
-                foreach (var layer in new[] { Fwp.FWPM_LAYER_ALE_AUTH_CONNECT_V4, Fwp.FWPM_LAYER_ALE_AUTH_CONNECT_V6 })
+                foreach (var spec in FilterSpecs)
                 {
-                    bool v4 = layer == Fwp.FWPM_LAYER_ALE_AUTH_CONNECT_V4;
-                    AddProtocolFilters(layer, v4, sidSecurityDescriptor, tunnelLuid, providerGuidPtr);
-                    if (includeDns)
-                        AddDnsFilters(layer, v4, tunnelLuid, providerGuidPtr);
+                    if (!includeDns && spec.IsDns) continue;
+                    AddFilter(spec, sidSecurityDescriptor, tunnelLuid, providerGuidPtr, spec.Action);
                 }
 
                 var commit = Fwp.FwpmTransactionCommit0(_engine);
@@ -154,177 +234,36 @@ public sealed class WfpIsolation : IDisposable
             throw new WfpIsolationException("The WFP isolation filters were not all installed.");
     }
 
-    private void AddProtocolFilters(Guid layer, bool v4, IntPtr sidSd, ulong tunnelLuid, IntPtr providerGuidPtr)
+    private static Condition[] BuildConditions(FilterSpec spec, IntPtr sidSd, ulong tunnelLuid)
     {
-        // Higher weight permit on the tunnel interface; lower weight hard block everywhere else.
         var userSidCondition = Condition.UserSid(sidSd);
         var tunnelCondition = Condition.InterfaceLuid(tunnelLuid);
-
-        AddFilter(
-            key: v4 ? UserPermitTcpV4 : UserPermitTcpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
-            weight: PermitWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - {settingsName()} permit TCP over tunnel ({layerName(v4)})",
-            description: "RobloxEnv may send TCP only through the WireGuard tunnel interface.",
-            conditions: new[]
-            {
-                userSidCondition,
-                tunnelCondition,
-                Condition.Protocol(ProtocolType.Tcp)
-            });
-
-        AddFilter(
-            key: v4 ? UserPermitUdpV4 : UserPermitUdpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
-            weight: PermitWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - {settingsName()} permit UDP over tunnel ({layerName(v4)})",
-            description: "RobloxEnv may send UDP only through the WireGuard tunnel interface.",
-            conditions: new[]
-            {
-                userSidCondition,
-                tunnelCondition,
-                Condition.Protocol(ProtocolType.Udp)
-            });
-
-        AddFilter(
-            key: v4 ? UserBlockTcpV4 : UserBlockTcpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK,
-            weight: BlockWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - {settingsName()} block TCP outside tunnel ({layerName(v4)})",
-            description: "Blocks TCP from RobloxEnv unless it uses the WireGuard tunnel interface.",
-            conditions: new[]
-            {
-                userSidCondition,
-                Condition.Protocol(ProtocolType.Tcp)
-            });
-
-        AddFilter(
-            key: v4 ? UserBlockUdpV4 : UserBlockUdpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK,
-            weight: BlockWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - {settingsName()} block UDP outside tunnel ({layerName(v4)})",
-            description: "Blocks UDP from RobloxEnv unless it uses the WireGuard tunnel interface.",
-            conditions: new[]
-            {
-                userSidCondition,
-                Condition.Protocol(ProtocolType.Udp)
-            });
-
-        // Roblox and its support processes use local loopback IPC (and WinINet/WinHTTP may
-        // contact local helpers). Loopback stays inside this machine and is not an egress
-        // path, so permit it for RobloxEnv while keeping LAN/internet blocked.
-        AddFilter(
-            key: v4 ? LoopbackV4 : LoopbackV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
-            weight: PermitWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - {settingsName()} permit loopback ({layerName(v4)})",
-            description: "Allows RobloxEnv to reach local loopback services only (no LAN/internet egress).",
-            conditions: new[]
-            {
-                userSidCondition,
-                Condition.LoopbackFlag()
-            });
-    }
-
-    private void AddDnsFilters(Guid layer, bool v4, ulong tunnelLuid, IntPtr providerGuidPtr)
-    {
-        // DNS is performed by the Windows DNS Client service, not by the user's process,
-        // so a per-user filter cannot see it. DNS is therefore permitted only through the
-        // tunnel interface and blocked on every other interface. These filters are persistent
-        // (fail-closed across a guard crash); recovery removes them only after the environment
-        // account is disabled and all its processes are gone.
-        var tunnelCondition = Condition.InterfaceLuid(tunnelLuid);
         var portCondition = Condition.RemotePort(53);
-
-        AddFilter(
-            key: v4 ? DnsPermitTcpV4 : DnsPermitTcpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
-            weight: PermitWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - DNS TCP via tunnel ({layerName(v4)})",
-            description: "DNS over TCP is permitted only through the WireGuard tunnel interface.",
-            conditions: new[]
-            {
-                tunnelCondition,
-                portCondition,
-                Condition.Protocol(ProtocolType.Tcp)
-            });
-
-        AddFilter(
-            key: v4 ? DnsPermitUdpV4 : DnsPermitUdpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
-            weight: PermitWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - DNS UDP via tunnel ({layerName(v4)})",
-            description: "DNS over UDP is permitted only through the WireGuard tunnel interface.",
-            conditions: new[]
-            {
-                tunnelCondition,
-                portCondition,
-                Condition.Protocol(ProtocolType.Udp)
-            });
-
-        AddFilter(
-            key: v4 ? DnsBlockTcpV4 : DnsBlockTcpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK,
-            weight: BlockWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - DNS TCP block off-tunnel ({layerName(v4)})",
-            description: "Blocks DNS over TCP on every interface except the WireGuard tunnel.",
-            conditions: new[]
-            {
-                portCondition,
-                Condition.Protocol(ProtocolType.Tcp)
-            });
-
-        AddFilter(
-            key: v4 ? DnsBlockUdpV4 : DnsBlockUdpV6,
-            layer: layer,
-            action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK,
-            weight: BlockWeight,
-            providerGuidPtr: providerGuidPtr,
-            persistent: true,
-            name: $"RobloxVPN - DNS UDP block off-tunnel ({layerName(v4)})",
-            description: "Blocks DNS over UDP on every interface except the WireGuard tunnel.",
-            conditions: new[]
-            {
-                portCondition,
-                Condition.Protocol(ProtocolType.Udp)
-            });
+        return spec.Kind switch
+        {
+            FilterKind.UserPermitTcp => new[] { userSidCondition, tunnelCondition, Condition.Protocol(ProtocolType.Tcp) },
+            FilterKind.UserPermitUdp => new[] { userSidCondition, tunnelCondition, Condition.Protocol(ProtocolType.Udp) },
+            FilterKind.UserBlockTcp => new[] { userSidCondition, Condition.Protocol(ProtocolType.Tcp) },
+            FilterKind.UserBlockUdp => new[] { userSidCondition, Condition.Protocol(ProtocolType.Udp) },
+            // Roblox and its support processes use local loopback IPC. Loopback stays inside
+            // this machine and is not an egress path, so it is permitted for RobloxEnv.
+            FilterKind.LoopbackUser => new[] { userSidCondition, Condition.LoopbackFlag() },
+            FilterKind.DnsPermitTcp => new[] { tunnelCondition, portCondition, Condition.Protocol(ProtocolType.Tcp) },
+            FilterKind.DnsPermitUdp => new[] { tunnelCondition, portCondition, Condition.Protocol(ProtocolType.Udp) },
+            FilterKind.DnsBlockTcp => new[] { portCondition, Condition.Protocol(ProtocolType.Tcp) },
+            FilterKind.DnsBlockUdp => new[] { portCondition, Condition.Protocol(ProtocolType.Udp) },
+            _ => throw new WfpIsolationException("Unsupported WFP filter kind: " + spec.Kind)
+        };
     }
 
-    private void AddFilter(
-        Guid key,
-        Guid layer,
-        Fwp.FWP_ACTION_TYPE action,
-        ulong weight,
-        IntPtr providerGuidPtr,
-        bool persistent,
-        string name,
-        string description,
-        Condition[] conditions)
+    private void AddFilter(FilterSpec spec, IntPtr sidSd, ulong tunnelLuid, IntPtr providerGuidPtr,
+        Fwp.FWP_ACTION_TYPE action)
     {
+        Guid key = spec.Key;
+        Guid layer = spec.Layer;
+        ulong weight = spec.Weight;
+        IntPtr providerGuidPtrForFilter = providerGuidPtr;
+        Condition[] conditions = BuildConditions(spec, sidSd, tunnelLuid);
         var allocations = new List<IntPtr>();
         try
         {
@@ -350,9 +289,9 @@ public sealed class WfpIsolation : IDisposable
             var filter = new Fwp.FWPM_FILTER0
             {
                 filterKey = key,
-                displayData = new Fwp.FWPM_DISPLAY_DATA0 { name = name, description = description },
-                flags = persistent ? Fwp.FWPM_FILTER_FLAG.FWPM_FILTER_FLAG_PERSISTENT : Fwp.FWPM_FILTER_FLAG.FWPM_FILTER_FLAG_NONE,
-                providerKey = providerGuidPtr,
+                displayData = new Fwp.FWPM_DISPLAY_DATA0 { name = spec.Name, description = spec.Description },
+                flags = Fwp.FWPM_FILTER_FLAG.FWPM_FILTER_FLAG_PERSISTENT,
+                providerKey = providerGuidPtrForFilter,
                 layerKey = layer,
                 subLayerKey = SubLayerKey,
                 weight = weightValue,
@@ -363,7 +302,7 @@ public sealed class WfpIsolation : IDisposable
 
             var err = Fwp.FwpmFilterAdd0(_engine, ref filter, default, out _);
             if (err.Failed)
-                throw new WfpIsolationException($"Could not add WFP filter '{name}': {err}");
+                throw new WfpIsolationException($"Could not add WFP filter '{spec.Name}': {err}");
         }
         finally
         {
@@ -434,20 +373,97 @@ public sealed class WfpIsolation : IDisposable
         Fwp.FwpmProviderDeleteByKey0(_engine, ref providerKey);
     }
 
-    /// <summary>True when all expected filters (or all account filters when includeDns=false) exist.</summary>
+    /// <summary>
+    /// True only when every expected filter (or every account filter when includeDns=false)
+    /// exists AND still matches its expected action, weight, layer, persistent flag and
+    /// condition fields. Existence alone is not enough: an attacker with WFP access could
+    /// delete a block filter and re-add a filter with the same key but a permit action.
+    /// </summary>
     public bool IsApplied(bool includeDns = true)
     {
-        int count = includeDns ? AllFilterKeys.Length : AccountFilterCount;
-        for (int i = 0; i < count; i++)
+        foreach (var spec in FilterSpecs)
         {
-            var key = AllFilterKeys[i];
+            if (!includeDns && spec.IsDns) continue;
+            var key = spec.Key;
             var err = Fwp.FwpmFilterGetByKey0(_engine, ref key, out var filter);
             using (filter)
             {
                 if (err.Failed) return false;
+                if (!MatchesSpec(filter, spec)) return false;
             }
         }
         return true;
+    }
+
+    private static bool MatchesSpec(Fwp.FWPM_FILTER0 filter, FilterSpec spec)
+    {
+        if (filter.action.type != spec.Action) return false;
+        if (filter.layerKey != spec.Layer || filter.subLayerKey != SubLayerKey) return false;
+        if ((filter.flags & Fwp.FWPM_FILTER_FLAG.FWPM_FILTER_FLAG_PERSISTENT) ==
+            Fwp.FWPM_FILTER_FLAG.FWPM_FILTER_FLAG_NONE) return false;
+        if (filter.weight.GetValue() is not ulong weight || weight != spec.Weight) return false;
+
+        var expected = BuildConditions(spec, IntPtr.Zero, 0);
+        if (filter.numFilterConditions != (uint)expected.Length) return false;
+        var actual = filter.FilterConditions;
+        if (actual == null) return false;
+        int i = 0;
+        foreach (var condition in actual)
+        {
+            if (i >= expected.Length) return false;
+            if (condition.fieldKey != expected[i].Field) return false;
+            if (condition.matchType != expected[i].MatchType) return false;
+            i++;
+        }
+        return i == expected.Length;
+    }
+
+    /// <summary>Diagnostic-only: delete one installed filter, simulating a WFP tamper.</summary>
+    public void TamperDeleteForTest(int filterIndex)
+    {
+        ThrowIfDisposed();
+        if (filterIndex < 0 || filterIndex >= FilterSpecs.Length)
+            throw new ArgumentOutOfRangeException(nameof(filterIndex));
+        var key = FilterSpecs[filterIndex].Key;
+        var err = Fwp.FwpmFilterDeleteByKey0(_engine, ref key);
+        if (err.Failed)
+            throw new WfpIsolationException($"Could not delete WFP filter {filterIndex} for the tamper test: {err}");
+    }
+
+    /// <summary>
+    /// Diagnostic-only: replace a block filter with a permit filter using the same key, weight
+    /// and conditions (action tamper). IsApplied() must report the isolation as missing.
+    /// </summary>
+    public void TamperReplaceBlockWithPermitForTest(AppSettings settings, ulong tunnelLuid, int filterIndex)
+    {
+        ThrowIfDisposed();
+        if (filterIndex < 0 || filterIndex >= FilterSpecs.Length)
+            throw new ArgumentOutOfRangeException(nameof(filterIndex));
+        var spec = FilterSpecs[filterIndex];
+        if (spec.Action != Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK)
+            throw new InvalidOperationException("Only block filters can be replaced with a permit for this tamper test.");
+
+        var key = spec.Key;
+        var delete = Fwp.FwpmFilterDeleteByKey0(_engine, ref key);
+        if (delete.Failed)
+            throw new WfpIsolationException($"Could not delete WFP filter {filterIndex} for the tamper test: {delete}");
+
+        IntPtr sidSd = IntPtr.Zero;
+        IntPtr providerGuidPtr = Marshal.AllocHGlobal(16);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(settings.EnvironmentSid))
+                throw new WfpIsolationException("The environment account SID is not configured.");
+            sidSd = BuildUserSecurityDescriptor(new SecurityIdentifier(settings.EnvironmentSid).Value);
+            Marshal.StructureToPtr(ProviderKey, providerGuidPtr, false);
+            AddFilter(spec, sidSd, tunnelLuid, providerGuidPtr,
+                Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT);
+        }
+        finally
+        {
+            if (sidSd != IntPtr.Zero) Marshal.FreeHGlobal(sidSd);
+            Marshal.FreeHGlobal(providerGuidPtr);
+        }
     }
 
     public int CountInstalled()
@@ -494,8 +510,6 @@ public sealed class WfpIsolation : IDisposable
     }
 
     private static string settingsName() => "RobloxEnv";
-    private static string layerName(bool v4) => v4 ? "IPv4" : "IPv6";
-
     private static IntPtr BuildUserSecurityDescriptor(string sid)
     {
         string sddl = "D:(A;;CC;;;" + sid + ")";

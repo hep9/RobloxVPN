@@ -16,10 +16,12 @@ updater.
 | Pin location | `src/RobloxVpn.Core/UpdateSignature.cs` → `UpdateManifestSigner.PinnedKeys` |
 
 The **private key is never in this repository, in release assets, or in CI artifacts**. On the
-maintainer machine it is kept outside the repo (PKCS#8 PEM, unencrypted file protected by the
-user profile ACL) at `%LOCALAPPDATA%\RobloxVPN-Signing\update-signing-key-2026.pem`.
-Back it up securely; if it is lost, no further updates can be signed until a rotation release
-is shipped.
+maintainer machine it was originally kept outside the repo as an unencrypted PKCS#8 PEM
+(`%LOCALAPPDATA%\RobloxVPN-Signing\update-signing-key-2026.pem`). It can now be sealed with a
+non-exportable **Windows CNG** RSA key — TPM-backed through *Microsoft Platform Crypto
+Provider* where available, otherwise *Microsoft Software Key Storage Provider* — and used only
+through the resulting blob (`update-signing-key-2026.rvpn-cng.json`). Back the key up securely
+offline; if it is lost, no further updates can be signed until a rotation release is shipped.
 
 ## Signed manifest fields
 
@@ -76,20 +78,58 @@ dotnet $cli sign-manifest feed\update-stable.json --key $key --key-id rvpn-26b7a
 dotnet $cli verify-manifest feed\update-stable.json
 ```
 
+## Protecting the Ed25519 key with Windows CNG / TPM
+
+`protect-signing-key` reads the existing PKCS#8 PEM, derives the 32-byte Ed25519 seed, creates a
+persisted 2048-bit non-exportable RSA key in the requested CNG provider (overwriting any previous
+key with the same name), encrypts the seed with RSA-OAEP (SHA-256, SHA-1 fallback), writes a
+`RobloxVPN-CNG-Key-v1` JSON blob and **round-trips it** (unseal + public-key comparison) before
+reporting success. The plaintext seed is never written to the blob.
+
+```powershell
+# auto = try TPM first, then software KSP; use --provider tpm|software to force one
+dotnet $cli protect-signing-key $key `
+  --out (Join-Path $env:LOCALAPPDATA 'RobloxVPN-Signing\update-signing-key-2026.rvpn-cng.json') `
+  --key-name 'RobloxVPN-UpdateSigning-2026' --provider auto --key-id rvpn-26b7af5c
+
+# Sign a manifest with the CNG blob (same pinned public key):
+dotnet $cli sign-manifest feed\update-stable.json --cng-blob <blob> --key-id rvpn-26b7af5c --days 180
+dotnet $cli verify-manifest feed\update-stable.json
+
+# Detached signatures over release provenance files:
+dotnet $cli sign-file <file> --cng-blob <blob> --key-id rvpn-26b7af5c
+dotnet $cli verify-file <file>
+```
+
+On the maintainer machine (2026-12-29) the blob was created in **Microsoft Platform Crypto
+Provider** (TPM-backed, non-exportable) with OAEP-SHA256, and signing/verification with
+`--cng-blob` succeeded. The original PEM is still present until the operator removes it: point
+`ROBLOX_VPN_SIGNING_KEY` (or `-SigningKeyFile`) at the CNG blob, keep a secure offline backup if
+needed, then delete the PEM. `build\publish-github.ps1` auto-detects a CNG blob (content contains
+`RobloxVPN-CNG-Key-v1`) and passes `--cng-blob`; a PEM path continues to work.
+
+CNG key names live in the Windows user key store (TPM or software depending on the provider).
+`tests/security` creates and deletes throw-away keys to cover both providers (TPM test skips when
+no TPM is available).
+
 `sign-manifest` rewrites the manifest JSON with `keyId`, `signedAtUtc`, `expiresUtc` and
 `signature`, and verifies the result before exiting.
 
 `build\publish-github.ps1` signs the freshly built manifest automatically:
 
 ```powershell
-$env:ROBLOX_VPN_SIGNING_KEY = Join-Path $env:LOCALAPPDATA 'RobloxVPN-Signing\update-signing-key-2026.pem'
-# or pass -SigningKeyFile <pem outside repo> -SigningKeyId rvpn-26b7af5c
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build\publish-github.ps1 -Version <x.y.z> -Channel release
+$env:ROBLOX_VPN_SIGNING_KEY = Join-Path $env:LOCALAPPDATA 'RobloxVPN-Signing\update-signing-key-2026.rvpn-cng.json'
+# or pass -SigningKeyFile <PEM or CNG blob outside repo> -SigningKeyId rvpn-26b7af5c
+# Stable releases also require a trusted Authenticode certificate:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\publish-github.ps1 -Version <x.y.z> -Channel release `
+  -CodeSigningCertThumbprint <thumbprint>   # or -CodeSigningPfx <pfx> -CodeSigningPfxPassword <pw>
 ```
 
 The publishing script refuses to run without a signing key and refuses a key located inside
-the repository. `build\package.ps1` alone produces an **unsigned** local manifest; only the
-publish path signs it.
+the repository. It also requires a clean working tree by default (the provenance file records
+the source commit and dirty flag), signs the provenance with the same Ed25519 key, and refuses
+to publish a stable release unless the installer has a valid Authenticode signature.
+`build\package.ps1` alone produces an **unsigned** local manifest; only the publish path signs it.
 
 ## Key rotation
 
@@ -125,7 +165,10 @@ The tests in `tests/security` exercise overlap acceptance and revoked-key reject
 
 - GitHub repository/account compromise before signing: whoever holds the private key can sign
   a manifest for any installer. The private key is therefore the root of trust; protect it.
-- The installer is not code-signed (no Authenticode publisher identity yet); the signature
-  authenticates the manifest, and the installer is bound to it through the SHA-256 + size.
+- Existing published installers are **not** Authenticode-signed (no CA-issued certificate was
+  available), so SmartScreen will not show a verified publisher. `build\package.ps1` supports
+  Authenticode signing (`-CodeSigningPfx` / `-CodeSigningCertThumbprint`); stable publishing is
+  now blocked until the installer signature is `Valid`. The Ed25519 signature authenticates the
+  manifest, and the installer is bound to it through the SHA-256 + size.
 - Third-party sources such as the `.NET` / VC++ runtimes and Roblox installer are verified
   separately (pinned hashes / Authenticode signer checks).

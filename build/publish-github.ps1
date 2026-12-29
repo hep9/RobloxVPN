@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     Builds one Roblox VPN version and publishes it to the public GitHub repository.
@@ -37,9 +37,15 @@ param(
     [string]$LegacyRepo = 'hep9/RobloxVPN-Releases',
     [string]$SigningKeyFile = '',
     [string]$SigningKeyId = 'rvpn-26b7af5c',
+    [string]$CodeSigningPfx = '',
+    [string]$CodeSigningPfxPassword = '',
+    [string]$CodeSigningCertThumbprint = '',
+    [switch]$MachineStore,
+    [string]$TimestampUrl = 'http://timestamp.digicert.com',
     [string]$Token = '',
     [switch]$SkipBuild,
-    [switch]$SkipVerify
+    [switch]$SkipVerify,
+    [switch]$AllowDirtyBuild
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,15 +89,35 @@ $Token = $Token.Trim()
 if ([string]::IsNullOrWhiteSpace($SigningKeyFile)) { $SigningKeyFile = $env:ROBLOX_VPN_SIGNING_KEY }
 if ([string]::IsNullOrWhiteSpace($SigningKeyFile) -or -not (Test-Path -LiteralPath $SigningKeyFile -PathType Leaf)) {
     throw @'
-An Ed25519 update-signing key is required. Pass -SigningKeyFile <PKCS#8 PEM outside the repo>
-or set the ROBLOX_VPN_SIGNING_KEY environment variable. The private key must never be stored
-in the repository or in CI artifacts. See docs/UPDATE_SIGNING.md.
+An Ed25519 update-signing key is required. Pass -SigningKeyFile with either a PKCS#8 PEM or
+a Windows CNG-protected blob (created by "RobloxVpn.Cli.exe protect-signing-key"), both
+outside the repo, or set the ROBLOX_VPN_SIGNING_KEY environment variable. The private key
+must never be stored in the repository or in CI artifacts. See docs/UPDATE_SIGNING.md.
 '@
 }
 $SigningKeyFile = [System.IO.Path]::GetFullPath($SigningKeyFile)
 $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
 if ($SigningKeyFile.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw 'The update signing key must be stored outside the repository.'
+}
+$keyIsCngBlob = $false
+try {
+    $keyHead = Get-Content -LiteralPath $SigningKeyFile -Raw -Encoding UTF8
+    if ($keyHead.TrimStart().StartsWith('{') -and $keyHead -match 'RobloxVPN-CNG-Key-v1') {
+        $keyIsCngBlob = $true
+    }
+} catch { }
+
+$hasCodeSigning = (-not [string]::IsNullOrWhiteSpace($CodeSigningPfx)) -or
+                  (-not [string]::IsNullOrWhiteSpace($CodeSigningCertThumbprint))
+if ($Channel -eq 'release' -and -not $hasCodeSigning) {
+    throw @'
+Stable (release channel) builds must be Authenticode signed. Pass
+  -CodeSigningPfx <path to .pfx> -CodeSigningPfxPassword <password>
+or
+  -CodeSigningCertThumbprint <thumbprint> (install the certificate in CurrentUser\My, or add -MachineStore for LocalMachine\My).
+Dev builds may remain unsigned, but they are never a public stable release.
+'@
 }
 
 $script:github = [System.Net.Http.HttpClient]::new()
@@ -153,6 +179,19 @@ if (-not $SkipBuild) {
     if (-not [string]::IsNullOrWhiteSpace($Notes)) {
         $arguments += @('-Notes', $Notes)
     }
+    if ($hasCodeSigning) {
+        $arguments += @('-RequireCodeSigning')
+        if (-not [string]::IsNullOrWhiteSpace($CodeSigningPfx)) {
+            $arguments += @('-CodeSigningPfx', $CodeSigningPfx, '-CodeSigningPfxPassword', $CodeSigningPfxPassword)
+        } else {
+            $arguments += @('-CodeSigningCertThumbprint', $CodeSigningCertThumbprint)
+        }
+        if ($MachineStore) { $arguments += @('-MachineStore') }
+        $arguments += @('-TimestampUrl', $TimestampUrl)
+    }
+    elseif ($Channel -ne 'release') {
+        Write-Warning 'Publishing an unsigned dev build (no Authenticode certificate supplied). Do not use this for a stable release.'
+    }
     & powershell.exe @arguments
     if ($LASTEXITCODE -ne 0) {
         throw "Package build failed with exit code $LASTEXITCODE."
@@ -163,6 +202,16 @@ foreach ($required in @($installer, ($installer + '.sha256'), $manifestPath)) {
     if (-not (Test-Path -LiteralPath $required)) {
         throw "Build output is missing: $required"
     }
+}
+
+$installerSignature = Get-AuthenticodeSignature -LiteralPath $installer
+if ($Channel -eq 'release') {
+    if ($installerSignature.Status -ne 'Valid') {
+        throw "Stable release installer is not validly Authenticode signed: $($installerSignature.Status) - $($installerSignature.StatusMessage). Refusing to publish."
+    }
+    Write-Output ("Installer Authenticode signature valid: {0}" -f $installerSignature.SignerCertificate.Subject)
+} elseif ($installerSignature.Status -ne 'Valid') {
+    Write-Warning 'Dev installer is not Authenticode signed (allowed for dev builds).'
 }
 
 $expectedSha = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -188,7 +237,11 @@ if (-not (Test-Path -LiteralPath $cliDll)) {
 if (-not (Test-Path -LiteralPath $cliDll)) {
     throw "Built CLI not found: $cliDll. Build the solution with the .NET 10 SDK first."
 }
-& dotnet $cliDll sign-manifest $manifestPath --key $SigningKeyFile --key-id $SigningKeyId --days 180 | Out-Null
+$signArguments = @($cliDll, 'sign-manifest', $manifestPath)
+if ($keyIsCngBlob) { $signArguments += @('--cng-blob', $SigningKeyFile) }
+else { $signArguments += @('--key', $SigningKeyFile) }
+$signArguments += @('--key-id', $SigningKeyId, '--days', '180')
+& dotnet @signArguments | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Signing the update manifest failed (exit $LASTEXITCODE)." }
 $verifyOutput = & dotnet $cliDll verify-manifest $manifestPath
 if ($LASTEXITCODE -ne 0) { throw "Signed manifest verification failed: $verifyOutput" }
@@ -200,6 +253,35 @@ if ($parsed.version -ne $displayVersion -or $parsed.sha256 -ne $expectedSha -or
 }
 Write-Output "Manifest signed with key $($parsed.keyId), expires $($parsed.expiresUtc)."
 Write-Output "Prepared $displayVersion ($Channel): $([math]::Round((Get-Item -LiteralPath $installer).Length / 1MB, 1)) MB, SHA256 $expectedSha"
+
+# --- 1b. Sign the release provenance -------------------------------------------------------
+$provenancePath = $installer + '.provenance.json'
+$provenanceSigPath = $provenancePath + '.sig.json'
+if (-not (Test-Path -LiteralPath $provenancePath)) {
+    throw "Build output is missing the provenance file: $provenancePath. Rebuild with build\package.ps1."
+}
+$provenance = Get-Content -LiteralPath $provenancePath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($provenance.version -ne $displayVersion -or
+    $provenance.installerSha256 -ne $expectedSha -or
+    $provenance.installer -ne (Split-Path -Leaf $installer)) {
+    throw 'Provenance does not match the built installer/version. Rebuild without -SkipBuild.'
+}
+if ($provenance.sourceDirty -eq $true -and -not $AllowDirtyBuild) {
+    throw 'Refusing to publish a build made from a dirty working tree. Commit the exact reviewed source, rebuild, or pass -AllowDirtyBuild for a non-stable test publish.'
+}
+$currentHead = ((& git -C $root rev-parse HEAD 2>$null | Select-Object -First 1) + '').Trim()
+if ([string]::IsNullOrWhiteSpace($currentHead) -or $provenance.sourceCommit -ne $currentHead) {
+    throw "Provenance sourceCommit '$($provenance.sourceCommit)' does not match current HEAD '$currentHead'. Rebuild from the reviewed commit."
+}
+$signFileArguments = @($cliDll, 'sign-file', $provenancePath)
+if ($keyIsCngBlob) { $signFileArguments += @('--cng-blob', $SigningKeyFile) }
+else { $signFileArguments += @('--key', $SigningKeyFile) }
+$signFileArguments += @('--key-id', $SigningKeyId)
+& dotnet @signFileArguments | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Signing the provenance file failed (exit $LASTEXITCODE)." }
+$verifyProvenance = & dotnet $cliDll verify-file $provenancePath
+if ($LASTEXITCODE -ne 0) { throw "Provenance signature verification failed: $verifyProvenance" }
+Write-Output "Provenance signed with key $SigningKeyId (sourceCommit $($provenance.sourceCommit), dirty=$($provenance.sourceDirty))."
 
 # --- 2. Authenticate and make sure the public repo exists ---------------------------------
 $user = Invoke-GitHub -Method GET -Path '/user'
@@ -283,6 +365,8 @@ function Send-ReleaseAsset {
 
 Send-ReleaseAsset -ReleaseId $release.id -FilePath $installer
 Send-ReleaseAsset -ReleaseId $release.id -FilePath ($installer + '.sha256')
+Send-ReleaseAsset -ReleaseId $release.id -FilePath $provenancePath
+Send-ReleaseAsset -ReleaseId $release.id -FilePath $provenanceSigPath
 
 # --- 4. Publish the channel manifest feed --------------------------------------------------
 Set-RepoFile -RepoPath $feedRepoPath -Text $manifestText -Branch $defaultBranch `

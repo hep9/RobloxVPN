@@ -97,21 +97,31 @@ can check:
   explains SHA-256/manifest checks and building from source. The installer is not
   code-signed yet, so SmartScreen may warn.
 - ✍️ **Signed update manifests (Ed25519)** from a pinned public key, with expiry, downgrade
-  rejection, revocation and an overlap rotation procedure — [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md).
+  rejection, revocation and an overlap rotation procedure. The private seed can be sealed with a
+  Windows CNG key (TPM-backed on the maintainer machine) instead of an unencrypted PEM —
+  [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md).
 - 🖊️ **Hardening in the current source:** Authenticode checks on the Roblox installer, Roblox
   exe and WireGuard `wg.exe`; mandatory SHA-256 for app updates; pinned hashes/signatures for
   build tools and prerequisites; secure ProgramData ownership/ACLs + reparse/TOCTOU
   protection; strict guard IPC validation; machine-wide ICMP echo blocking + persistent DNS
-  filters; account-SID process sweeps before protections are removed; .NET 10 LTS.
+  filters; account-SID process sweeps before protections are removed; WFP/ICMP tamper detection
+  that verifies action/weight/conditions, not just names; Authenticode signing hook for the
+  installer (a CA-issued certificate is still required); deterministic/locked-dependency builds
+  with signed release provenance for future releases; .NET 10 LTS.
 - 🧪 **Proof of No Leak suite:** `tests/Test-NoLeak.ps1` (packet captures via pktmon) +
   `tests/security` unit suite — elevated run on the installed hardened build passed
-  **41 checks / 0 failures / 0 skips** and **23/23 security tests** (2026-12-29). Details and
-  remaining manual scenarios: [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md)
-  and [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md).
+  **41 checks / 0 failures / 0 skips** and **23/23 security tests** (2026-12-29); the updated
+  unit suite (24 pass / 1 elevated-only skip as non-admin, including CNG software+TPM tests) and
+  feed/release verification also passed later that day. Details:
+  [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md),
+  [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md) and
+  [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md).
 - 🗣️ **Honest limits:** it is not a VM, LocalSystem is required for WFP/services, the installer
   is still unsigned, there has been no independent third-party audit yet, and real reboot /
-  real VPN blackhole / clean-machine install are still untested. See
-  [docs/SECURITY.md](docs/SECURITY.md) and the report.
+  real VPN blackhole / clean-machine install / tamper end-to-end / live Roblox gameplay are still
+  untested. **The project is not fully verified** — see the explicit PASS/FAIL/NOT TESTED matrix in
+  [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md) and
+  [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 - 🛡️ **Found a problem?** Report it privately via the **Security** tab → **Report a
   vulnerability** (see [SECURITY.md](SECURITY.md)).
 
@@ -236,7 +246,14 @@ tunnel on a machine where the app is installed and a valid WireGuard config exis
   Roblox installer download, association probe.
 - 🌐 `tests/Test-AssociationFlow.ps1` — environment browser association begin/finish flow.
 - 🧾 `tests/security` (C# console) — non-admin unit tests for filesystem reparse/TOCTOU
-  protection and Ed25519 manifest verification/rotation/expiry.
+  protection, Ed25519 manifest verification/rotation/expiry and Windows CNG (software/TPM)
+  sealing of the signing seed.
+- 🧷 `tests/Test-FinalVerification.ps1` + `tests/Test-Reboot.ps1` — elevated scenarios for the
+  remaining P0 gaps (SID process sweep, direct-socket DNS exfiltration with the guard dead,
+  WFP/firewall tamper, endpoint blackhole, two-phase reboot/power interruption), plus
+  `tests/Test-AuthenticodeSigning.ps1` and `build/verify-release.ps1` (non-destructive).
+  These were authored on 2026-12-29 but **not executed** in the non-elevated session — status:
+  NOT TESTED in [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
 - 🧪 `tests/Test-NoLeak.ps1` — elevated packet-capture (pktmon) proof suite: tunnel stop,
   WireGuard process kill, guard crash with persistent protections, ICMPv4/ICMPv6, DNS,
   launch-before-readiness and host connectivity preservation. See
@@ -353,10 +370,14 @@ More: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 - 🏗️ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, session protocol, WFP details, routing, monitoring.
 - 🔐 [docs/SECURITY.md](docs/SECURITY.md) — threat model, guarantees, tradeoffs, residual risks.
+- 🎯 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, trust boundaries, in/out-of-scope adversaries, residual risks.
+- 🧭 [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md) — explicit PASS / FAIL / NOT TESTED matrix for P0/P1/P2.
 - 🧾 [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — maintainer code review: WFP, guard, VPN, updater, packaging.
 - 🚨 [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md) — hardening status (FIXED / PARTIALLY FIXED / UNRESOLVED) and evidence.
 - 🧪 [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md) — packet-capture "Proof of No Leak" suite and scenarios.
 - 🔏 [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md) — Ed25519 update signatures, pinned key and rotation.
+- 🏗️ [docs/REPRODUCIBLE_BUILDS.md](docs/REPRODUCIBLE_BUILDS.md) — toolchain, lock files, signed release provenance, reproducibility limits.
+- 🕵️ [docs/EXTERNAL_SECURITY_REVIEW.md](docs/EXTERNAL_SECURITY_REVIEW.md) — review scope/brief (not yet requested).
 - ✅ [docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md) — verify a download with SHA-256 / build from source.
 - ⚙️ [docs/SETUP.md](docs/SETUP.md) — rebuild, manual deploy, WireGuard config preparation, verification.
 - 📦 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) — installer, wizard, packaging, distribution safety.

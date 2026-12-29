@@ -175,25 +175,16 @@ public static class UpdateManifestSigner
     public static void Sign(UpdateManifest manifest, string privateKeyPemPath, string keyId,
         DateTimeOffset signedAtUtc, DateTimeOffset expiresAtUtc)
     {
+        Sign(manifest, LoadPrivateKeyPem(privateKeyPemPath), keyId, signedAtUtc, expiresAtUtc);
+    }
+
+    /// <summary>Signs manifest fields with an in-memory Ed25519 private key.</summary>
+    public static void Sign(UpdateManifest manifest, Ed25519PrivateKeyParameters privateKey, string keyId,
+        DateTimeOffset signedAtUtc, DateTimeOffset expiresAtUtc)
+    {
         if (string.IsNullOrWhiteSpace(keyId)) throw new ArgumentException("keyId is required");
         if (expiresAtUtc <= signedAtUtc) throw new ArgumentException("expiry must be after signing time");
-        if (!File.Exists(privateKeyPemPath))
-            throw new FileNotFoundException("Signing key file not found.", privateKeyPemPath);
-
-        Ed25519PrivateKeyParameters privateKey;
-        using (var reader = new StreamReader(privateKeyPemPath, Encoding.UTF8))
-        {
-            var pem = new PemReader(reader);
-            object? obj = pem.ReadObject();
-            privateKey = obj switch
-            {
-                Ed25519PrivateKeyParameters k => k,
-                AsymmetricCipherKeyPair pair => pair.Private as Ed25519PrivateKeyParameters
-                    ?? throw new InvalidDataException("PEM key pair does not contain an Ed25519 private key."),
-                _ => throw new InvalidDataException(
-                    "Unsupported signing key format. Provide an unencrypted PKCS#8 Ed25519 PEM private key.")
-            };
-        }
+        if (privateKey == null) throw new ArgumentNullException(nameof(privateKey));
 
         manifest.KeyId = keyId;
         manifest.SignedAtUtc = signedAtUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
@@ -205,5 +196,93 @@ public static class UpdateManifestSigner
         signer.Init(true, privateKey);
         signer.BlockUpdate(payload, 0, payload.Length);
         manifest.Signature = Convert.ToBase64String(signer.GenerateSignature());
+    }
+
+    /// <summary>Loads an unencrypted PKCS#8 Ed25519 private key PEM (kept outside the repo).</summary>
+    public static Ed25519PrivateKeyParameters LoadPrivateKeyPem(string privateKeyPemPath)
+    {
+        if (!File.Exists(privateKeyPemPath))
+            throw new FileNotFoundException("Signing key file not found.", privateKeyPemPath);
+        using var reader = new StreamReader(privateKeyPemPath, Encoding.UTF8);
+        var pem = new PemReader(reader);
+        object? obj = pem.ReadObject();
+        return obj switch
+        {
+            Ed25519PrivateKeyParameters k => k,
+            AsymmetricCipherKeyPair pair => pair.Private as Ed25519PrivateKeyParameters
+                ?? throw new InvalidDataException("PEM key pair does not contain an Ed25519 private key."),
+            _ => throw new InvalidDataException(
+                "Unsupported signing key format. Provide an unencrypted PKCS#8 Ed25519 PEM private key.")
+        };
+    }
+
+    public static string GetPublicKeyHex(Ed25519PrivateKeyParameters privateKey)
+    {
+        return Convert.ToHexString(privateKey.GeneratePublicKey().GetEncoded()).ToLowerInvariant();
+    }
+
+    public const string ProvenanceDomain = "RobloxVPN-ReleaseProvenance-v1";
+
+    /// <summary>Canonical payload for a detached signature over a SHA-256 file hash.</summary>
+    public static byte[] BuildFilePayload(string keyId, string sha256Hex)
+    {
+        if (string.IsNullOrWhiteSpace(keyId)) throw new ArgumentException("keyId is required");
+        string sha = (sha256Hex ?? "").Trim().ToLowerInvariant();
+        if (sha.Length != 64 || !sha.All(Uri.IsHexDigit))
+            throw new ArgumentException("sha256Hex must be 64 hex characters");
+        return Encoding.UTF8.GetBytes(ProvenanceDomain + "\n" + keyId + "\n" + sha + "\n");
+    }
+
+    /// <summary>Signs a file hash (used for signed release provenance assets).</summary>
+    public static string SignFileHash(string sha256Hex, Ed25519PrivateKeyParameters privateKey, string keyId)
+    {
+        if (privateKey == null) throw new ArgumentNullException(nameof(privateKey));
+        byte[] payload = BuildFilePayload(keyId, sha256Hex);
+        var signer = new Ed25519Signer();
+        signer.Init(true, privateKey);
+        signer.BlockUpdate(payload, 0, payload.Length);
+        return Convert.ToBase64String(signer.GenerateSignature());
+    }
+
+    /// <summary>Verifies a file-hash signature against the pinned (or supplied) keys.</summary>
+    public static (bool Ok, string Message) VerifyFileHash(string sha256Hex, string signatureBase64,
+        string keyId, DateTimeOffset nowUtc, IEnumerable<UpdateSigningKey>? keys = null)
+    {
+        if (string.IsNullOrWhiteSpace(signatureBase64) || string.IsNullOrWhiteSpace(keyId))
+            return (false, "The file signature is missing keyId or signature.");
+        UpdateSigningKey? key = null;
+        foreach (var candidate in keys ?? PinnedKeys)
+        {
+            if (string.Equals(candidate.KeyId, keyId, StringComparison.OrdinalIgnoreCase))
+            {
+                key = candidate;
+                break;
+            }
+        }
+        if (key == null) return (false, "Unknown signing key id: " + keyId);
+        if (key.Revoked) return (false, "The signing key has been revoked: " + keyId);
+        if (nowUtc < key.NotBeforeUtc || nowUtc > key.NotAfterUtc)
+            return (false, "The signing key is outside its validity window: " + keyId);
+        byte[] signature;
+        byte[] publicKey;
+        try
+        {
+            signature = Convert.FromBase64String(signatureBase64);
+            publicKey = Convert.FromHexString(key.PublicKeyHex);
+        }
+        catch { return (false, "Invalid base64 signature or pinned public key."); }
+        if (signature.Length != 64 || publicKey.Length != 32)
+            return (false, "Invalid signature or public key length.");
+        try
+        {
+            byte[] payload = BuildFilePayload(keyId, sha256Hex);
+            var verifier = new Ed25519Signer();
+            verifier.Init(false, new Ed25519PublicKeyParameters(publicKey, 0));
+            verifier.BlockUpdate(payload, 0, payload.Length);
+            if (!verifier.VerifySignature(signature))
+                return (false, "The file signature is invalid.");
+        }
+        catch (Exception ex) { return (false, "The file signature could not be verified: " + ex.Message); }
+        return (true, "File signature verified (key " + key.KeyId + ").");
     }
 }

@@ -1,0 +1,114 @@
+# Final Security Verification — Status Matrix
+
+**Status date:** 2026-12-29 (Asia/Riyadh)
+**Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
+with reproducible evidence. This table never converts an untested scenario into a PASS based on
+code inspection.
+
+Classification used for every test: **PASS**, **FAIL**, **NOT TESTED**, **NOT APPLICABLE**.
+A requirement with multiple independent tests is split into rows so each result is unambiguous.
+
+## How this phase was run
+
+- The editing session was **not elevated** (ordinary user `M\mh201`). It therefore could not run
+  WFP, firewall, guard-service, tunnel, reboot or installation tests. Those remain **NOT TESTED**
+  until an elevated run on a real Windows machine.
+- No release, feed, GitHub asset or public evidence was published in this phase.
+- Local evidence for the checks that were executed is stored under
+  `reports/evidence/final-phase-20261229-*.txt` and
+  `reports/release-verification/20261229-175531/` (both excluded from git).
+
+## P0 — Required runtime tests
+
+| ID | Required test | Status | Evidence / blocking condition |
+|----|---------------|--------|-------------------------------|
+| P0-1a | Real Windows reboot during an active protected session (clean restart) | **NOT TESTED** | Arm passed at 18:19:43 (Active, 18 filters, both ICMP rules, RobloxEnv enabled). No reboot verification run has been performed yet. |
+| P0-1b | Forced power interruption during an active protected session | **NOT TESTED** (waived by user, 2026-12-29) | Same two-phase script; Verify requires OS events 41/6008 and `lastCleanupReason=startup-recovery`. The user explicitly said the power-cut test is not needed; it was not performed and is not counted as PASS. |
+| P0-2a | Real remote VPN server blackhole while the WireGuard interface remains operational | **NOT TESTED** | Needs a server/provider-side packet drop (or upstream network control) while keeping the Wintun adapter up. Not available in this session. |
+| P0-2b | Simulated endpoint blackhole (local drop of the WireGuard peer path while Wintun stays Up) | **NOT TESTED** | First simulation blocked endpoint UDP with Windows Firewall; WireGuard's kernel transport kept working (guard stayed Active for 35 s, 18:18–18:19) so the simulation was invalid. Rewritten to redirect the peer endpoint in memory with `wg set ... endpoint 192.0.2.1:51820` (on-disk config untouched). The rerun could not activate because the free VPN provider was down ("VPN tunnel did not become ready", 21:27–21:28). Not counted as PASS. |
+| P0-3 | Launch custom executable (e.g. `cmd.exe`, `powershell.exe`) under `RobloxEnv` and verify SID-based cleanup before filters are removed | **PASS** | Elevated run 18:08–18:13 on 2.5.10-dev: `cmd.exe` + `powershell.exe` ran under `RobloxEnv`; after owner stop the guard deactivated (`owner-lost`), 3 RobloxEnv processes became 0, the recorded PIDs were gone, WFP filters and ICMP rules were removed only after that, and host HTTPS returned. Evidence: `C:\ProgramData\RobloxVPN\reports\final-verification\final-20261229-180819\`. |
+| P0-4 | DNS exfiltration via direct UDP/TCP sockets while the Guard is unavailable | **PASS** (no off-tunnel leak; in-tunnel DNS allowed by design) | Elevated run 18:13–18:16 with the guard process killed (SCM restart disabled): 18 persistent filters + 2 ICMP rules survived. With the tunnel **up**, direct UDP/TCP DNS from RobloxEnv to 1.1.1.1/8.8.8.8 received 133-byte answers **through the WireGuard tunnel** (allowed: WFP constrains interface, not destination); the unique query token did **not** appear in the physical-NIC pktmon capture. With the tunnel **stopped**, direct UDP/TCP DNS and TCP:443 all failed. Guard restart recovered to Idle, removed filters/rules and restored host HTTPS. Evidence: `...\final-20261229-180819\` (`DnsExfil-guarddown.*`). |
+| P0-5a | WFP filter tamper during an active session (delete a filter) | **PASS** | Elevated run 21:25:15–21:25:22 on the installed 2.5.12-dev build: `wfp-tamper 4 delete` returned ok, installed count dropped 18→17, guard deactivated within ~4 s with `lastCleanupReason=isolation-missing`, and remaining filters were removed after the environment was swept. Evidence: `C:\Users\Public\RobloxVPN-Retest\run-20261229-212405\final\final-20261229-212424\report.txt`. |
+| P0-5b | WFP action tamper (re-add a block filter with same key as Permit) | **NOT TESTED** | The third Tamper sub-scenario could not start: the free VPN provider was down at 21:25:26–21:26:22 ("VPN egress probe timed out"), so `wfp-tamper 4 permit` and the action-mismatch detection in `WfpIsolation.IsApplied` were not exercised end-to-end. The test script now classifies this as NOT TESTED (previously the partial run could be recorded as PASS). |
+| P0-5c | Windows Firewall rule tamper during an active session (e.g. ICMP rule changed to Allow) | **PASS** | Elevated run 21:24:34–21:24:41 on 2.5.12-dev: the ICMPv4 rule action was changed to Allow while its name stayed the same; the guard detected it within ~3 s and deactivated with `lastCleanupReason=icmp-echo-unblocked`; tampered rules were removed after teardown. This validates the COM property check (`HNetCfg.FwPolicy2`, rule lookup by name). Evidence: `...\run-20261229-212405\final\final-20261229-212424\report.txt`. |
+| P0-6 | Clean-machine installation with a maliciously pre-created `ProgramData` directory | **NOT TESTED** | Requires a clean Windows VM/device. Earlier elevated ACL/junction unit test passed (see below) but is not a full clean-machine install. |
+| P0-7 | Actual Roblox installation, login, gameplay and voice chat through the protected session | **NOT TESTED** | Requires interactive human login and play; voice chat was never verified. |
+
+### Earlier evidence (previous round, not re-run in this phase)
+
+On **2026-12-29 17:26–17:28** the user ran, elevated, on the locally-hardened 2.5.10-dev build:
+
+- `tests/Test-NoLeak.ps1` → `RESULT: PASS (41 checks, 0 failures, 0 skips)` — scenarios A (active
+  session + physical-NIC capture), B (tunnel service stopped), C (guard process killed with SCM
+  failure-restart disabled + tunnel stopped), D (WireGuard service process killed), E
+  (launch-before-readiness), with evidence in
+  `C:\ProgramData\RobloxVPN\reports\no-leak\no-leak-20261229-172602\`.
+- Security unit tests → `pass=23 fail=0 skip=0` including the elevated pre-created ProgramData
+  ACL/junction/owner test.
+
+That PASS does **not** cover P0-1a/1b, P0-2a/2b, P0-3, P0-4 (direct sockets), P0-5a/5b/5c,
+P0-6 (full clean install) or P0-7.
+
+### Elevated runs for this phase (2026-12-29)
+
+- **18:08–18:19** on installed 2.5.10-dev: EnvProcess PASS; DnsExfil evidence captured (see
+  P0-4); blackhole via firewall was ineffective (see P0-2b); Arm PASS.
+- **21:15–21:19** after installing 2.5.12-dev: activation failed because the new COM ICMP check
+  looked up rules by numeric index; fixed in commit `7f560e9` (lookup is by rule name).
+- **21:24–21:28** on the fixed 2.5.12-dev: Tamper(firewall) PASS, Tamper(WFP delete) PASS;
+  Tamper(WFP permit), DnsExfil and Blackhole **NOT TESTED** because the free VPN provider stopped
+  establishing a tunnel ("VPN egress probe timed out" / "VPN tunnel did not become ready").
+  The overall scenario RUN is therefore NOT counted as PASS; sub-scenario results are listed
+  individually above. Evidence: `C:\Users\Public\RobloxVPN-Retest\run-20261229-212405\`.
+
+## P1 — Supply chain
+
+| ID | Required item | Status | Evidence / remaining gap |
+|----|---------------|--------|--------------------------|
+| P1-1a | Authenticode signing implementation for the installer | **PASS** (self-signed path) | `build/package.ps1` signs the installer with `signtool` (PFX or certificate thumbprint), RFC3161 timestamps it, verifies `Get-AuthenticodeSignature = Valid` before hashing, and `build/publish-github.ps1` refuses a stable release unless the installer signature is valid. Self-signed test in `tests/Test-AuthenticodeSigning.ps1`: signature embedded, timestamp present, tampering invalidates it → PASS. Evidence: `reports/evidence/final-phase-20261229-authenticode-selftest.txt`. |
+| P1-1b | Trusted production Authenticode signature on a published installer | **NOT TESTED** | No CA-issued code-signing certificate exists on this machine. Self-signed certificates show `UnknownError` (untrusted root) by design. The existing v2.5.10 / v2.5.11-dev installers are unsigned. |
+| P1-2a | TPM/CNG-backed protection of the Ed25519 private signing key | **PASS** | `RobloxVpn.Cli protect-signing-key` sealed the real Ed25519 seed with a non-exportable CNG RSA key in **Microsoft Platform Crypto Provider** (TPM), RSA-OAEP-SHA256. Blob: `%LOCALAPPDATA%\RobloxVPN-Signing\update-signing-key-2026.rvpn-cng.json`. Signing a manifest with `--cng-blob` and verifying it succeeded; software KSP path also passed in unit tests (24 pass / 1 admin-only skip). Evidence: `reports/evidence/final-phase-20261229-cng-tpm.txt`. |
+| P1-2b | Retire the unencrypted PEM copy of the signing key | **NOT TESTED** | The original `update-signing-key-2026.pem` is still present in `%LOCALAPPDATA%\RobloxVPN-Signing\`. The CNG blob is a working replacement (verified), but the plaintext PEM has not been removed/archived because losing it without an offline backup would destroy the ability to sign updates. Operator action: point `ROBLOX_VPN_SIGNING_KEY` at the CNG blob, store a secure offline backup if desired, then delete the PEM. |
+| P1-3a | Reproducible-build documentation + local release provenance | **PASS** (local) | Added `docs/REPRODUCIBLE_BUILDS.md`. `build/package.ps1` writes `*.provenance.json` (source commit, dirty flag, SDK, installer hash/size, Authenticode info); `RobloxVpn.Cli sign-file` / `verify-file` sign/verify it with Ed25519; `build/publish-github.ps1` refuses dirty trees and uploads signed provenance. Verified locally on a test build (dirty=true recorded) and on a signed/verification round-trip; tampering the file is rejected. |
+| P1-3b | Bit-reproducible installer rebuild | **NOT TESTED** | The installer/Inno build is not yet bit-reproducible. The provenance asset binds metadata to the installer hash; it does not prove a byte-identical rebuild. |
+| P1-3c | Published signed provenance for a release | **NOT TESTED** | Not implemented for the existing v2.5.10 / v2.5.11-dev assets (no `.provenance.json` asset exists) and no release was published in this phase. The signing/upload path is ready for the next release. |
+| P1-4 | Stable release assets match the exact reviewed source commit | **NOT TESTED** for v2.5.10 | No signed provenance asset, no successful bit-identical rebuild, and the repository tag history does not prove it: 21 older tags all point at `37dfd18`; `v2.5.10` tag is `2d022fb` while its feed commit is `9279854`. The new flow records the source commit and refuses dirty builds for future releases. |
+| P1-5a | Current stable/dev feed manifests verify against the pinned Ed25519 key | **PASS** | `build/verify-release.ps1`: stable 2.5.10 and dev 2.5.11-dev in `hep9/RobloxVPN` and mirrored in `hep9/RobloxVPN-Releases` verify; installer SHA-256, size, version URL and the `.sha256` assets match the signed manifests (16 checks, 0 failures). |
+| P1-5b | Every published release asset checked | **PASS** (archive hashes) | `build/verify-release.ps1 -AllReleases`: all **23** release installers match their published `.sha256` assets (43 checks total, 0 failures). Evidence: `reports/release-verification/20261229-175531/`. |
+| P1-5c | Every historical release verified against a **signed manifest** | **NOT TESTED / NOT VERIFIABLE** | Only the current channel feeds are signed; the 22 earlier releases predate manifest signing and have no signed manifest or signed provenance asset. Hash-matching their `.sha256` proves archive consistency only, not authenticity/provenance. |
+
+## P2 — Independent verification and transparency
+
+| ID | Required item | Status | Evidence / remaining gap |
+|----|---------------|--------|--------------------------|
+| P2-1 | External security review requested/performed | **NOT TESTED** | Not requested or performed. Public brief is ready in `docs/EXTERNAL_SECURITY_REVIEW.md`. |
+| P2-2a | Sanitized test reports published | **NOT TESTED** | `tests/helpers/Sanitize-Evidence.ps1` copies/redacts `.txt`/`.json` reports (IPv4/IPv6/MAC/e-mail/user paths/hostname/token patterns). Existing evidence under `C:\ProgramData\RobloxVPN\reports` was not readable as a non-admin, and nothing was published. |
+| P2-2b | Complete packet captures published with sensitive data removed | **NOT TESTED** | Raw `.pcapng`/`.etl` captures are deliberately not copied by the sanitizer; a vetted packet anonymizer and manual review are still required. No captures were published. |
+| P2-3a | CI workflow for non-destructive regression checks | **PASS** (authored + local equivalent) | Workflow source is `docs/CI_SECURITY_WORKFLOW.yml` (ready to copy to `.github/workflows/security.yml`): build, PowerShell syntax check, non-admin security tests, signed feed verification, release verification; scheduled job checks all release assets. Local equivalent run: 23 PowerShell files parsed with 0 errors; security tests 24 pass / 0 fail / 1 skip (admin-only); feeds verified; all release hashes 43/43. |
+| P2-3b | CI workflow actually executed on GitHub Actions | **NOT TESTED** | The GitHub token available to this session has `repo` but not the `workflow` scope, so GitHub rejects any push that creates `.github/workflows/security.yml`. The workflow is stored as `docs/CI_SECURITY_WORKFLOW.yml` until it can be added by a token with the workflow scope (or via the GitHub web UI). It has not run on GitHub Actions. |
+| P2-3c | Elevating/destructive security scenarios in CI | **NOT TESTED / NOT APPLICABLE to hosted runner** | The destructive P0 scenarios need elevated Windows, real services, a working WireGuard config, a TPM/reboot and human interaction; they are not part of the hosted CI workflow and remain manual runs (`Test-FinalVerification.ps1`, `Test-Reboot.ps1`). |
+| P2-4 | Threat model and vulnerability status maintained | **PASS** (documentation) | Added `docs/THREAT_MODEL.md`; vulnerability status remains in `docs/VULNERABILITY_REPORT.md`. Documentation is not a runtime test. |
+
+## Commands to close the NOT TESTED items
+
+Run from an **elevated** PowerShell in the repository root, with a working WireGuard config and no
+user session active:
+
+```powershell
+# P0-3, P0-4, P0-5a/b/c, P0-2b (writes evidence to C:\ProgramData\RobloxVPN\reports\final-verification\)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-FinalVerification.ps1
+
+# P0-1a / P0-1b (two-phase; reboot/power-cut between phases)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Reboot.ps1 -Phase Arm
+#    ... reboot normally or hold the power button, then after boot:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Reboot.ps1 -Phase Verify
+
+# P1-1b after obtaining a CA-issued code-signing certificate
+.\build\package.ps1 -Version <x.y.z> -Channel dev -CodeSigningCertThumbprint <thumbprint>  # or -CodeSigningPfx <pfx> -CodeSigningPfxPassword <pw>
+# P1-3c / P1-4: commit, then publish with the CNG blob (requires explicit user "publish" instruction and a valid Authenticode cert for stable)
+$env:ROBLOX_VPN_SIGNING_KEY = Join-Path $env:LOCALAPPDATA 'RobloxVPN-Signing\update-signing-key-2026.rvpn-cng.json'
+.\build\publish-github.ps1 -Version <x.y.z> -Channel release -CodeSigningCertThumbprint <thumbprint>
+```
+
+A scenario is only **PASS** when the elevated run writes a report whose checks all pass. Code
+inspection or a prepared script is never sufficient.
