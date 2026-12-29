@@ -36,8 +36,10 @@ with hex payload). The script prints the folder path.
 
 ## How the packet proof works
 
-1. Before each scenario, `pktmon start --capture --comp nics --pkt-size 0` captures on the
-   **physical NICs only**.
+1. Before each scenario the script reads `pktmon list`, selects the NIC component IDs and
+   **excludes the WireGuard/RobloxVPN Wintun adapter**, then runs
+   `pktmon start --capture --comp <physical NIC ids> --pkt-size 0`. Capturing Wintun itself
+   would show plaintext before encryption and give a false leak signal.
 2. A probe runs as `RobloxEnv` (via `RobloxVpn.Cli.exe run-env`) using plain HTTP to
    `http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-<unique>` (IPv4, and IPv6 via
    `--resolve` when the host has IPv6).
@@ -48,6 +50,8 @@ with hex payload). The script prints the folder path.
    in the capture text (raw ASCII or hex) → `Test-CaptureContainsMarker` returns true → FAIL.
 5. The script converts the ETL with `pktmon etl2pcap` and `pktmon etl2txt --hex`; the marker
    check ignores separators in the hex dump. Keep the pcapng for independent Wireshark review.
+   DNS-failure checks parse `nslookup` for an actual `Name: example.com` answer record
+   (nslookup exits 0 even on timeout and always prints the server `Address:` line).
 
 Packet capture cannot prove a negative if the probe itself never left the host; therefore the
 suite pairs captures with **positive control** checks (inbound/through-tunnel traffic works,

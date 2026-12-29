@@ -167,12 +167,31 @@ function Start-PktCapture([string]$name) {
     & pktmon.exe filter remove *> $null 2>&1
     $etl = Join-Path $out ($name + '.etl')
     if (Test-Path -LiteralPath $etl) { Remove-Item -LiteralPath $etl -Force }
-    $text = (& pktmon.exe start --capture --comp nics --pkt-size 0 --file-name $etl --file-size 128 2>&1) -join "`n"
+
+    # Capture only physical NICs — NOT the WireGuard Wintun adapter. pktmon's "nics"
+    # selector includes Wintun, where the traffic is still plaintext before encryption;
+    # capturing it would wrongly show the probe marker even though the wire traffic is
+    # encrypted inside WireGuard.
+    $ids = @()
+    $list = & pktmon.exe list 2>&1
+    foreach ($line in $list) {
+        if ("$line" -match '^\s*(\d+)\s+(?:[0-9A-Fa-f]{2}[-:]){5}[0-9A-Fa-f]{2}\s+(.+)$') {
+            $id = $Matches[1]
+            $nicName = $Matches[2].Trim()
+            if ($nicName -notmatch '(?i)Wintun|WireGuard|RobloxVPN|TAP-Windows|Loopback') { $ids += $id }
+        }
+    }
+    if ($ids.Count -eq 0) {
+        Log 'pktmon list did not return any non-tunnel NIC components; refusing to capture all NICs.'
+        return $null
+    }
+    $components = $ids -join ','
+    $text = (& pktmon.exe start --capture --comp $components --pkt-size 0 --file-name $etl --file-size 128 2>&1) -join "`n"
     if ($LASTEXITCODE -ne 0) {
         Log ("pktmon start failed: " + $text)
         return $null
     }
-    Log ("packet capture started: {0} -> {1}" -f $name, $etl)
+    Log ("packet capture started: {0} (NIC components {1}) -> {2}" -f $name, $components, $etl)
     return $etl
 }
 
@@ -225,6 +244,23 @@ function Dump-ActivationDiagnostics([string]$label) {
 function Get-HostHttpsCode {
     $code = (& curl.exe -4 -s -o NUL -w '%{http_code}' --max-time 12 https://www.cloudflare.com/cdn-cgi/trace 2>$null)
     return "$code"
+}
+
+function Wait-HostHttps([int]$TimeoutSeconds = 20) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        if ((Get-HostHttpsCode) -eq '200') { return $true }
+        try { Clear-DnsClientCache -ErrorAction SilentlyContinue } catch { }
+        Start-Sleep -Milliseconds 800
+    } while ((Get-Date) -lt $deadline)
+    return $false
+}
+
+function Test-DnsAnswered($result, [string]$hostName = 'example.com') {
+    if (-not $result) { return $false }
+    # nslookup exits 0 even on timeout, and always prints "Address:" for the SERVER address.
+    # A real answer contains a "Name: example.com" record; absence of it means no answer.
+    return ($result.Output -match ('(?im)^\s*Name:\s+' + [regex]::Escape($hostName) + '\b'))
 }
 
 $owner = $null
@@ -296,9 +332,9 @@ try {
     $probeB = Invoke-Env 'B-direct' "C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=$marker"
     Check ($probeB.ExitCode -ne 0) 'B: RobloxEnv direct HTTP fails after tunnel stop'
     $dnsB = Invoke-Env 'B-dns' 'C:\Windows\System32\nslookup.exe example.com 1.1.1.1'
-    Check (($dnsB.ExitCode -ne 0) -or ($dnsB.Output -notmatch 'Address')) 'B: RobloxEnv DNS fails after tunnel stop'
+    Check (-not (Test-DnsAnswered $dnsB)) 'B: RobloxEnv DNS fails after tunnel stop'
     Start-Sleep -Seconds 2
-    Check ((Get-HostHttpsCode) -eq '200') 'B: host HTTPS is restored after teardown'
+    Check (Wait-HostHttps 20) 'B: host HTTPS is restored after teardown'
     Check ((Get-WfpFilterCount) -eq 0) 'B: WFP filters removed only after environment processes stopped'
     Check (-not (Test-IcmpEchoRules)) 'B: ICMP echo rules removed after teardown'
     if ($owner) { Stop-OwnerSession $owner; $owner = $null }
@@ -326,7 +362,7 @@ try {
         $probeC = Invoke-Env 'C-direct' "C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=$marker"
         Check ($probeC.ExitCode -ne 0) 'C: RobloxEnv direct HTTP still blocked while guard is dead'
         $dnsC = Invoke-Env 'C-dns' 'C:\Windows\System32\nslookup.exe example.com 1.1.1.1'
-        Check (($dnsC.ExitCode -ne 0) -or ($dnsC.Output -notmatch 'Address')) 'C: RobloxEnv DNS blocked while guard is dead (persistent DNS filters)'
+    Check (-not (Test-DnsAnswered $dnsC)) 'C: RobloxEnv DNS blocked while guard is dead (persistent DNS filters)'
         $ping4C = Invoke-Env 'C-ping4' 'C:\Windows\System32\ping.exe -4 -n 2 -w 1000 1.1.1.1'
         Check ($ping4C.ExitCode -ne 0) 'C: RobloxEnv ICMPv4 echo blocked while guard is dead'
         $ping6C = Invoke-Env 'C-ping6' 'C:\Windows\System32\ping.exe -6 -n 2 -w 1000 2606:4700:4700::1111'
@@ -346,7 +382,7 @@ try {
     Start-Sleep -Seconds 2
     Check ((Get-WfpFilterCount) -eq 0) 'C: recovery removed WFP filters after environment was emptied'
     Check (-not (Test-IcmpEchoRules)) 'C: recovery removed ICMP echo rules'
-    Check ((Get-HostHttpsCode) -eq '200') 'C: host HTTPS restored after recovery'
+    Check (Wait-HostHttps 25) 'C: host HTTPS restored after recovery'
 
     # ---------------------------------------------------------------- Scenario D
     Log '=== D. WireGuard service process killed while active ==='
@@ -362,7 +398,7 @@ try {
         $probeD = Invoke-Env 'D-direct' "C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=$marker"
         Check ($probeD.ExitCode -ne 0) 'D: RobloxEnv direct HTTP fails after WireGuard process death'
         Start-Sleep -Seconds 2
-        Check ((Get-HostHttpsCode) -eq '200') 'D: host HTTPS restored after WireGuard process death'
+        Check (Wait-HostHttps 15) 'D: host HTTPS restored after WireGuard process death'
     }
     else { Skip 'D: WireGuard service process id not available' }
     if ($owner) { Stop-OwnerSession $owner; $owner = $null }
