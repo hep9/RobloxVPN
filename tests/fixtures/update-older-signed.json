@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "product": "RobloxVPN",
+  "channel": "stable",
+  "version": "0.0.1",
+  "url": "RobloxVPN-Setup-0.0.1.exe",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "size": 123,
+  "notes": "signed manifest fixture (downgrade test)",
+  "publishedUtc": "2026-01-01T00:00:00Z",
+  "minVersion": "0.0.0",
+  "keyId": "rvpn-26b7af5c",
+  "signedAtUtc": "2026-12-29T13:58:04Z",
+  "expiresUtc": "2027-06-27T13:58:04Z",
+  "signature": "RPlrphOJxI80Uovv55CXCZcBFmyB6DtWkV2SxK7gmQ92IfTerFYHriaNtVjbi+5q9/ExiJw1ILa7wHfUKEyjAQ=="
+}

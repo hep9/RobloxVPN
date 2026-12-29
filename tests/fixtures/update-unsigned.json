@@ -1,0 +1,12 @@
+{
+    "schema":  1,
+    "product":  "RobloxVPN",
+    "channel":  "stable",
+    "version":  "0.0.1",
+    "url":  "RobloxVPN-Setup-0.0.1.exe",
+    "sha256":  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size":  123,
+    "publishedUtc":  "2026-01-01T00:00:00Z",
+    "minVersion":  "0.0.0",
+    "notes":  "signed manifest fixture (downgrade test)"
+}

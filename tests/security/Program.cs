@@ -31,6 +31,10 @@ internal static class Program
         Run("ed25519: rotation accepts old and new key while both trusted", Ed25519RotationOverlap);
         Run("ed25519: overlong lifetime rejected", Ed25519LongLifetime);
         Run("ed25519: repository feeds verify with pinned production key", Ed25519RepositoryFeeds);
+        Run("update service: signed downgrade manifest rejected", UpdateServiceDowngradeRejected);
+        Run("update service: unsigned manifest rejected", UpdateServiceUnsignedRejected);
+        Run("update service: tampered signed manifest rejected", UpdateServiceTamperedRejected);
+        Run("update service: signed stable feed accepted", UpdateServiceFeedAccepted);
         Run("filesystem: pre-created directory ACL + junction (requires admin)", FilesystemPreCreatedAdminOnly);
 
         Console.WriteLine();
@@ -397,6 +401,49 @@ internal static class Program
             var r = UpdateManifestSigner.Verify(manifest, DateTimeOffset.UtcNow);
             Assert(r.Ok, channel + " feed failed verification: " + r.Message);
         }
+    }
+
+    private static string RepoFile(params string[] parts)
+    {
+        string root = FindRepoRoot() ?? throw new SkipException("repository root not found from test output directory");
+        string path = root;
+        foreach (string part in parts) path = Path.Combine(path, part);
+        if (!File.Exists(path)) throw new SkipException("fixture not found: " + path);
+        return path;
+    }
+
+    private static void UpdateServiceDowngradeRejected()
+    {
+        var r = UpdateService.CheckAsync(RepoFile("tests", "fixtures", "update-older-signed.json"))
+            .GetAwaiter().GetResult();
+        Assert(!r.Ok, "signed downgrade manifest was accepted");
+        Assert(r.Message.Contains("downgrade", StringComparison.OrdinalIgnoreCase) ||
+               r.Message.Contains("أقدم", StringComparison.Ordinal),
+            "unexpected rejection message: " + r.Message);
+    }
+
+    private static void UpdateServiceUnsignedRejected()
+    {
+        var r = UpdateService.CheckAsync(RepoFile("tests", "fixtures", "update-unsigned.json"))
+            .GetAwaiter().GetResult();
+        Assert(!r.Ok && r.Message.Contains("unsigned", StringComparison.OrdinalIgnoreCase),
+            "unsigned manifest was not rejected as unsigned: " + r.Message);
+    }
+
+    private static void UpdateServiceTamperedRejected()
+    {
+        var r = UpdateService.CheckAsync(RepoFile("tests", "fixtures", "update-tampered.json"))
+            .GetAwaiter().GetResult();
+        Assert(!r.Ok && r.Message.Contains("signature is invalid", StringComparison.OrdinalIgnoreCase),
+            "tampered signed manifest was not rejected: " + r.Message);
+    }
+
+    private static void UpdateServiceFeedAccepted()
+    {
+        var r = UpdateService.CheckAsync(RepoFile("feed", "update-stable.json")).GetAwaiter().GetResult();
+        Assert(r.Ok, "signed stable feed rejected: " + r.Message);
+        Assert(r.Manifest != null && r.Manifest.KeyId == "rvpn-26b7af5c", "unexpected key id");
+        Assert(r.UpdateAvailable && r.Manifest!.Version == "2.5.9", "stable feed should be available over test build 2.4.0");
     }
 
     private sealed class SkipException : Exception
