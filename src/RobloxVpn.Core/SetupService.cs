@@ -674,7 +674,7 @@ public static class SetupService
             return ActionOutcome.Success("Official Roblox is already installed for the environment account.");
         }
 
-        string installer;
+        string installer = string.Empty;
         if (!string.IsNullOrWhiteSpace(localInstallerPath))
         {
             if (!File.Exists(localInstallerPath))
@@ -683,19 +683,41 @@ public static class SetupService
         }
         else
         {
+            // Reuse a recently downloaded official Roblox installer when it is still valid.
+            // This avoids downloading the bootstrapper again for every repair/reinstall; an
+            // older or unsigned cached file is ignored and a fresh one is downloaded.
+            string cached = Path.Combine(AppPaths.InstallRoot, "cache", "RobloxPlayerInstaller.exe");
+            bool reused = false;
             try
             {
-                installer = await DownloadRobloxInstallerAsync(progress, ct).ConfigureAwait(false);
+                if (File.Exists(cached) &&
+                    File.GetLastWriteTimeUtc(cached) > DateTime.UtcNow.AddDays(-30) &&
+                    LooksLikeInstaller(cached) &&
+                    AuthenticodeVerifier.IsValidlySignedBy(cached, "Roblox Corporation"))
+                {
+                    installer = cached;
+                    reused = true;
+                    AppLogger.Info("Setup: reusing the cached official Roblox installer.");
+                    progress?.Report(new SetupProgress("Using the cached official Roblox installer...", null));
+                }
             }
-            catch (OperationCanceledException)
+            catch { }
+            if (!reused)
             {
-                return ActionOutcome.Fail("Roblox download was cancelled.");
-            }
-            catch (Exception ex)
-            {
-                return ActionOutcome.Fail(
-                    "Could not download the Roblox installer: " + ex.Message +
-                    ". Download RobloxPlayerInstaller.exe from https://www.roblox.com/download/client and use 'Install from file'.");
+                try
+                {
+                    installer = await DownloadRobloxInstallerAsync(progress, ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return ActionOutcome.Fail("Roblox download was cancelled.");
+                }
+                catch (Exception ex)
+                {
+                    return ActionOutcome.Fail(
+                        "Could not download the Roblox installer: " + ex.Message +
+                        ". Download RobloxPlayerInstaller.exe from https://www.roblox.com/download/client and use 'Install from file'.");
+                }
             }
         }
 
@@ -1382,23 +1404,53 @@ public static class RobloxLocator
         if (settings == null) return null;
         try
         {
-            string versions = Path.Combine(settings.EnvironmentProfile, "AppData", "Local", "Roblox", "Versions");
-            if (Directory.Exists(versions))
+            // Check the configured profile, the conventional C:\Users\<EnvironmentUser> path and
+            // the profile path Windows actually records for the environment SID. A stale
+            // settings.EnvironmentProfile used to make an existing Roblox installation look
+            // missing and pushed users into a pointless reinstall.
+            var roots = new List<string>();
+            void AddRoot(string? root)
             {
-                var candidates = Directory.GetDirectories(versions, "version-*")
-                    .Select(dir => Path.Combine(dir, "RobloxPlayerBeta.exe"))
-                    .Where(File.Exists)
-                    .OrderByDescending(File.GetLastWriteTimeUtc)
-                    .ToList();
-                if (candidates.Count > 0)
+                if (string.IsNullOrWhiteSpace(root)) return;
+                string full;
+                try { full = Path.GetFullPath(root); } catch { return; }
+                if (!roots.Contains(full, StringComparer.OrdinalIgnoreCase)) roots.Add(full);
+            }
+            AddRoot(settings.EnvironmentProfile);
+            AddRoot(Path.Combine(@"C:\Users", settings.EnvironmentUser));
+            AddRoot(GetWindowsProfilePath(settings.EnvironmentSid));
+
+            var candidates = new List<string>();
+            foreach (string root in roots)
+            {
+                string versions = Path.Combine(root, "AppData", "Local", "Roblox", "Versions");
+                if (!Directory.Exists(versions)) continue;
+                try
                 {
-                    if (persist && !string.Equals(settings.RobloxExe, candidates[0], StringComparison.OrdinalIgnoreCase))
+                    foreach (string dir in Directory.GetDirectories(versions, "version-*"))
                     {
-                        settings.RobloxExe = candidates[0];
-                        settings.Save();
+                        string exe = Path.Combine(dir, "RobloxPlayerBeta.exe");
+                        if (File.Exists(exe)) candidates.Add(exe);
                     }
-                    return candidates[0];
                 }
+                catch (Exception ex) { AppLogger.Warn("Roblox discovery in " + versions + " failed: " + ex.Message); }
+            }
+            var ordered = candidates
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(path =>
+                {
+                    try { return File.GetLastWriteTimeUtc(path); }
+                    catch { return DateTime.MinValue; }
+                })
+                .ToList();
+            if (ordered.Count > 0)
+            {
+                if (persist && !string.Equals(settings.RobloxExe, ordered[0], StringComparison.OrdinalIgnoreCase))
+                {
+                    settings.RobloxExe = ordered[0];
+                    settings.Save();
+                }
+                return ordered[0];
             }
         }
         catch (Exception ex)
@@ -1409,6 +1461,23 @@ public static class RobloxLocator
         if (!string.IsNullOrWhiteSpace(settings.RobloxExe) && File.Exists(settings.RobloxExe))
             return settings.RobloxExe;
         return null;
+    }
+
+    private static string? GetWindowsProfilePath(string? sid)
+    {
+        if (string.IsNullOrWhiteSpace(sid)) return null;
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(
+                @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\" + sid);
+            string? path = key?.GetValue("ProfileImagePath") as string;
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            return Environment.ExpandEnvironmentVariables(path);
+        }
+        catch
+        {
+            return null;
+        }
     }
 }
 

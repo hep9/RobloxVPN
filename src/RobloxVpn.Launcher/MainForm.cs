@@ -662,16 +662,17 @@ public sealed class MainForm : Form
 
     private void WireActions()
     {
-        // The hero button is the single explicit "arm protection" entry point. It is the only
-        // route that can start a session while the dashboard is in the armed=false state.
-        // Every Start Roblox route passes the same progress callback so the dashboard switches
-        // to "protection active · launching" the moment the guard verifies the session, before
-        // the Roblox splash appears.
+        // The big hero button starts ONLY the VPN tunnel + RobloxEnv isolation. It never
+        // launches Roblox. Roblox is launched from the Roblox card / sidebar buttons, which
+        // stay locked until the guard reports a verified protected session.
+        Task<ActionOutcome> StartProtectionAsync() => _orchestrator!.EnsureProtectedAsync();
+
         Task<ActionOutcome> StartRobloxAsync() =>
             _orchestrator!.StartRobloxAsync(onProtectionActive: protection =>
                 PostToUi(() => ShowProtectedStartingState(protection)));
 
-        _hero.PrimaryButton.Click += async (_, _) => await RunProtectedActionAsync("Start Roblox", StartRobloxAsync, startSession: true);
+        _hero.PrimaryButton.Click += async (_, _) =>
+            await RunProtectedActionAsync("Start protection", StartProtectionAsync, startSession: true, vpnOnly: true);
 
         // Sidebar shortcuts and app tiles only act while a verified protected route is active.
         // Before that they are visually locked and disabled, so a click can never start a
@@ -690,7 +691,7 @@ public sealed class MainForm : Form
         _verifyButton.Click += async (_, _) => await VerifyAsync();
         _navProtection.Click += async (_, _) => await VerifyAsync();
 
-        _toolTip.SetToolTip(_hero.PrimaryButton, "Start official Roblox. Starts the tunnel and per-account isolation only for RobloxEnv.");
+        _toolTip.SetToolTip(_hero.PrimaryButton, "Start the VPN and per-account isolation for RobloxEnv only. Use the Roblox tile or sidebar to launch Roblox after protection is active.");
         _toolTip.SetToolTip(_robloxCard, "Start official Roblox inside the isolated environment.");
         _toolTip.SetToolTip(_navRoblox, "Start official Roblox inside the isolated environment.");
         _toolTip.SetToolTip(_browserCard, "Open the internal WebView2 browser.");
@@ -719,8 +720,8 @@ public sealed class MainForm : Form
         _hero.DetailText = "One moment...";
         _hero.KillSwitchText = "جارٍ فحص عزل بيئة RobloxEnv";
         _hero.KillSwitchOn = false;
-        _hero.PrimaryButton.Text = "تشغيل Roblox";
-        _hero.PrimaryButton.SubText = "Start Roblox";
+        _hero.PrimaryButton.Text = "تشغيل الحماية";
+        _hero.PrimaryButton.SubText = "Start protection";
 
         _environmentCard.Tone = UiTone.Info;
         _environmentCard.Value = "جارٍ الفحص...";
@@ -839,8 +840,8 @@ public sealed class MainForm : Form
         _hero.DetailText = vpnReady ? BuildEgressDetail() : "Please wait...";
         _hero.KillSwitchText = "عزل RobloxEnv مفعّل — إنترنت جهازك غير متأثر";
         _hero.KillSwitchOn = vpnReady;
-        _hero.PrimaryButton.Text = "تشغيل Roblox";
-        _hero.PrimaryButton.SubText = "Start Roblox";
+        _hero.PrimaryButton.Text = "الحماية مفعّلة";
+        _hero.PrimaryButton.SubText = "Protection active";
 
         _environmentCard.Tone = tone;
         _environmentCard.Value = "قيد التشغيل";
@@ -895,8 +896,8 @@ public sealed class MainForm : Form
         _hero.DetailText = "";
         _hero.KillSwitchText = "تعذّر قراءة إعدادات الحماية";
         _hero.KillSwitchOn = false;
-        _hero.PrimaryButton.Text = "تأمين وتشغيل Roblox";
-        _hero.PrimaryButton.SubText = "Protect & Start Roblox";
+        _hero.PrimaryButton.Text = "تشغيل الحماية";
+        _hero.PrimaryButton.SubText = "Start protection";
 
         _environmentCard.Tone = UiTone.Danger;
         _environmentCard.Value = "غير متاحة";
@@ -1079,8 +1080,8 @@ public sealed class MainForm : Form
             _hero.DetailText = BuildEgressDetail();
             _hero.KillSwitchText = "عزل RobloxEnv (Kill Switch) مفعّل ونشط — إنترنت جهازك غير متأثر";
             _hero.KillSwitchOn = true;
-            _hero.PrimaryButton.Text = "تشغيل Roblox";
-            _hero.PrimaryButton.SubText = "Start Roblox";
+            _hero.PrimaryButton.Text = "الحماية مفعّلة";
+            _hero.PrimaryButton.SubText = "Protection active";
         }
         else if (killSwitchArmed)
         {
@@ -1092,21 +1093,21 @@ public sealed class MainForm : Form
             _hero.DetailText = "Kill switch armed — internet blocked";
             _hero.KillSwitchText = "العزل مفعّل — بانتظار التحقق من VPN";
             _hero.KillSwitchOn = true;
-            _hero.PrimaryButton.Text = "تأمين وتشغيل Roblox";
-            _hero.PrimaryButton.SubText = "Protect & Start Roblox";
+            _hero.PrimaryButton.Text = "تشغيل الحماية";
+            _hero.PrimaryButton.SubText = "Start protection";
         }
         else
         {
             _hero.Icon = AppIcon.Alert;
             _hero.Headline = "غير محمي";
-            _hero.Caption = "Unprotected — start Roblox to arm";
+            _hero.Caption = "Unprotected — start protection to connect VPN";
             _hero.VpnHeadline = "VPN غير متصل";
             _hero.VpnCaption = "Offline";
-            _hero.DetailText = "Start Roblox to arm protection";
+            _hero.DetailText = "Start protection to connect VPN";
             _hero.KillSwitchText = "عزل RobloxEnv غير مفعّل — إنترنت جهازك طبيعي";
             _hero.KillSwitchOn = false;
-            _hero.PrimaryButton.Text = "تأمين وتشغيل Roblox";
-            _hero.PrimaryButton.SubText = "Protect & Start Roblox";
+            _hero.PrimaryButton.Text = "تشغيل الحماية";
+            _hero.PrimaryButton.SubText = "Start protection";
         }
 
         // Right-hand status cards.
@@ -1120,7 +1121,7 @@ public sealed class MainForm : Form
         _networkCard.Value = vpnReady ? "نفق VPN مشفر" : "VPN غير متصل";
         _networkCard.Subtitle = vpnReady
             ? BuildEgressDetail(shortForm: true)
-            : killSwitchArmed ? "VPN غير متحقق" : "ابدأ Roblox لتشغيل الحماية";
+            : killSwitchArmed ? "VPN غير متحقق" : "ابدأ الحماية لتشغيل VPN";
 
         _killSwitchCard.Tone = killSwitchArmed ? UiTone.Success : UiTone.Danger;
         _killSwitchCard.Value = killSwitchArmed ? "مفعّل ونشط" : "غير مفعّل";
@@ -1206,7 +1207,7 @@ public sealed class MainForm : Form
     }
 
     private async Task RunProtectedActionAsync(string name, Func<Task<ActionOutcome>> action,
-        bool startSession = false, bool endSession = false, bool requireProtected = false)
+        bool startSession = false, bool endSession = false, bool requireProtected = false, bool vpnOnly = false)
     {
         if (_busy || !_actionsAvailable) return;
         if (requireProtected && !_routeProtected)
@@ -1225,7 +1226,7 @@ public sealed class MainForm : Form
             AppendLog($"{name}: {result.Message}");
             if (result.Ok)
             {
-                if (startSession)
+                if (startSession && !vpnOnly)
                 {
                     _sessionActive = true;
                     _sessionStartedUtc = DateTime.UtcNow;
@@ -1263,7 +1264,7 @@ public sealed class MainForm : Form
             var status = await _orchestrator.GetStatusAsync(probe: true, checkAssociations: true);
             ApplyStatus(status, probe: true);
             var issues = new List<string>();
-            if (!status.KillSwitchArmed) issues.Add("Per-account WFP isolation for RobloxEnv is not active. (Start Roblox to activate protection first.)");
+            if (!status.KillSwitchArmed) issues.Add("Per-account WFP isolation for RobloxEnv is not active. (Start protection with the main button first.)");
             if (!status.Vpn.Ready) issues.Add("VPN is not verified: " + (status.Vpn.Message ?? "no egress verification"));
             if (!status.RobloxInstalled) issues.Add("Official Roblox is not installed. Open Setup (the Settings page) to install it automatically.");
             const string associationNote =
@@ -1449,7 +1450,7 @@ public sealed class MainForm : Form
         _robloxCard.Enabled = unlocked;
         _browserCard.Enabled = unlocked;
 
-        string lockedTip = "مقفل — شغّل الحماية أولاً من زر \"تأمين وتشغيل Roblox\".";
+        string lockedTip = "مقفل — شغّل الحماية أولاً من الزر الأخضر الرئيسي.";
         _toolTip.SetToolTip(_navRoblox, _routeProtected
             ? "Start official Roblox inside the isolated environment."
             : lockedTip);

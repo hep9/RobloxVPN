@@ -279,6 +279,32 @@ public sealed class VpnManager
             return new VpnReadyResult(false,
                 "The WireGuard command-line tool (wg.exe) is missing or is not validly signed by WireGuard LLC.",
                 await GetSnapshotAsync(false, ct).ConfigureAwait(false));
+
+        // Read the config once so a dead primary endpoint can fall back to the alternative
+        // IP:port endpoints stored in the peer comments (the provider's backup servers). The
+        // working endpoint is persisted so the next session fails over less often.
+        string configPath = AppPaths.WireGuardConfigFile;
+        VpnImportResult? normalized = null;
+        var candidates = new List<string>();
+        try
+        {
+            if (File.Exists(configPath))
+            {
+                string configText = File.ReadAllText(configPath);
+                var parsed = VpnConfigHelper.Normalize(configText);
+                if (parsed.Ok)
+                {
+                    normalized = parsed;
+                    candidates = parsed.Endpoints
+                        .Distinct(StringComparer.OrdinalIgnoreCase).Take(4).ToList();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("VPN: could not read endpoint alternatives: " + ex.Message);
+        }
+
         string lastMessage = "";
         for (int attempt = 0; attempt < 2; attempt++)
         {
@@ -295,29 +321,10 @@ public sealed class VpnManager
             }
 
             var timeout = attempt == 0 ? TimeSpan.FromSeconds(18) : TimeSpan.FromSeconds(25);
-            var deadline = DateTime.UtcNow + timeout;
-            while (DateTime.UtcNow < deadline)
-            {
-                ct.ThrowIfCancellationRequested();
-                await Task.Delay(1000, ct).ConfigureAwait(false);
-                long hs = await GetHandshakeUnixAsync().ConfigureAwait(false);
-                bool fresh = hs > 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - hs < 180;
-                if (!fresh || !IsAdapterUp()) continue;
-
-                var probe = await ProbeAsync(ct).ConfigureAwait(false);
-                if (probe.Ok)
-                {
-                    var snap = await GetSnapshotAsync(false, ct).ConfigureAwait(false);
-                    snap.ProbeOk = true;
-                    snap.EgressIp = probe.Ip;
-                    snap.Warp = probe.Warp;
-                    snap.Colo = probe.Colo;
-                    snap.Location = probe.Location;
-                    snap.Message = probe.Message;
-                    return new VpnReadyResult(true, probe.Message, snap);
-                }
-                lastMessage = probe.Message;
-            }
+            var ready = await WaitForReadyAsync(timeout, ct).ConfigureAwait(false);
+            if (ready.Ok)
+                return new VpnReadyResult(true, ready.Message, ready.Snapshot);
+            if (!string.IsNullOrEmpty(ready.Message)) lastMessage = ready.Message;
 
             if (attempt == 0)
             {
@@ -328,9 +335,89 @@ public sealed class VpnManager
             }
         }
 
+        // The primary endpoint failed. Try each alternative endpoint from the config comments,
+        // restarting the tunnel with that endpoint and persisting the first one that verifies.
+        if (normalized != null && normalized.Ok && candidates.Count > 1)
+        {
+            string primary = normalized.PrimaryEndpoint ?? candidates[0];
+            foreach (string candidate in candidates)
+            {
+                if (string.Equals(candidate, primary, StringComparison.OrdinalIgnoreCase)) continue;
+                ct.ThrowIfCancellationRequested();
+                AppLogger.Warn("VPN: primary endpoint failed; trying an alternative endpoint.");
+                try
+                {
+                    await StopTunnelAsync(ct).ConfigureAwait(false);
+                    string updated = VpnConfigHelper.WithEndpointKeepingAlternatives(
+                        normalized.Normalized, candidate, candidates);
+                    SecureFileSystem.WriteAllTextAtomic(configPath, updated, new UTF8Encoding(false));
+                    await StartTunnelAsync(ct).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    lastMessage = ex.Message;
+                    AppLogger.Warn("VPN: alternative endpoint could not be started: " + ex.Message);
+                    try { await StopTunnelAsync(ct).ConfigureAwait(false); } catch { }
+                    continue;
+                }
+
+                var altReady = await WaitForReadyAsync(TimeSpan.FromSeconds(22), ct).ConfigureAwait(false);
+                if (altReady.Ok)
+                {
+                    AppLogger.Info("VPN: alternative endpoint verified and saved as the active endpoint.");
+                    return new VpnReadyResult(true, altReady.Message, altReady.Snapshot);
+                }
+                if (!string.IsNullOrEmpty(altReady.Message)) lastMessage = altReady.Message;
+                try { await StopTunnelAsync(ct).ConfigureAwait(false); } catch { }
+            }
+
+            // Nothing worked: restore the original primary endpoint (keeping the normalized
+            // DNS fallback and the alternatives comment) instead of leaving a failed one active.
+            try
+            {
+                string restored = VpnConfigHelper.WithEndpointKeepingAlternatives(
+                    normalized.Normalized, primary, candidates);
+                SecureFileSystem.WriteAllTextAtomic(configPath, restored, new UTF8Encoding(false));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("VPN: could not restore the original endpoint after fallback attempts: " + ex.Message);
+            }
+        }
+
         var final = await GetSnapshotAsync(true, ct).ConfigureAwait(false);
         lastMessage = string.IsNullOrEmpty(lastMessage) ? "VPN tunnel did not become ready." : lastMessage;
         return new VpnReadyResult(false, lastMessage, final);
+    }
+
+    private async Task<(bool Ok, string Message, VpnSnapshot? Snapshot)> WaitForReadyAsync(
+        TimeSpan timeout, CancellationToken ct)
+    {
+        string lastMessage = "";
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            await Task.Delay(1000, ct).ConfigureAwait(false);
+            long hs = await GetHandshakeUnixAsync().ConfigureAwait(false);
+            bool fresh = hs > 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - hs < 180;
+            if (!fresh || !IsAdapterUp()) continue;
+
+            var probe = await ProbeAsync(ct).ConfigureAwait(false);
+            if (probe.Ok)
+            {
+                var snap = await GetSnapshotAsync(false, ct).ConfigureAwait(false);
+                snap.ProbeOk = true;
+                snap.EgressIp = probe.Ip;
+                snap.Warp = probe.Warp;
+                snap.Colo = probe.Colo;
+                snap.Location = probe.Location;
+                snap.Message = probe.Message;
+                return (true, probe.Message, snap);
+            }
+            lastMessage = probe.Message;
+        }
+        return (false, lastMessage, null);
     }
 
     private static async Task<(int ExitCode, string Output)> RunExeAsync(string exe, IEnumerable<string> args, int timeoutMs)

@@ -28,7 +28,9 @@ The **Releases** section on this page hosts the installers. Pick the channel you
 2. 🔏 The installer is not code-signed, so Windows SmartScreen may warn — choose
    **More info → Run anyway**. You can verify the published SHA-256.
 3. 🧙 Follow the Setup wizard (account → VPN config → Roblox → optional default browser).
-4. 🚀 Press **Secure & Start Roblox**. Closing the apps or the launcher ends the session.
+4. 🚀 Press the green **Start protection** button to connect the VPN and isolate `RobloxEnv`;
+   then press **Start Roblox** (Roblox tile or sidebar) to launch Roblox inside the protected
+   session. Closing the apps or the launcher ends the session.
 
 > 🧩 **No VPN keys are included.** You import your own WireGuard `.conf` (for example from a
 > free Proton VPN plan) on each machine.

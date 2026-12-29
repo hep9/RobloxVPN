@@ -164,6 +164,11 @@ public sealed class ProtectionOrchestrator
             {
                 if (attempt == 1)
                 {
+                    // Roblox can self-update: the versioned executable that just exited may be
+                    // gone and a new version-* folder may have appeared. Give the updater a
+                    // moment, resolve the newest executable again and launch that one instead
+                    // of asking the user to reinstall Roblox.
+                    await Task.Delay(1500, ct).ConfigureAwait(false);
                     int closed = EnvironmentProcessManager.StopIdleTrayProcesses(_settings);
                     if (closed > 0)
                         AppLogger.Info($"Start Roblox: closed {closed} idle Roblox tray process(es) before retry.");
@@ -171,6 +176,23 @@ public sealed class ProtectionOrchestrator
                         break; // a Roblox client is still running (e.g. a minimized game) — don't duplicate it
                 }
 
+                string? attemptExe = FindRobloxExe();
+                if (string.IsNullOrWhiteSpace(attemptExe) || !File.Exists(attemptExe))
+                    attemptExe = File.Exists(exe) ? exe : null;
+                if (attemptExe == null)
+                {
+                    AppLogger.Warn("Start Roblox: no Roblox executable is available before launch attempt " + (attempt + 1) + ".");
+                    break;
+                }
+                if (!AuthenticodeVerifier.IsValidlySignedBy(attemptExe, "Roblox Corporation"))
+                {
+                    AppLogger.Error("Start Roblox: refusing to launch an executable not validly signed by Roblox Corporation: " + attemptExe);
+                    await StopEnvironmentAsync(ct).ConfigureAwait(false);
+                    return ActionOutcome.Fail(
+                        "The Roblox executable did not pass the Authenticode signer check (Roblox Corporation). Roblox was not started.",
+                        protection.Vpn);
+                }
+                exe = attemptExe;
                 result = EnvProcessLauncher.Launch(_settings, _password, exe, "", hidden: false, wait: false);
                 AppLogger.Info(attempt == 0
                     ? $"Roblox launched as {_settings.EnvironmentUser}, pid {result.ProcessId}."

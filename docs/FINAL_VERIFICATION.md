@@ -115,3 +115,37 @@ $env:ROBLOX_VPN_SIGNING_KEY = Join-Path $env:LOCALAPPDATA 'RobloxVPN-Signing\upd
 
 A scenario is only **PASS** when the elevated run writes a report whose checks all pass. Code
 inspection or a prepared script is never sufficient.
+
+## Post-publication fixes (2026-12-29 21:52–21:58) — local build 2.5.14-dev, not published yet
+
+- **VPN endpoint failure (user-reported "VPN tunnel did not become ready"):** the configured
+  primary endpoint was unreachable while the alternative endpoint in the config comments worked.
+  `Cli.exe test-vpn` verified the alternative (egress verified) and saved it. On the installed
+  **2.5.14-dev** local build, elevated checks showed:
+  - normal activation with the working endpoint → **PASS** (guard Active, 18 filters, VPN
+    verified, egress US, 21:56:40);
+  - auto-fallback test: primary temporarily forced to unreachable `192.0.2.1:51820`, guard tried
+    it twice, logged "primary endpoint failed; trying an alternative endpoint", verified the
+    alternative in ~3 s and saved it as active → **PASS** (21:57:33–21:57:38); original config
+    restored afterwards.
+  - Code: `VpnManager.EnsureReadyAsync` now tries up to 4 endpoint candidates from the config
+    comments, persists the first verified one, and restores the original if all fail. Evidence:
+    `C:\Users\Public\RobloxVPN-Retest\verify-2514-20261229-215628\run.log`.
+- **Big green button:** now starts **only** the VPN + RobloxEnv isolation (`EnsureProtectedAsync`);
+  it never launches Roblox. The Roblox tile/sidebar buttons (still locked until protection is
+  verified) launch Roblox via `StartRobloxAsync`. VPN-only sessions are not auto-stopped when no
+  app is running; closing Roblox after a later launch still ends the session. Build succeeded;
+  installed as 2.5.14-dev; **manual UI click test NOT TESTED**.
+- **Roblox reinstall robustness:** added (a) reuse of a fresh, Roblox-signed cached installer
+  instead of downloading on every reinstall, (b) Roblox discovery fallback to the conventional
+  and Windows-registry profile paths (avoids a stale profile path making an installed Roblox look
+  missing), and (c) re-resolving the newest `RobloxPlayerBeta.exe` on the retry after a failed
+  launch (Roblox self-update). Elevated `find-roblox` returned
+  `C:\Users\RobloxEnv\AppData\Local\Roblox\Versions\version-dad5a61e875c45b3\RobloxPlayerBeta.exe`
+  and its Authenticode signature is **Valid**, subject **Roblox Corporation** (21:57:41–21:57:43).
+  The earlier likely root cause of the repeated-reinstall complaint — the guard killing the
+  Roblox installer as soon as `RobloxPlayerBeta.exe` appeared — was already fixed in
+  v2.5.5/v2.5.6; actual install/login/gameplay/voice remains **NOT TESTED** (P0-7).
+- **State:** installed app is now **2.5.14-dev**; source changes are local (not pushed/published
+  yet). `C:\ProgramData\RobloxVPN\config\RobloxVPN.conf` is back on its working endpoint
+  (IPv6 primary, IPv4 alternative) after the fallback test.

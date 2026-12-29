@@ -128,7 +128,8 @@ Get-Content 'C:\ProgramData\RobloxVPN\config\RobloxVPN.conf' |
   3. Keep `AllowedIPs` split.
   4. `Start-Service 'WireGuardTunnel$RobloxVPN'` then `wg show RobloxVPN` to check for a
      handshake; `Stop-Service 'WireGuardTunnel$RobloxVPN'` when done.
-  5. Start Roblox from the launcher; the guard verifies egress before enabling the account.
+5. Start protection with the green button, wait for the verified state, then press Start Roblox
+   from the Roblox tile/sidebar; the guard verifies egress before enabling the account.
 - Check the host has working IPv6 if using the IPv6 endpoint:
   `curl.exe -6 -s -o NUL -w "%{http_code}" https://www.cloudflare.com/cdn-cgi/trace`.
 - Proton free server IPs/keys can change. If neither endpoint works, generate a new Proton
