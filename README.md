@@ -104,11 +104,14 @@ can check:
   protection; strict guard IPC validation; machine-wide ICMP echo blocking + persistent DNS
   filters; account-SID process sweeps before protections are removed; .NET 10 LTS.
 - 🧪 **Proof of No Leak suite:** `tests/Test-NoLeak.ps1` (packet captures via pktmon) +
-  `tests/security` unit suite + [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md)
-  with honest FIXED / PARTIALLY FIXED / UNRESOLVED statuses and what still needs an elevated run.
-- 🗣️ **Honest limits:** it is not a VM, LocalSystem is required for WFP/services, there has been
-  no independent third-party audit yet, and several enforcement paths are not yet verified
-  elevated. See [docs/SECURITY.md](docs/SECURITY.md) and the report.
+  `tests/security` unit suite — elevated run on the installed hardened build passed
+  **41 checks / 0 failures / 0 skips** and **23/23 security tests** (2026-12-29). Details and
+  remaining manual scenarios: [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md)
+  and [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md).
+- 🗣️ **Honest limits:** it is not a VM, LocalSystem is required for WFP/services, the installer
+  is still unsigned, there has been no independent third-party audit yet, and real reboot /
+  real VPN blackhole / clean-machine install are still untested. See
+  [docs/SECURITY.md](docs/SECURITY.md) and the report.
 - 🛡️ **Found a problem?** Report it privately via the **Security** tab → **Report a
   vulnerability** (see [SECURITY.md](SECURITY.md)).
 

@@ -182,9 +182,13 @@ session-scoped ICMP echo block rules, `takeown.exe` during data-directory provis
   hardening, Ed25519 update-manifest signatures with key rotation, machine-wide ICMP echo
   blocking, persistent DNS filters, account-SID process sweeping before filter removal,
   fail-closed recovery/idle gating, and signed binary checks for `wg.exe`/Roblox. Status and
-  evidence are tracked in [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md); several items
-  remain **PARTIALLY FIXED / UNVERIFIED** because the implementation session was not elevated
-  and could not run enforcement tests.
+  evidence are tracked in [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md).
+  ✅ **Elevated verification executed by the user on the installed hardened build
+  (2026-12-29 17:26–17:28):** `tests/Test-NoLeak.ps1` → **PASS: 41 checks, 0 failures,
+  0 skips**; security unit tests → **23 PASS / 0 FAIL / 0 SKIP** (including ProgramData ACL /
+  junction / owner replacement). Evidence: `C:\ProgramData\RobloxVPN\reports\no-leak\no-leak-20261229-172602\`.
+  Still untested: real reboot, real VPN server blackhole, custom non-Roblox process sweep,
+  clean-machine installer E2E, live Roblox login, independent audit.
 - ⚠️ **No independent third-party audit yet.** A maintainer review cannot prove the absence
   of a backdoor. No formal security certification, penetration test or long-term fuzzing has
   been completed. Treat this as a transparent, reviewable open-source project — not as an

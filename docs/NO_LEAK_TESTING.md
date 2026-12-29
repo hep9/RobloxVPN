@@ -5,12 +5,12 @@ network attempts from the `RobloxEnv` account while protection is supposed to ho
 packets on the physical NICs with Windows Packet Monitor (`pktmon.exe`), and checks that a
 unique plaintext probe marker **never appears on the wire** outside the tunnel.
 
-> ⚠️ **Execution status:** the script is written and syntax-checked, but it has **not been
-> executed** in the implementation environment (the harness ran as a medium-integrity user;
-> starting/stopping services, WFP, firewall rules and `pktmon` require an elevated
-> administrator). Run it from an elevated PowerShell on a test machine and keep the generated
-> evidence folder. Until then the no-leak claim for these scenarios is **unverified**, not
-> proven.
+> ✅ **Execution status — executed and PASSED:** the user ran this suite elevated on the
+> installed hardened build on **2026-12-29 17:26–17:28**:
+> **`RESULT: PASS (41 checks, 0 failures, 0 skips)`**, and the elevated security unit tests
+> passed **23 / 23**. Evidence: `C:\ProgramData\RobloxVPN\reports\no-leak\no-leak-20261229-172602\`
+> (`report.txt`, `A-active.*`, `B-tunnel-stop.*`, `C-guard-crash.*` — `.etl`, `.pcapng`, `.txt`).
+> The remaining manual scenarios below are still recommended on a disposable test VM.
 
 ## Prerequisites
 

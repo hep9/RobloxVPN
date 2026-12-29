@@ -103,17 +103,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Association
   (IPv4/IPv6/ICMP/DNS), tunnel stop, guard crash with SCM restart disabled + tunnel down
   (persistent WFP/DNS/ICMP protections), WireGuard process kill, and launch-before-readiness;
   includes host connectivity preservation and the elevated security unit tests.
-- **Not executed in the implementation environment** (requires elevation); see
-  [NO_LEAK_TESTING.md](NO_LEAK_TESTING.md) and [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md).
+- **Executed and PASSED** (elevated, 2026-12-29 17:26–17:28, on the installed hardened
+  build): `RESULT: PASS (41 checks, 0 failures, 0 skips)` and security unit tests
+  `RESULT pass=23 fail=0 skip=0`. Evidence:
+  `C:\ProgramData\RobloxVPN\reports\no-leak\no-leak-20261229-172602\`. Remaining manual
+  scenarios: [NO_LEAK_TESTING.md](NO_LEAK_TESTING.md) and
+  [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md).
 
 ## Expected results
 
 On a machine with a working WireGuard config, the environment account and Roblox set up:
 
 - `Test-FailClosed.ps1`: all checks PASS.
-- `Test-Isolation.ps1`: all checks PASS; idle state restored at the end.
+- `Test-Isolation.ps1`: all checks PASS; idle state restored at the end (updated expectations:
+  host ping is blocked while active / ICMP echo rules present; host DNS/HTTPS/LAN work).
 - `Test-Setup.ps1`: all checks PASS; `readyToPlay=true`.
 - `Test-AssociationFlow.ps1`: all checks PASS (the interactive default-app click is manual).
+- `Test-NoLeak.ps1`: PASS (41 checks, 0 failures, 0 skips) — elevated evidence recorded
+  2026-12-29 17:26–17:28.
+- `tests/security`: 23 PASS / 0 FAIL / 0 SKIP when elevated (22 PASS / 1 SKIP as non-admin).
 
 Free VPN servers can be unavailable or drop egress during a long test run. A timeout in
 `VPN egress probe timed out` is a provider/network problem, not proof of a WFP failure; fix
