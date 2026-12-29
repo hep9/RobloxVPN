@@ -116,8 +116,11 @@ function Get-WfpFilterCount {
 }
 
 function Test-IcmpEchoRules {
-    $rules = @(Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -match 'ICMP' -and $_.Enabled -eq 'True' })
+    $rules = @(Get-NetFirewallRule -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.DisplayName -like 'RobloxVPN - Block ICMP*' -and $_.Enabled -eq 'True' -and
+            $_.Direction -eq 'Outbound'
+        })
     return ($rules.Count -ge 2)
 }
 

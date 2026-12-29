@@ -108,8 +108,11 @@ function Wait-OwnerExit($Process, [int]$TimeoutSeconds = 15) {
 }
 
 function Test-IcmpEchoRulesPresent {
-    $rules = @(Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -match 'ICMP' -and $_.Enabled -eq 'True' })
+    $rules = @(Get-NetFirewallRule -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.DisplayName -like 'RobloxVPN - Block ICMP*' -and $_.Enabled -eq 'True' -and
+            $_.Direction -eq 'Outbound'
+        })
     Log ("ICMP echo block rules present: {0}" -f $rules.Count)
     return ($rules.Count -ge 2)
 }

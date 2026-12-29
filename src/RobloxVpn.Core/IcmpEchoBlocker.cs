@@ -23,7 +23,6 @@ public static class IcmpEchoBlocker
 {
     public const string RuleNameV4 = "RobloxVPN - Block ICMPv4 Echo";
     public const string RuleNameV6 = "RobloxVPN - Block ICMPv6 Echo";
-    public const string RuleGroup = "RobloxVPN";
 
     public static (bool Ok, string Message) EnsureBlocked()
     {
@@ -40,12 +39,12 @@ public static class IcmpEchoBlocker
 
             var add = RunNetsh(
                 $"advfirewall firewall add rule name=\"{RuleNameV4}\" dir=out action=block " +
-                $"protocol=icmpv4 icmpv4type=8 icmpv4code=any profile=any enable=yes group=\"{RuleGroup}\"");
+                $"protocol=icmpv4:8,any profile=any enable=yes");
             if (add.ExitCode != 0)
                 return (false, "Could not add the ICMPv4 echo block rule: " + add.Output);
             add = RunNetsh(
                 $"advfirewall firewall add rule name=\"{RuleNameV6}\" dir=out action=block " +
-                $"protocol=icmpv6 icmpv6type=128 icmpv6code=any profile=any enable=yes group=\"{RuleGroup}\"");
+                $"protocol=icmpv6:128,any profile=any enable=yes");
             if (add.ExitCode != 0)
             {
                 RunNetsh($"advfirewall firewall delete rule name=\"{RuleNameV4}\"");

@@ -58,12 +58,13 @@
 ## 2. ✅ Guarantees of the current design
 
 1. 🧱 **Host networking is not filtered by RobloxVPN.** Windows Firewall profile defaults
-   stay `Allow`; the DNS allow rule `CoreNet-DNS-Out-UDP` stays enabled; no rules are added
-   to a `RobloxVPN` firewall group **except** the two session-scoped ICMP echo block rules
-   described below (added during protection and removed after the environment is confirmed
-   empty). Removing the tunnel service/interface returns the host to direct internet/LAN (DNS
-   and ICMP echo are restored when the guard completes teardown/recovery). There is no "host
-   restore" button because the host's TCP/UDP internet is never blocked by a firewall default.
+   stay `Allow`; the DNS allow rule `CoreNet-DNS-Out-UDP` stays enabled; no `RobloxVPN`
+   firewall-group rules are created. Only two session-scoped outbound rules named
+   `RobloxVPN - Block ICMPv4 Echo` / `RobloxVPN - Block ICMPv6 Echo` are added during
+   protection and removed after the environment is confirmed empty. Removing the tunnel
+   service/interface returns the host to direct internet/LAN (DNS and ICMP echo are restored
+   when the guard completes teardown/recovery). There is no "host restore" button because the
+   host's TCP/UDP internet is never blocked by a firewall default.
 2. 🛡️ **Fail-closed for `RobloxEnv` TCP/UDP.** While a session is active, WFP permits the
    `RobloxEnv` SID to send TCP/UDP only over the WireGuard tunnel interface LUID and blocks
    all other TCP/UDP. Two additional persistent permits allow **loopback only** (local IPC
