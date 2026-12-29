@@ -36,6 +36,13 @@ internal static class Program
                 return 0;
             }
 
+            if (command == "icmp-check")
+            {
+                var icmp = IcmpEchoBlocker.AreBlocked();
+                Console.WriteLine(JsonSerializer.Serialize(new { ok = icmp.Ok, message = icmp.Message }, JsonOptions));
+                return icmp.Ok ? 0 : 1;
+            }
+
             if (command == "wfp-tamper")
             {
                 // Diagnostic/verification helper only: mutate one of our own WFP filters so the
@@ -1068,6 +1075,7 @@ internal static class Program
         Console.WriteLine("  run-env <exe>   Run a diagnostic command as the environment account");
         Console.WriteLine("  wfp-hold <n>    Diagnostic: hold direct WFP isolation for n seconds (--no-dns optional)");
         Console.WriteLine("  wfp-count       Diagnostic: print the number of installed RobloxVPN WFP filters");
+        Console.WriteLine("  icmp-check      Diagnostic: inspect the two RobloxVPN ICMP echo firewall rules");
         Console.WriteLine("  wfp-tamper <0..17> [delete|permit]  Diagnostic: tamper one own WFP filter (tamper-detection tests only)");
     }
 }

@@ -672,8 +672,20 @@ public sealed class GuardService : ServiceBase
                     var icmpCheck = IcmpEchoBlocker.AreBlocked();
                     if (!icmpCheck.Ok)
                     {
-                        await DeactivateCoreAsync("icmp-echo-unblocked", CancellationToken.None).ConfigureAwait(false);
-                        return;
+                        // A single COM/firewall lookup can fail transiently (e.g. the firewall
+                        // service is busy). Never tear down a healthy protected session and kill
+                        // Roblox because of one negative sample: log the exact reason, recheck
+                        // after a short delay, and deactivate only when the rule is still wrong.
+                        AppLogger.Warn("Guard: ICMP echo rule check failed (" + icmpCheck.Message + "); rechecking before teardown.");
+                        await Task.Delay(1500).ConfigureAwait(false);
+                        icmpCheck = IcmpEchoBlocker.AreBlocked();
+                        if (!icmpCheck.Ok)
+                        {
+                            AppLogger.Warn("Guard: ICMP echo rule verification failed after recheck: " + icmpCheck.Message);
+                            await DeactivateCoreAsync("icmp-echo-unblocked", CancellationToken.None).ConfigureAwait(false);
+                            return;
+                        }
+                        AppLogger.Info("Guard: ICMP echo rule check recovered on recheck.");
                     }
                     _isolationApplied = true;
                 }

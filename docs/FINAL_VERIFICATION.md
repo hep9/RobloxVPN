@@ -160,3 +160,47 @@ inspection or a prepared script is never sufficient.
   (IPv6 primary, IPv4 alternative) after the fallback test. Installed local app is 2.5.14-dev
   (local build hash `0BDB63…`; published dev build was rebuilt from the feed commit, hash
   `D8776C…`).
+
+## Hotfix — Roblox closed a few seconds after launch (2026-12-29 22:05–22:19)
+
+**Reported symptom:** with the VPN working, Roblox closed a few seconds after being launched from
+the app.
+
+**Root causes (from elevated app.log + Roblox logs):**
+
+1. At 22:05:16 `Roblox launched as RobloxEnv, pid 65020`; at 22:05:32 the guard logged
+   `stopping session (icmp-echo-unblocked)` and `Stopped 1 process(es) owned by the environment
+   account`. The Roblox process was killed by the guard because a single COM check of the two ICMP
+   firewall rules returned a negative result ~16 s after activation. No Roblox crash was logged;
+   the error was a single-sample false negative in `IcmpEchoBlocker.AreBlocked`.
+2. After adding a recheck, a second test found `IsSessionLiveForCurrentOwnerAsync` returning false
+   right after Roblox's window appeared (the status snapshot transiently reported
+   `handshakeFresh=false` / `wg.exe` handshake 0 while the guard itself was still Active and
+   healthy). `StartRobloxAsync` then called `StopEnvironmentAsync` and killed Roblox.
+3. During that test run the test harness also saw transient .NET "paging file is too small"
+   failures when spawning extra CLI polling processes during Roblox startup; this was load on the
+   test environment, not an app-level fault. A lighter test avoided it.
+
+**Fixes:**
+
+- `GuardService.MonitorAsync`: on an ICMP-rule check failure, log the exact message, wait 1.5 s,
+  recheck, and deactivate only if it still fails (`icmp-echo-unblocked`); log recovery when the
+  recheck passes. A transient COM/firewall lookup can no longer tear down a healthy session.
+- `ProtectionOrchestrator.IsSessionLiveForCurrentOwnerAsync`: 3 attempts with 800 ms delay;
+  relies on the guard's authoritative Active state (`Phase`, `IsolationApplied`, `VpnVerified`,
+  owner PID/heartbeat) instead of re-evaluating a transient `wg.exe` handshake snapshot.
+- `WaitForRobloxWindowAsync` and the retry path tolerate transient process-enumeration errors
+  instead of aborting/killing Roblox; the launch catch logs the full exception.
+- `RobloxVpn.Cli icmp-check`: diagnostic that prints the ICMP rule verification result.
+
+**Verified on installed 2.5.15-dev:**
+
+- Protection-only session: `guard Active`, `icmp-check` returned ok continuously for 54 s
+  (18: `ok=true` samples) until the test owner intentionally ended the session.
+- Roblox launch soak: `session --app roblox --max-seconds 45`; after **38 s** the guard was
+  `Active`, 18 filters, VPN verified (`US`), `handshakeFresh=true`, `icmp-check` ok, a
+  `RobloxPlayerBeta.exe` process was still running, and app.log showed
+  `Session (roblox): start ok: Roblox started (PID 89316)`. The session stayed Active until the
+  test owner was stopped. Evidence:
+  `C:\Users\Public\RobloxVPN-Retest\launch-long-20261229-221827\run.log`.
+- **Still NOT TESTED:** actual interactive login/gameplay/voice after a long session (P0-7).

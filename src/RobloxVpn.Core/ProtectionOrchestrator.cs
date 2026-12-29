@@ -169,11 +169,17 @@ public sealed class ProtectionOrchestrator
                     // moment, resolve the newest executable again and launch that one instead
                     // of asking the user to reinstall Roblox.
                     await Task.Delay(1500, ct).ConfigureAwait(false);
-                    int closed = EnvironmentProcessManager.StopIdleTrayProcesses(_settings);
+                    int closed = 0;
+                    try { closed = EnvironmentProcessManager.StopIdleTrayProcesses(_settings); }
+                    catch (Exception ex) { AppLogger.Warn("Roblox tray probe failed: " + ex.Message); }
                     if (closed > 0)
                         AppLogger.Info($"Start Roblox: closed {closed} idle Roblox tray process(es) before retry.");
-                    if (EnvironmentProcessManager.CountRobloxProcesses(_settings) > 0)
-                        break; // a Roblox client is still running (e.g. a minimized game) — don't duplicate it
+                    try
+                    {
+                        if (EnvironmentProcessManager.CountRobloxProcesses(_settings) > 0)
+                            break; // a Roblox client is still running (e.g. a minimized game) — don't duplicate it
+                    }
+                    catch (Exception ex) { AppLogger.Warn("Roblox process count probe failed: " + ex.Message); }
                 }
 
                 string? attemptExe = FindRobloxExe();
@@ -245,7 +251,7 @@ public sealed class ProtectionOrchestrator
         }
         catch (Exception ex)
         {
-            AppLogger.Error("Roblox launch failed: " + ex.Message);
+            AppLogger.Error("Roblox launch failed: " + ex);
             await StopEnvironmentAsync(ct).ConfigureAwait(false);
             return ActionOutcome.Fail("Could not start Roblox: " + ex.Message, protection.Vpn);
         }
@@ -257,19 +263,33 @@ public sealed class ProtectionOrchestrator
     /// </summary>
     private async Task<bool> IsSessionLiveForCurrentOwnerAsync(CancellationToken ct)
     {
-        try
+        // The guard owns tunnel/handshake health and tears the session down itself when they
+        // fail. A single status request can transiently report a missing handshake while the
+        // guard is still Active (for example during a wg.exe query hiccup); retry before
+        // concluding the protection was lost, otherwise Roblox is killed for no reason.
+        for (int attempt = 0; attempt < 3; attempt++)
         {
-            var response = await GuardClient.StatusAsync(ct).ConfigureAwait(false);
-            var s = response.Status;
-            return response.Ok && s != null &&
-                   string.Equals(s.Phase, "Active", StringComparison.OrdinalIgnoreCase) &&
-                   s.IsolationApplied && s.VpnVerified && s.TunnelUp && s.HandshakeFresh &&
-                   s.OwnerPid == Environment.ProcessId && s.OwnerAlive && s.HeartbeatFresh;
+            try
+            {
+                var response = await GuardClient.StatusAsync(ct).ConfigureAwait(false);
+                var s = response.Status;
+                if (response.Ok && s != null &&
+                    string.Equals(s.Phase, "Active", StringComparison.OrdinalIgnoreCase) &&
+                    s.IsolationApplied && s.VpnVerified &&
+                    s.OwnerPid == Environment.ProcessId && s.OwnerAlive && s.HeartbeatFresh)
+                    return true;
+            }
+            catch
+            {
+                // retry below
+            }
+            if (attempt < 2)
+            {
+                try { await Task.Delay(800, ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return false; }
+            }
         }
-        catch
-        {
-            return false;
-        }
+        return false;
     }
 
     private async Task<bool> WaitForRobloxWindowAsync(TimeSpan timeout, CancellationToken ct)
@@ -278,15 +298,25 @@ public sealed class ProtectionOrchestrator
         while (DateTime.UtcNow - started < timeout)
         {
             ct.ThrowIfCancellationRequested();
-            if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return true;
-            // The initial Roblox process can hand off to the real client, so only treat
-            // "no Roblox process at all after a few seconds" as a failed launch.
-            if (DateTime.UtcNow - started > TimeSpan.FromSeconds(6) &&
-                EnvironmentProcessManager.CountRobloxProcesses(_settings) == 0)
-                return false;
+            try
+            {
+                if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return true;
+                // The initial Roblox process can hand off to the real client, so only treat
+                // "no Roblox process at all after a few seconds" as a failed launch.
+                if (DateTime.UtcNow - started > TimeSpan.FromSeconds(6) &&
+                    EnvironmentProcessManager.CountRobloxProcesses(_settings) == 0)
+                    return false;
+            }
+            catch (Exception ex)
+            {
+                // Process enumeration can fail transiently while Roblox is starting (including
+                // during a self-update). A probe error must not abort the launch and kill Roblox.
+                AppLogger.Warn("Roblox window probe failed (will retry): " + ex.Message);
+            }
             await Task.Delay(700, ct).ConfigureAwait(false);
         }
-        return EnvironmentProcessManager.HasRobloxWindow(_settings);
+        try { return EnvironmentProcessManager.HasRobloxWindow(_settings); }
+        catch { return false; }
     }
 
     public async Task<ActionOutcome> OpenBrowserAsync(string? url = null, CancellationToken ct = default)
