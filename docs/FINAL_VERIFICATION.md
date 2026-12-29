@@ -116,7 +116,7 @@ $env:ROBLOX_VPN_SIGNING_KEY = Join-Path $env:LOCALAPPDATA 'RobloxVPN-Signing\upd
 A scenario is only **PASS** when the elevated run writes a report whose checks all pass. Code
 inspection or a prepared script is never sufficient.
 
-## Post-publication fixes (2026-12-29 21:52–21:58) — local build 2.5.14-dev, not published yet
+## Post-publication fixes (2026-12-29 21:52–21:58) — published as stable **v2.5.13** and dev **v2.5.14-dev**
 
 - **VPN endpoint failure (user-reported "VPN tunnel did not become ready"):** the configured
   primary endpoint was unreachable while the alternative endpoint in the config comments worked.
@@ -146,6 +146,17 @@ inspection or a prepared script is never sufficient.
   The earlier likely root cause of the repeated-reinstall complaint — the guard killing the
   Roblox installer as soon as `RobloxPlayerBeta.exe` appeared — was already fixed in
   v2.5.5/v2.5.6; actual install/login/gameplay/voice remains **NOT TESTED** (P0-7).
-- **State:** installed app is now **2.5.14-dev**; source changes are local (not pushed/published
-  yet). `C:\ProgramData\RobloxVPN\config\RobloxVPN.conf` is back on its working endpoint
-  (IPv6 primary, IPv4 alternative) after the fallback test.
+- **Published (user command, 2026-12-29 22:00–22:01):** stable **v2.5.13** (release id
+  502877254, installer SHA-256
+  `940a754beacd2409c91a7f781db343d25071450be6452391203c01373dbca7a7`, provenance sourceCommit
+  `6d7bab534dfee6f71408964e7f369193ead04caf`, unsigned Authenticode via `-AllowUnsignedStable`)
+  and dev **v2.5.14-dev** (id 502878284, SHA-256
+  `d8776cbafe72cd89a9d03b6d23f818553b942763adce9dc4a97a3733052a4881`, provenance sourceCommit
+  `a48801d07766df9ae31848d9e29c2a6415d79b93`). Source commit `6d7bab5` and docs are pushed to
+  `main`; feeds updated in `hep9/RobloxVPN` and `hep9/RobloxVPN-Releases`.
+- **Post-publication verification (22:02–22:03):** `build/verify-release.ps1` → **34 checks,
+  0 failures, 0 notes** for both channels (manifests, installer size/hash/URL, `.sha256`, signed
+  provenance). `C:\ProgramData\RobloxVPN\config\RobloxVPN.conf` is back on its working endpoint
+  (IPv6 primary, IPv4 alternative) after the fallback test. Installed local app is 2.5.14-dev
+  (local build hash `0BDB63…`; published dev build was rebuilt from the feed commit, hash
+  `D8776C…`).
