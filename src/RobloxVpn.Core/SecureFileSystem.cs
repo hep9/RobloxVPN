@@ -85,10 +85,9 @@ public static class SecureFileSystem
 
         // Take ownership first: an unprivileged user who pre-created the directory would
         // otherwise remain the owner and could rewrite the DACL later.
-        var take = RunSystemTool("takeown.exe", new[]
-        {
-            "/F", full, "/A", "/D", "Y"
-        }.Concat(recursive ? new[] { "/R" } : Array.Empty<string>()).ToArray());
+        var takeArgs = new List<string> { "/F", full, "/A" };
+        if (recursive) { takeArgs.Add("/R"); takeArgs.Add("/D"); takeArgs.Add("Y"); }
+        var take = RunSystemTool("takeown.exe", takeArgs.ToArray());
         if (take.ExitCode != 0)
             throw new IOException("takeown failed for " + full + ": " + take.Output);
         RejectReparsePointsInTree(full);
