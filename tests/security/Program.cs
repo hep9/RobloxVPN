@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
+using System.Text.Json;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Crypto.Signers;
 using Org.BouncyCastle.Security;
@@ -22,6 +23,7 @@ internal static class Program
         Run("filesystem: path through junction fails handle identity", FilesystemJunctionIdentityMismatch);
         Run("filesystem: atomic write rejects junction parent", FilesystemJunctionWriteRejected);
         Run("filesystem: atomic write leaves no temp files", FilesystemAtomicWriteClean);
+        Run("filesystem: handle identity mismatch against another path rejected", FilesystemHandleMismatch);
         Run("ed25519: valid signature accepted", Ed25519Valid);
         Run("ed25519: tampered manifest rejected", Ed25519Tampered);
         Run("ed25519: expired manifest rejected", Ed25519Expired);
@@ -30,7 +32,10 @@ internal static class Program
         Run("ed25519: revoked key rejected", Ed25519Revoked);
         Run("ed25519: rotation accepts old and new key while both trusted", Ed25519RotationOverlap);
         Run("ed25519: overlong lifetime rejected", Ed25519LongLifetime);
+        Run("ed25519: key outside validity window rejected", Ed25519KeyOutsideWindow);
+        Run("ed25519: not-yet-valid key rejected", Ed25519KeyNotYetValid);
         Run("ed25519: repository feeds verify with pinned production key", Ed25519RepositoryFeeds);
+        Run("updateservice: legacy manifest reader accepts signed feed", LegacyReaderAcceptsSignedFeed);
         Run("update service: signed downgrade manifest rejected", UpdateServiceDowngradeRejected);
         Run("update service: unsigned manifest rejected", UpdateServiceUnsignedRejected);
         Run("update service: tampered signed manifest rejected", UpdateServiceTamperedRejected);
@@ -194,6 +199,25 @@ internal static class Program
             SecureFileSystem.WriteAllTextAtomic(file, "{\"a\":2}", Encoding.UTF8, restrictAcl: false);
             Assert(File.ReadAllText(file) == "{\"a\":2}", "content was not replaced");
             Assert(Directory.GetFiles(root, "*.tmp").Length == 0, "leftover temp file");
+        }
+        finally { TryDeleteTree(root); }
+    }
+
+    private static void FilesystemHandleMismatch()
+    {
+        string root = NewTempDir();
+        try
+        {
+            string file = Path.Combine(root, "a.txt");
+            File.WriteAllText(file, "a");
+            using var stream = SecureFileSystem.OpenReadExact(file);
+            bool rejected = false;
+            try
+            {
+                SecureFileSystem.ValidateHandlePath(stream.SafeFileHandle, Path.Combine(root, "b.txt"));
+            }
+            catch (IOException) { rejected = true; }
+            Assert(rejected, "ValidateHandlePath accepted a handle for a different expected path");
         }
         finally { TryDeleteTree(root); }
     }
@@ -377,6 +401,26 @@ internal static class Program
         Assert(!r.Ok, "overlong manifest lifetime was accepted");
     }
 
+    private static void Ed25519KeyOutsideWindow()
+    {
+        var (priv, pub) = NewKey();
+        var m = SignWith(NewManifest(), priv, "test-a", Now, Now.AddDays(30));
+        var expiredKey = new UpdateSigningKey("test-a", pub, Now.AddDays(-10), Now.AddDays(1));
+        var r = UpdateManifestSigner.Verify(m, Now.AddDays(2), new[] { expiredKey });
+        Assert(!r.Ok && r.Message.Contains("validity window", StringComparison.OrdinalIgnoreCase),
+            "manifest signed with a key outside its validity window was accepted");
+    }
+
+    private static void Ed25519KeyNotYetValid()
+    {
+        var (priv, pub) = NewKey();
+        var m = SignWith(NewManifest(), priv, "test-a", Now, Now.AddDays(30));
+        var futureKey = new UpdateSigningKey("test-a", pub, Now.AddDays(5), Now.AddDays(800));
+        var r = UpdateManifestSigner.Verify(m, Now.AddHours(1), new[] { futureKey });
+        Assert(!r.Ok && r.Message.Contains("validity window", StringComparison.OrdinalIgnoreCase),
+            "manifest signed with a not-yet-valid key was accepted");
+    }
+
     private static string? FindRepoRoot()
     {
         string? dir = AppContext.BaseDirectory;
@@ -401,6 +445,33 @@ internal static class Program
             var r = UpdateManifestSigner.Verify(manifest, DateTimeOffset.UtcNow);
             Assert(r.Ok, channel + " feed failed verification: " + r.Message);
         }
+    }
+
+    /// <summary>Shape of the pre-signing manifest reader (only the old fields).</summary>
+    private sealed class LegacyManifest
+    {
+        public int Schema { get; set; }
+        public string Product { get; set; } = "";
+        public string Channel { get; set; } = "";
+        public string Version { get; set; } = "";
+        public string Url { get; set; } = "";
+        public string Sha256 { get; set; } = "";
+        public long Size { get; set; }
+        public string? Notes { get; set; }
+        public string? PublishedUtc { get; set; }
+        public string? MinVersion { get; set; }
+    }
+
+    private static void LegacyReaderAcceptsSignedFeed()
+    {
+        string path = RepoFile("feed", "update-stable.json");
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var legacy = JsonSerializer.Deserialize<LegacyManifest>(File.ReadAllText(path), options);
+        Assert(legacy != null, "legacy reader could not deserialize signed feed");
+        Assert(legacy!.Schema == 1 && legacy.Product == "RobloxVPN" && legacy.Channel == "stable",
+            "legacy fields missing after deserialization");
+        Assert(legacy.Version == "2.5.9" && legacy.Sha256.Length == 64 && legacy.Size > 0,
+            "legacy readable values changed");
     }
 
     private static string RepoFile(params string[] parts)
