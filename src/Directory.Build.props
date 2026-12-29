@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      Default version for local builds. build\package.ps1 overrides this with the package
+      version (for example 2.4.0 or 2.4.0-dev) through -p:Version=... .
+    -->
+    <Version>2.4.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

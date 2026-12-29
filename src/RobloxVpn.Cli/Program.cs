@@ -1,0 +1,772 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using RobloxVpn.Core;
+
+namespace RobloxVpn.Cli;
+
+internal static class Program
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+
+    private static async Task<int> Main(string[] args)
+    {
+        Console.OutputEncoding = new UTF8Encoding(false);
+        string command = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
+        if (command is "help" or "-h" or "--help" or "/?")
+        {
+            PrintUsage();
+            return 0;
+        }
+
+        try
+        {
+            if (command == "cleanup")
+                return await EmergencyCleanupAsync().ConfigureAwait(false);
+
+            if (command == "session")
+                return await RunSessionAsync(args).ConfigureAwait(false);
+
+            if (command == "setup-info")
+            {
+                Console.WriteLine(JsonSerializer.Serialize(SetupService.GetSnapshot(), JsonOptions));
+                return 0;
+            }
+            if (command is "setup" or "setup-apply" or "setup-repair")
+            {
+                var outcome = await SetupService.ProvisionAsync(new ConsoleProgress()).ConfigureAwait(false);
+                WriteOutcome(outcome);
+                return outcome.Ok ? 0 : 1;
+            }
+            if (command == "import-vpn")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("import-vpn requires the path to a WireGuard .conf file.");
+                    return 2;
+                }
+                bool test = !args.Any(a => a.Equals("--no-test", StringComparison.OrdinalIgnoreCase));
+                var import = await SetupService.ImportVpnConfigAsync(args[1], new ConsoleProgress()).ConfigureAwait(false);
+                if (!import.Ok)
+                {
+                    WriteOutcome(import);
+                    return 1;
+                }
+                if (!test)
+                {
+                    WriteOutcome(import);
+                    return 0;
+                }
+                var verified = await SetupService.TestVpnAsync(new ConsoleProgress()).ConfigureAwait(false);
+                WriteOutcome(verified);
+                return verified.Ok ? 0 : 1;
+            }
+            if (command == "vpn-normalize")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("vpn-normalize requires the path to a WireGuard .conf file.");
+                    return 2;
+                }
+                string text = File.ReadAllText(args[1]);
+                var normalized = VpnConfigHelper.Normalize(text);
+                Console.WriteLine(JsonSerializer.Serialize(normalized, JsonOptions));
+                return normalized.Ok ? 0 : 1;
+            }
+            if (command == "test-vpn")
+            {
+                var tested = await SetupService.TestVpnAsync(new ConsoleProgress()).ConfigureAwait(false);
+                WriteOutcome(tested);
+                return tested.Ok ? 0 : 1;
+            }
+            if (command == "install-roblox")
+            {
+                string? installer = null;
+                int installerIndex = Array.FindIndex(args, a => a.Equals("--installer", StringComparison.OrdinalIgnoreCase));
+                if (installerIndex >= 0 && installerIndex + 1 < args.Length) installer = args[installerIndex + 1];
+                else if (args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal)) installer = args[1];
+                bool force = args.Any(a => a.Equals("--force", StringComparison.OrdinalIgnoreCase));
+                var installed = await SetupService.InstallRobloxAsync(installer, new ConsoleProgress(), force: force).ConfigureAwait(false);
+                WriteOutcome(installed);
+                return installed.Ok ? 0 : 1;
+            }
+            if (command == "download-roblox")
+            {
+                string path = await SetupService.DownloadRobloxInstallerAsync(new ConsoleProgress()).ConfigureAwait(false);
+                Console.WriteLine(path);
+                return 0;
+            }
+            if (command == "assoc-begin")
+            {
+                var begun = await SetupService.BeginBrowserAssociationAsync(new ConsoleProgress()).ConfigureAwait(false);
+                Console.WriteLine(JsonSerializer.Serialize(begun, JsonOptions));
+                return begun.Ok ? 0 : 1;
+            }
+            if (command == "verify-assoc")
+            {
+                var verified = await SetupService.VerifyAssociationAsync(new ConsoleProgress()).ConfigureAwait(false);
+                WriteOutcome(verified);
+                return verified.Ok ? 0 : 3;
+            }
+            if (command == "assoc-end")
+            {
+                var completed = await SetupService.CompleteBrowserAssociationAsync(new ConsoleProgress()).ConfigureAwait(false);
+                WriteOutcome(completed);
+                return completed.Ok ? 0 : 1;
+            }
+            if (command == "version")
+            {
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    version = AppInfo.Version,
+                    channel = AppInfo.Channel,
+                    development = AppInfo.IsDevelopment
+                }, JsonOptions));
+                return 0;
+            }
+            if (command == "update-check")
+            {
+                string? source;
+                if (args.Length > 1)
+                {
+                    source = args[1];
+                }
+                else
+                {
+                    try { source = UpdateService.ResolveFeedSource(AppSettings.Load()); }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine("Could not read settings: " + ex.Message);
+                        return 1;
+                    }
+                }
+                var check = await UpdateService.CheckAsync(source).ConfigureAwait(false);
+                Console.WriteLine(JsonSerializer.Serialize(check, JsonOptions));
+                return check.Ok ? 0 : 1;
+            }
+            if (command == "update-scan")
+            {
+                var appSettings = AppSettings.Load();
+                var best = await UpdateService.FindAvailableAsync(appSettings).ConfigureAwait(false);
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    currentVersion = AppInfo.Version,
+                    channel = AppInfo.Channel,
+                    available = best
+                }, JsonOptions));
+                return 0;
+            }
+            if (command == "update")
+                return await RunUpdateAsync(args).ConfigureAwait(false);
+
+            AppSettings settings = AppSettings.Load();
+
+            switch (command)
+            {
+                case "status":
+                {
+                    string? password = TryReadPassword(out string? passwordError);
+                    var orchestrator = new ProtectionOrchestrator(settings, password ?? "");
+                    var status = await orchestrator.GetStatusAsync(probe: true, checkAssociations: password != null)
+                        .ConfigureAwait(false);
+                    if (password == null)
+                        AppLogger.Warn("status: associations not checked (" + passwordError + ").");
+                    Console.WriteLine(JsonSerializer.Serialize(status, JsonOptions));
+                    return 0;
+                }
+                case "guard-status":
+                {
+                    var response = await GuardClient.StatusAsync().ConfigureAwait(false);
+                    Console.WriteLine(JsonSerializer.Serialize(response, JsonOptions));
+                    return response.Ok ? 0 : 1;
+                }
+                case "arm":
+                    return SpawnSession("none", null);
+                case "start-roblox":
+                    return SpawnSession("roblox", null);
+                case "open-browser":
+                {
+                    string? url = args.Length > 1 ? args[1] : null;
+                    return SpawnSession("browser", url);
+                }
+                case "disarm":
+                case "stop-env":
+                {
+                    var orchestrator = new ProtectionOrchestrator(settings, "");
+                    var result = await orchestrator.StopEnvironmentAsync().ConfigureAwait(false);
+                    WriteOutcome(result);
+                    return result.Ok ? 0 : 1;
+                }
+                case "check-assoc":
+                {
+                    string password = ReadPasswordRequired();
+                    var orchestrator = new ProtectionOrchestrator(settings, password);
+                    var check = await orchestrator.CheckAssociationsAsync().ConfigureAwait(false);
+                    Console.WriteLine(JsonSerializer.Serialize(check, JsonOptions));
+                    return check.Configured ? 0 : 3;
+                }
+                case "find-roblox":
+                {
+                    var orchestrator = new ProtectionOrchestrator(settings, "");
+                    Console.WriteLine(orchestrator.FindRobloxExe() ?? "");
+                    return 0;
+                }
+                case "vpn":
+                {
+                    var orchestrator = new ProtectionOrchestrator(settings, "");
+                    var snap = await orchestrator.Vpn.GetSnapshotAsync(probe: true).ConfigureAwait(false);
+                    Console.WriteLine(JsonSerializer.Serialize(snap, JsonOptions));
+                    return snap.Ready ? 0 : 1;
+                }
+                case "audio-list":
+                {
+                    var list = AudioDeviceService.List();
+                    Console.WriteLine(JsonSerializer.Serialize(list, JsonOptions));
+                    return list.Ok ? 0 : 1;
+                }
+                case "env-dump":
+                {
+                    string password = ReadPasswordRequired();
+                    string dir = Path.Combine(settings.EnvironmentProfile, "AppData", "Local", "RobloxVPN");
+                    Directory.CreateDirectory(dir);
+                    string outFile = Path.Combine(dir, "env-dump.txt");
+                    if (File.Exists(outFile)) File.Delete(outFile);
+                    EnvProcessLauncher.Launch(settings, password,
+                        Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                        $"/d /c set > \"{outFile}\"", hidden: true, wait: true, timeoutMs: 15000);
+                    await Task.Delay(200).ConfigureAwait(false);
+                    foreach (var line in File.ReadAllLines(outFile)
+                                 .Where(l => l.StartsWith("USER", StringComparison.OrdinalIgnoreCase) ||
+                                             l.StartsWith("HOME", StringComparison.OrdinalIgnoreCase) ||
+                                             l.StartsWith("APP", StringComparison.OrdinalIgnoreCase) ||
+                                             l.StartsWith("LOCAL", StringComparison.OrdinalIgnoreCase) ||
+                                             l.StartsWith("TEMP=", StringComparison.OrdinalIgnoreCase) ||
+                                             l.StartsWith("TMP=", StringComparison.OrdinalIgnoreCase) ||
+                                             l.StartsWith("PATH=", StringComparison.OrdinalIgnoreCase)))
+                        Console.WriteLine(line);
+                    return 0;
+                }
+                case "run-env":
+                {
+                    if (args.Length < 2)
+                    {
+                        Console.Error.WriteLine("run-env requires an executable path.");
+                        return 2;
+                    }
+                    string password = ReadPasswordRequired();
+                    string exe = args[1];
+                    string arguments = string.Join(" ", args.Skip(2).Select(QuoteArgument));
+                    var result = EnvProcessLauncher.Launch(settings, password, exe, arguments,
+                        hidden: true, wait: true, timeoutMs: 120000);
+                    Console.WriteLine(JsonSerializer.Serialize(result, JsonOptions));
+                    return 0;
+                }
+                case "wfp-hold":
+                {
+                    int seconds = args.Length > 1 && int.TryParse(args[1], out int parsed) ? parsed : 30;
+                    bool noDns = args.Any(a => a.Equals("--no-dns", StringComparison.OrdinalIgnoreCase));
+                    return await RunWfpHoldAsync(settings, seconds, includeDns: !noDns).ConfigureAwait(false);
+                }
+                default:
+                    Console.Error.WriteLine("Unknown command: " + command);
+                    PrintUsage();
+                    return 2;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("ERROR: " + ex.Message);
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunSessionAsync(string[] args)
+    {
+        string app = GetOption(args, "--app") ?? "none";
+        string? url = GetOption(args, "--url");
+        int maxSeconds = 0;
+        if (int.TryParse(GetOption(args, "--max-seconds"), out int parsedSeconds))
+            maxSeconds = parsedSeconds;
+        bool quiet = args.Any(a => a.Equals("--quiet", StringComparison.OrdinalIgnoreCase));
+
+        AppSettings settings = AppSettings.Load();
+        string password = app == "none" ? "" : ReadPasswordRequired();
+        var orchestrator = new ProtectionOrchestrator(settings, password);
+        int pid = Environment.ProcessId;
+        DateTime startUtc = OwnerProcess.GetCurrentStartUtc();
+
+        using var cts = new CancellationTokenSource();
+        var heartbeatTask = Task.Run(async () =>
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                OwnerHeartbeat.Write(pid, startUtc);
+                try { await Task.Delay(2000, cts.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+            }
+        });
+
+        try
+        {
+            OwnerHeartbeat.Write(pid, startUtc);
+            ActionOutcome outcome;
+            if (app == "roblox")
+                outcome = await orchestrator.StartRobloxAsync().ConfigureAwait(false);
+            else if (app == "browser")
+                outcome = await orchestrator.OpenBrowserAsync(url).ConfigureAwait(false);
+            else
+                outcome = await orchestrator.EnsureProtectedAsync().ConfigureAwait(false);
+
+            AppLogger.Info($"Session ({app}): start {(outcome.Ok ? "ok" : "failed")}: {outcome.Message}");
+            if (!outcome.Ok)
+            {
+                if (!quiet) WriteError(outcome.Message);
+                await orchestrator.StopEnvironmentAsync().ConfigureAwait(false);
+                return 1;
+            }
+
+            DateTime launched = DateTime.UtcNow;
+            DateTime lastSeen = DateTime.MinValue;
+            bool sawApp = false;
+            while (true)
+            {
+                await Task.Delay(1000).ConfigureAwait(false);
+                if (maxSeconds > 0 && DateTime.UtcNow - launched > TimeSpan.FromSeconds(maxSeconds)) break;
+
+                var guard = await GuardClient.StatusAsync().ConfigureAwait(false);
+                if (!guard.Ok || guard.Status?.Phase != "Active") break;
+
+                if (app != "none")
+                {
+                    int count = EnvironmentProcessManager.GetManagedProcesses(settings).Count;
+                    if (count > 0)
+                    {
+                        sawApp = true;
+                        lastSeen = DateTime.UtcNow;
+                    }
+                    else if (sawApp && DateTime.UtcNow - lastSeen > TimeSpan.FromSeconds(5))
+                    {
+                        break;
+                    }
+                    else if (!sawApp && DateTime.UtcNow - launched > TimeSpan.FromSeconds(45))
+                    {
+                        break;
+                    }
+                }
+            }
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Session failed: " + ex.Message);
+            if (!quiet) WriteError(ex.Message);
+            return 1;
+        }
+        finally
+        {
+            cts.Cancel();
+            try { await heartbeatTask.ConfigureAwait(false); } catch { }
+            try { await orchestrator.StopEnvironmentAsync().ConfigureAwait(false); } catch { }
+            OwnerHeartbeat.Delete(pid);
+        }
+    }
+
+    private static async Task<int> RunUpdateAsync(string[] args)
+    {
+        bool yes = args.Any(a => a.Equals("--yes", StringComparison.OrdinalIgnoreCase));
+        bool downloadOnly = args.Any(a => a.Equals("--download-only", StringComparison.OrdinalIgnoreCase));
+        string? file = GetOption(args, "--file");
+        string? expectedSha = GetOption(args, "--sha256");
+
+        string? source = null;
+        for (int i = 1; i < args.Length; i++)
+        {
+            if (args[i].Equals("--file", StringComparison.OrdinalIgnoreCase) ||
+                args[i].Equals("--sha256", StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                continue;
+            }
+            if (args[i].StartsWith("--", StringComparison.Ordinal)) continue;
+            source = args[i];
+            break;
+        }
+
+        if (!string.IsNullOrWhiteSpace(file))
+        {
+            var package = UpdateService.InspectInstaller(file);
+            if (!package.Ok)
+            {
+                Console.Error.WriteLine(package.Message);
+                return 1;
+            }
+            return await ApplyInstallerAsync(file, package.Version, expectedSha, yes).ConfigureAwait(false);
+        }
+
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            try { source = UpdateService.ResolveFeedSource(AppSettings.Load()); }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Could not read settings: " + ex.Message);
+                return 1;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            Console.Error.WriteLine("No update source. Pass a manifest URL/file, set updateFeedUrl in settings.json, or use --file <installer.exe>.");
+            return 2;
+        }
+
+        var check = await UpdateService.CheckAsync(source).ConfigureAwait(false);
+        if (!check.Ok)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(check, JsonOptions));
+            return 1;
+        }
+        if (!check.UpdateAvailable)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                ok = true,
+                message = check.Message,
+                currentVersion = AppInfo.Version,
+                manifestVersion = check.Manifest?.Version
+            }, JsonOptions));
+            return 0;
+        }
+
+        var idle = await UpdateService.EnsureIdleForUpdateAsync().ConfigureAwait(false);
+        if (!idle.Ok)
+        {
+            Console.Error.WriteLine(idle.Message);
+            return 1;
+        }
+
+        var manifest = check.Manifest!;
+        if (!yes && !downloadOnly &&
+            !Confirm($"تثبيت الإصدار {manifest.Version}؟ سيُغلق التطبيق مؤقتاً ثم يُفتح من جديد."))
+            return 3;
+
+        var download = await UpdateService.DownloadAsync(check, new ConsoleDownloadProgress()).ConfigureAwait(false);
+        if (!download.Ok || string.IsNullOrWhiteSpace(download.FilePath))
+        {
+            Console.Error.WriteLine(download.Message);
+            return 1;
+        }
+
+        if (downloadOnly)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                ok = true,
+                message = download.Message,
+                fromVersion = AppInfo.Version,
+                toVersion = manifest.Version,
+                installer = download.FilePath,
+                sha256 = manifest.Sha256,
+                downloadedOnly = true
+            }, JsonOptions));
+            return 0;
+        }
+
+        var helper = UpdateService.StartUpdateHelper(download.FilePath, Environment.ProcessId, manifest.Sha256);
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = helper.Ok,
+            message = helper.Message,
+            fromVersion = AppInfo.Version,
+            toVersion = manifest.Version,
+            installer = download.FilePath,
+            helperPid = helper.HelperPid
+        }, JsonOptions));
+        return helper.Ok ? 0 : 1;
+    }
+
+    private static async Task<int> ApplyInstallerAsync(string file, string packageVersion, string? expectedSha, bool yes)
+    {
+        var idle = await UpdateService.EnsureIdleForUpdateAsync().ConfigureAwait(false);
+        if (!idle.Ok)
+        {
+            Console.Error.WriteLine(idle.Message);
+            return 1;
+        }
+
+        string label = string.IsNullOrWhiteSpace(packageVersion) ? file : packageVersion;
+        if (!yes && !Confirm($"تثبيت ملف التحديث {label}؟ سيُغلق التطبيق مؤقتاً ثم يُفتح من جديد."))
+            return 3;
+
+        var helper = UpdateService.StartUpdateHelper(file, Environment.ProcessId, expectedSha);
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = helper.Ok,
+            message = helper.Message,
+            fromVersion = AppInfo.Version,
+            packageVersion,
+            installer = file,
+            helperPid = helper.HelperPid
+        }, JsonOptions));
+        return helper.Ok ? 0 : 1;
+    }
+
+    private static bool Confirm(string message)
+    {
+        try
+        {
+            Console.Error.Write(message + " [y/N] ");
+            if (Console.IsInputRedirected) return false;
+            string? answer = Console.ReadLine();
+            return answer != null &&
+                   (answer.Equals("y", StringComparison.OrdinalIgnoreCase) ||
+                    answer.Equals("yes", StringComparison.OrdinalIgnoreCase) ||
+                    answer.Equals("نعم", StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static int SpawnSession(string app, string? url)
+    {
+        string exe = Environment.ProcessPath ?? AppPaths.CliExe;
+        var psi = new ProcessStartInfo
+        {
+            FileName = exe,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetDirectoryName(exe) ?? Environment.CurrentDirectory
+        };
+        psi.ArgumentList.Add("session");
+        psi.ArgumentList.Add("--app");
+        psi.ArgumentList.Add(app);
+        psi.ArgumentList.Add("--quiet");
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            psi.ArgumentList.Add("--url");
+            psi.ArgumentList.Add(url);
+        }
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("Could not start the session owner.");
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = true,
+            message = "Session owner started. The guard will stop everything automatically when this process exits or the VPN fails.",
+            ownerPid = process.Id,
+            app
+        }, JsonOptions));
+        return 0;
+    }
+
+    private static async Task<int> RunWfpHoldAsync(AppSettings settings, int seconds, bool includeDns)
+    {
+        ulong luid = WfpIsolation.TryGetInterfaceLuid(settings.TunnelInterface);
+        if (luid == 0)
+        {
+            Console.Error.WriteLine("The tunnel interface does not exist. Start the tunnel first.");
+            return 1;
+        }
+        using var isolation = new WfpIsolation();
+        isolation.Apply(settings, luid, includeDns);
+        Console.WriteLine($"WFP isolation applied for {seconds}s (includeDns={includeDns}, LUID={luid}).");
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds)).ConfigureAwait(false);
+        }
+        finally
+        {
+            isolation.RemoveAll();
+        }
+        Console.WriteLine("WFP isolation removed.");
+        return 0;
+    }
+
+    private static async Task<int> EmergencyCleanupAsync()
+    {
+        var messages = new List<string>();
+        AppSettings? settings = null;
+        try { settings = AppSettings.Load(); }
+        catch (Exception ex) { messages.Add("Settings: " + ex.Message); }
+
+        // First ask the guard to stop the session. It is idempotent.
+        GuardResponse? guardResponse = null;
+        try
+        {
+            var service = new System.ServiceProcess.ServiceController(GuardPaths.ServiceName);
+            service.Refresh();
+            if (service.Status == System.ServiceProcess.ServiceControllerStatus.Running)
+                guardResponse = await GuardClient.DeactivateAsync("emergency-cleanup").ConfigureAwait(false);
+            service.Dispose();
+        }
+        catch (Exception ex)
+        {
+            messages.Add("Guard: " + ex.Message);
+        }
+
+        if (settings != null)
+        {
+            try { EnvironmentProcessManager.StopManagedProcesses(settings); } catch { }
+            try
+            {
+                var disabled = await EnvironmentAccount.SetEnabledAsync(settings, false).ConfigureAwait(false);
+                if (!disabled.Ok) messages.Add(disabled.Message);
+            }
+            catch (Exception ex) { messages.Add("Account: " + ex.Message); }
+        }
+
+        try { WfpIsolation.RemoveAllStandalone(); messages.Add("WFP per-account isolation removed."); }
+        catch (Exception ex) { messages.Add("WFP cleanup: " + ex.Message); }
+
+        string tunnelService = settings?.TunnelService ?? "WireGuardTunnel$RobloxVPN";
+        await WindowsServiceHelper.StopIfRunningAsync(tunnelService).ConfigureAwait(false);
+        await WindowsServiceHelper.SetManualAsync(tunnelService).ConfigureAwait(false);
+        await WindowsServiceHelper.EnsureNotAutoStartAsync("WireGuardManager").ConfigureAwait(false);
+
+        if (settings != null)
+        {
+            var legacy = await LegacyCleanup.RestoreIfNeededAsync(settings).ConfigureAwait(false);
+            if (!legacy.Ok) messages.Add(legacy.Message);
+        }
+
+        try { if (File.Exists(GuardPaths.SessionFile)) File.Delete(GuardPaths.SessionFile); } catch { }
+        OwnerHeartbeat.DeleteAll();
+
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = true,
+            message = "Emergency cleanup completed. Host internet and LAN are not filtered by RobloxVPN.",
+            guard = guardResponse?.Message,
+            details = messages
+        }, JsonOptions));
+        return 0;
+    }
+
+    private static string? GetOption(string[] args, string name)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i].Equals(name, StringComparison.OrdinalIgnoreCase))
+                return args[i + 1];
+        }
+        return null;
+    }
+
+    private static string QuoteArgument(string value)
+    {
+        if (value.Length == 0) return "\"\"";
+        if (!value.Any(c => char.IsWhiteSpace(c) || c == '"')) return value;
+        return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    }
+
+    private static string? TryReadPassword(out string? error)
+    {
+        try
+        {
+            error = null;
+            return SecretStore.ReadEnvironmentPassword();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return null;
+        }
+    }
+
+    private static string ReadPasswordRequired()
+    {
+        return SecretStore.ReadEnvironmentPassword();
+    }
+
+    private static void WriteError(string message)
+    {
+        try { Console.Error.WriteLine(message); } catch { }
+    }
+
+    private static void WriteOutcome(ActionOutcome outcome)
+    {
+        var payload = new
+        {
+            ok = outcome.Ok,
+            message = outcome.Message,
+            vpn = outcome.Vpn
+        };
+        Console.WriteLine(JsonSerializer.Serialize(payload, JsonOptions));
+    }
+
+    private sealed class ConsoleProgress : IProgress<SetupProgress>
+    {
+        public void Report(SetupProgress value)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(value.Message))
+                    Console.Error.WriteLine("[setup] " + value.Message);
+            }
+            catch
+            {
+                // Progress output must never break setup.
+            }
+        }
+    }
+
+    private sealed class ConsoleDownloadProgress : IProgress<double>
+    {
+        private int _lastPercent = -10;
+
+        public void Report(double value)
+        {
+            try
+            {
+                int percent = (int)Math.Round(Math.Clamp(value, 0, 1) * 100);
+                if (percent >= 100 || percent - _lastPercent >= 10)
+                {
+                    _lastPercent = percent;
+                    Console.Error.WriteLine($"[update] {percent}%");
+                }
+            }
+            catch
+            {
+                // Progress output must never break the update.
+            }
+        }
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("RobloxVPN CLI (must run elevated)");
+        Console.WriteLine("  version         Print the installed app version and update channel");
+        Console.WriteLine("  update-check [manifest-url-or-file]  Check the configured update feed (or the supplied manifest)");
+        Console.WriteLine("  update-scan     Query the configured feed / OneDrive release channel for an available update");
+        Console.WriteLine("  update [manifest-url-or-file] [--yes] [--download-only]  Download/verify a newer installer and apply it in place");
+        Console.WriteLine("  update --file <installer.exe> [--yes] [--sha256 <hex>]  Apply an installer sent to you");
+        Console.WriteLine("  setup-info      Show first-run setup status as JSON (account, guard, VPN, Roblox, browser)");
+        Console.WriteLine("  setup-apply     Run automatic provisioning/repair (account, secret, settings, guard, tunnel)");
+        Console.WriteLine("  import-vpn <file>  Import/normalize a WireGuard .conf, install the tunnel and test it (--no-test skips the test)");
+        Console.WriteLine("  test-vpn        Start a short protected session to verify tunnel, handshake and egress country");
+        Console.WriteLine("  vpn-normalize <file>  Show how an imported WireGuard config would be normalized (no changes written)");
+        Console.WriteLine("  download-roblox Download the official Roblox installer into the cache folder");
+        Console.WriteLine("  install-roblox  Download and install official Roblox for the environment account (--installer <path> for a local file, --force to reinstall)");
+        Console.WriteLine("  assoc-begin     Guided browser-default helper: enable the environment account with a temporary password");
+        Console.WriteLine("  assoc-end       Guided browser-default helper: rotate the password, disable the account and restore the guard");
+        Console.WriteLine("  verify-assoc    Run a short protected session and verify RobloxEnv's HTTP/HTTPS default browser");
+        Console.WriteLine("  status          Current protection, VPN, guard, environment and association status");
+        Console.WriteLine("  guard-status    Guard service status");
+        Console.WriteLine("  arm             Start a held protected session (no app)");
+        Console.WriteLine("  start-roblox    Start a protected session and launch official Roblox");
+        Console.WriteLine("  open-browser    Start a protected session and launch the internal browser (optional URL)");
+        Console.WriteLine("  session         Run the session owner in the foreground (--app none|roblox|browser)");
+        Console.WriteLine("  disarm          Stop environment apps, remove isolation and stop the VPN (host is never blocked)");
+        Console.WriteLine("  stop-env        Same as disarm: full stop, host restored");
+        Console.WriteLine("  cleanup         Emergency cleanup: guard, WFP, account, tunnel and legacy firewall state");
+        Console.WriteLine("  check-assoc     Verify environment HTTP/HTTPS handlers (requires an active protected session)");
+        Console.WriteLine("  find-roblox     Print the discovered official Roblox executable path");
+        Console.WriteLine("  vpn             Probe and print VPN state");
+        Console.WriteLine("  audio-list      List playback/recording audio devices and current defaults");
+        Console.WriteLine("  run-env <exe>   Run a diagnostic command as the environment account");
+        Console.WriteLine("  wfp-hold <n>    Diagnostic: hold direct WFP isolation for n seconds (--no-dns optional)");
+    }
+}

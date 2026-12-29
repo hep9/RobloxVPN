@@ -1,0 +1,443 @@
+using System.Text;
+
+namespace RobloxVpn.Core;
+
+public sealed record ActionOutcome(bool Ok, string Message, VpnSnapshot? Vpn = null)
+{
+    public static ActionOutcome Fail(string message, VpnSnapshot? vpn = null) => new(false, message, vpn);
+    public static ActionOutcome Success(string message, VpnSnapshot? vpn = null) => new(true, message, vpn);
+}
+
+public sealed class ProtectionStatus
+{
+    public bool KillSwitchArmed { get; set; }
+    public string KillSwitchMessage { get; set; } = "";
+    public VpnSnapshot Vpn { get; set; } = new();
+    public int EnvironmentProcessCount { get; set; }
+    public bool EnvironmentAccountEnabled { get; set; }
+    public bool AssociationsConfigured { get; set; }
+    public bool RobloxInstalled { get; set; }
+    public string? RobloxExe { get; set; }
+    public bool BrowserInstalled { get; set; }
+    public GuardStatus? Guard { get; set; }
+}
+
+/// <summary>
+/// Front-end used by the launcher and the CLI. The actual protection is owned by the
+/// RobloxVpnGuard Windows service. This class only starts a short-lived session for the
+/// current process, launches programs in the environment account, and reports status.
+/// </summary>
+public sealed class ProtectionOrchestrator
+{
+    private readonly AppSettings _settings;
+    private readonly string _password;
+
+    public VpnManager Vpn { get; }
+
+    public ProtectionOrchestrator(AppSettings settings, string password)
+    {
+        _settings = settings;
+        _password = password;
+        Vpn = new VpnManager(settings);
+    }
+
+    public AppSettings Settings => _settings;
+
+    /// <summary>
+    /// Asks the guard service to start the tunnel, verify the egress country policy, install
+    /// the per-account WFP isolation, and then enable the environment account. The current
+    /// process becomes the session owner: it must keep its heartbeat fresh and stay alive.
+    /// </summary>
+    public async Task<ActionOutcome> EnsureProtectedAsync(CancellationToken ct = default)
+    {
+        int pid = Environment.ProcessId;
+        DateTime startUtc = OwnerProcess.GetCurrentStartUtc();
+        OwnerHeartbeat.Write(pid, startUtc);
+        var response = await GuardClient.ActivateAsync(pid, startUtc, ct).ConfigureAwait(false);
+        return response.Ok
+            ? ActionOutcome.Success(response.Message, response.Vpn)
+            : ActionOutcome.Fail(response.Message, response.Vpn);
+    }
+
+    private async Task<string?> ApplyAudioSettingsAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.AudioPlaybackDeviceId) &&
+            string.IsNullOrWhiteSpace(_settings.AudioRecordingDeviceId))
+        {
+            return null;
+        }
+
+        try
+        {
+            var result = await Task.Run(() => AudioDeviceService.ApplyForEnvironment(
+                    _settings, _password, _settings.AudioPlaybackDeviceId,
+                    _settings.AudioRecordingDeviceId), ct).ConfigureAwait(false);
+            if (result.Ok)
+            {
+                AppLogger.Info(
+                    "Environment audio defaults applied: speaker=" +
+                    (_settings.AudioPlaybackDeviceName ?? _settings.AudioPlaybackDeviceId ?? "(unchanged)") +
+                    ", microphone=" +
+                    (_settings.AudioRecordingDeviceName ?? _settings.AudioRecordingDeviceId ?? "(unchanged)") + ".");
+                return null;
+            }
+
+            string error = "Environment audio defaults were not applied: " +
+                           (result.Message ?? "unknown error");
+            AppLogger.Warn(error);
+            return error;
+        }
+        catch (Exception ex)
+        {
+            string error = "Environment audio defaults were not applied: " + ex.Message;
+            AppLogger.Warn(error);
+            return error;
+        }
+    }
+
+    public async Task<ActionOutcome> StartRobloxAsync(CancellationToken ct = default,
+        Action<ActionOutcome>? onProtectionActive = null)
+    {
+        var protection = await EnsureProtectedAsync(ct).ConfigureAwait(false);
+        if (!protection.Ok) return protection;
+
+        // Let the UI show the truth the moment protection is verified, before Roblox is
+        // launched. Otherwise the dashboard still reads "protection off / VPN disconnected"
+        // while the Roblox splash is already on screen, which looks like an unprotected launch.
+        if (onProtectionActive != null)
+        {
+            try { onProtectionActive(protection); }
+            catch (Exception ex) { AppLogger.Warn("Protection-active callback failed: " + ex.Message); }
+        }
+
+        // The default HTTP/HTTPS handler for the environment account is optional: the Roblox
+        // login page opens in whatever browser that account uses (the internal browser when it
+        // was set as default, otherwise the built-in browser such as Edge). Any browser started
+        // in the environment account is still covered by the per-account WFP isolation.
+        var assoc = await CheckAssociationsAsync(ct).ConfigureAwait(false);
+        if (!assoc.Configured)
+            AppLogger.Warn("Environment association note: " + assoc.Message +
+                           " Roblox login will use the environment account's default browser instead.");
+
+        string? exe = FindRobloxExe();
+        if (exe == null)
+        {
+            await StopEnvironmentAsync(ct).ConfigureAwait(false);
+            return ActionOutcome.Fail(
+                "Official Roblox is not installed for the environment account. Open Setup in the launcher " +
+                "to install it automatically.", protection.Vpn);
+        }
+
+        // Re-check the live guard state immediately before launching. The activation check has
+        // already happened; if the tunnel dropped (or the guard tore the session down) while
+        // the association probe / executable lookup ran, Roblox must not be started.
+        if (!await IsSessionLiveForCurrentOwnerAsync(ct).ConfigureAwait(false))
+        {
+            AppLogger.Warn("Start Roblox: protection is no longer live right before launch; Roblox was not started.");
+            await StopEnvironmentAsync(ct).ConfigureAwait(false);
+            return ActionOutcome.Fail(
+                "Protection is no longer active (VPN/isolation not verified). Roblox was not started.",
+                protection.Vpn);
+        }
+
+        try
+        {
+            // Roblox 0.751+ can leave a windowless tray client behind (RobloxPlayerBeta.exe
+            // --launch-to-tray). A new launch then hands off to that client — or dies in
+            // SingleInstanceGuard (error 1400/1460) — and the user sees nothing at all.
+            // Close only those idle tray clients before starting a fresh windowed client.
+            int idle = EnvironmentProcessManager.StopIdleTrayProcesses(_settings);
+            if (idle > 0)
+                AppLogger.Info($"Start Roblox: closed {idle} idle Roblox tray process(es) before launch.");
+
+            LaunchResult? result = null;
+            bool windowed = false;
+            for (int attempt = 0; attempt < 2 && !windowed; attempt++)
+            {
+                if (attempt == 1)
+                {
+                    int closed = EnvironmentProcessManager.StopIdleTrayProcesses(_settings);
+                    if (closed > 0)
+                        AppLogger.Info($"Start Roblox: closed {closed} idle Roblox tray process(es) before retry.");
+                    if (EnvironmentProcessManager.CountRobloxProcesses(_settings) > 0)
+                        break; // a Roblox client is still running (e.g. a minimized game) — don't duplicate it
+                }
+
+                result = EnvProcessLauncher.Launch(_settings, _password, exe, "", hidden: false, wait: false);
+                AppLogger.Info(attempt == 0
+                    ? $"Roblox launched as {_settings.EnvironmentUser}, pid {result.ProcessId}."
+                    : $"Roblox relaunched as {_settings.EnvironmentUser}, pid {result.ProcessId}.");
+
+                // A launch only counts as started when Roblox actually shows a window. Hold a
+                // handle for the launched PID so its exit code can be reported if it dies.
+                using var tracker = EnvironmentProcessManager.TryGetProcess(result.ProcessId);
+                windowed = await WaitForRobloxWindowAsync(TimeSpan.FromSeconds(20), ct).ConfigureAwait(false);
+                if (!windowed)
+                {
+                    AppLogger.Warn($"Start Roblox: launch pid {result.ProcessId} did not show a window " +
+                                   $"({EnvironmentProcessManager.DescribeProcessExit(tracker)}); " +
+                                   $"remaining Roblox processes: {EnvironmentProcessManager.CountRobloxProcesses(_settings)}.");
+                }
+            }
+
+            if (!windowed || result == null)
+            {
+                bool live = await IsSessionLiveForCurrentOwnerAsync(ct).ConfigureAwait(false);
+                if (!live)
+                {
+                    AppLogger.Warn("Start Roblox: protection was lost while waiting for the Roblox window; stopping the environment.");
+                    await StopEnvironmentAsync(ct).ConfigureAwait(false);
+                    return ActionOutcome.Fail(
+                        "The VPN/protection was lost while Roblox was starting. Roblox was stopped.",
+                        protection.Vpn);
+                }
+                AppLogger.Warn("Start Roblox: no Roblox window appeared; stopping the environment.");
+                await StopEnvironmentAsync(ct).ConfigureAwait(false);
+                return ActionOutcome.Fail(
+                    "Roblox started but did not open a window. The environment was stopped. " +
+                    "Start Roblox again; if this repeats, open Setup and press Reinstall Roblox, " +
+                    @"then send the logs from C:\ProgramData\RobloxVPN\logs and C:\Users\RobloxEnv\AppData\Local\Roblox\logs.",
+                    protection.Vpn);
+            }
+
+            // Even after the window appeared, protection must still be live: fail closed if
+            // the guard dropped the session between the last window poll and this point.
+            if (!await IsSessionLiveForCurrentOwnerAsync(ct).ConfigureAwait(false))
+            {
+                AppLogger.Warn("Start Roblox: protection dropped right after the Roblox window appeared; stopping the environment.");
+                await StopEnvironmentAsync(ct).ConfigureAwait(false);
+                return ActionOutcome.Fail(
+                    "The VPN/protection was lost right after Roblox started. Roblox was stopped.",
+                    protection.Vpn);
+            }
+
+            return ActionOutcome.Success($"Roblox started (PID {result.ProcessId}).", protection.Vpn);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Roblox launch failed: " + ex.Message);
+            await StopEnvironmentAsync(ct).ConfigureAwait(false);
+            return ActionOutcome.Fail("Could not start Roblox: " + ex.Message, protection.Vpn);
+        }
+    }
+
+    /// <summary>
+    /// True only when the guard currently reports an active, isolation-applied, verified VPN
+    /// session owned by this process. Used to fail closed right before and after a launch.
+    /// </summary>
+    private async Task<bool> IsSessionLiveForCurrentOwnerAsync(CancellationToken ct)
+    {
+        try
+        {
+            var response = await GuardClient.StatusAsync(ct).ConfigureAwait(false);
+            var s = response.Status;
+            return response.Ok && s != null &&
+                   string.Equals(s.Phase, "Active", StringComparison.OrdinalIgnoreCase) &&
+                   s.IsolationApplied && s.VpnVerified && s.TunnelUp && s.HandshakeFresh &&
+                   s.OwnerPid == Environment.ProcessId && s.OwnerAlive && s.HeartbeatFresh;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task<bool> WaitForRobloxWindowAsync(TimeSpan timeout, CancellationToken ct)
+    {
+        var started = DateTime.UtcNow;
+        while (DateTime.UtcNow - started < timeout)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return true;
+            // The initial Roblox process can hand off to the real client, so only treat
+            // "no Roblox process at all after a few seconds" as a failed launch.
+            if (DateTime.UtcNow - started > TimeSpan.FromSeconds(6) &&
+                EnvironmentProcessManager.CountRobloxProcesses(_settings) == 0)
+                return false;
+            await Task.Delay(700, ct).ConfigureAwait(false);
+        }
+        return EnvironmentProcessManager.HasRobloxWindow(_settings);
+    }
+
+    public async Task<ActionOutcome> OpenBrowserAsync(string? url = null, CancellationToken ct = default)
+    {
+        if (!string.IsNullOrWhiteSpace(url) &&
+            !(Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+              (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
+        {
+            return ActionOutcome.Fail("The internal browser only accepts http:// and https:// URLs.");
+        }
+
+        var protection = await EnsureProtectedAsync(ct).ConfigureAwait(false);
+        if (!protection.Ok) return protection;
+
+        if (!File.Exists(_settings.BrowserExe))
+        {
+            await StopEnvironmentAsync(ct).ConfigureAwait(false);
+            return ActionOutcome.Fail("Internal browser is not installed: " + _settings.BrowserExe, protection.Vpn);
+        }
+
+        try
+        {
+            string args = string.IsNullOrWhiteSpace(url) ? "" : Quote(url);
+            var result = EnvProcessLauncher.Launch(_settings, _password, _settings.BrowserExe, args,
+                hidden: false, wait: false);
+            return ActionOutcome.Success($"Internal browser started (PID {result.ProcessId}).", protection.Vpn);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Browser launch failed: " + ex.Message);
+            await StopEnvironmentAsync(ct).ConfigureAwait(false);
+            return ActionOutcome.Fail("Could not start the internal browser: " + ex.Message, protection.Vpn);
+        }
+    }
+
+    /// <summary>
+    /// Normal stop. Stops environment programs, disables the account, removes the
+    /// per-account isolation and stops the tunnel. Host internet and LAN are never blocked.
+    /// </summary>
+    public async Task<ActionOutcome> StopEnvironmentAsync(CancellationToken ct = default)
+    {
+        int killed;
+        try
+        {
+            killed = EnvironmentProcessManager.StopManagedProcesses(_settings);
+        }
+        catch
+        {
+            killed = 0;
+        }
+
+        var response = await GuardClient.DeactivateAsync("stop-environment", ct).ConfigureAwait(false);
+
+        // The guard already sweeps while tearing down; sweep once more from here as well so a
+        // Roblox updater/bootstrapper that was spawned during the teardown cannot survive the
+        // stop with the environment account disabled and no VPN.
+        try
+        {
+            killed += EnvironmentProcessManager.SweepManagedProcesses(_settings, TimeSpan.FromSeconds(4));
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("Post-deactivate environment sweep failed: " + ex.Message);
+        }
+
+        if (!response.Ok)
+            return ActionOutcome.Fail(response.Message);
+
+        string message = killed > 0
+            ? $"Stopped {killed} environment program(s), removed isolation and stopped the VPN. Host internet/LAN were never blocked."
+            : "Isolation removed and VPN stopped. Host internet/LAN were never blocked.";
+        return ActionOutcome.Success(message, response.Vpn);
+    }
+
+    /// <summary>Administrative alias for a full stop; host networking is never blocked anymore.</summary>
+    public Task<ActionOutcome> DisarmAsync(CancellationToken ct = default) => StopEnvironmentAsync(ct);
+
+    public async Task<ProtectionStatus> GetStatusAsync(bool probe = true, bool checkAssociations = true,
+        CancellationToken ct = default)
+    {
+        var status = new ProtectionStatus();
+
+        GuardResponse guardResponse;
+        try
+        {
+            guardResponse = await GuardClient.StatusAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            guardResponse = new GuardResponse { Ok = false, Message = ex.Message };
+        }
+
+        var guard = guardResponse.Status;
+        status.Guard = guard;
+        status.KillSwitchArmed = guard != null && guard.Phase == "Active" && guard.IsolationApplied;
+        status.KillSwitchMessage = guard == null
+            ? "Guard service is unavailable: " + guardResponse.Message
+            : status.KillSwitchArmed
+                ? "Per-account WFP isolation active for RobloxEnv only. Host firewall is untouched."
+                : "Protection is not active. Host networking is untouched." +
+                  (guard.LastError is { Length: > 0 } error ? " Last error: " + error : "");
+
+        // Never probe egress directly from the host while no protected tunnel is active:
+        // otherwise "status" would display the host's real IP/location as if it were VPN
+        // state. Only probe when the guard reports an active, isolated tunnel.
+        bool probeVpn = probe && guard != null && guard.Phase == "Active" &&
+                        guard.IsolationApplied && guard.TunnelUp;
+        status.Vpn = await Vpn.GetSnapshotAsync(probeVpn, ct).ConfigureAwait(false);
+        var procs = EnvironmentProcessManager.GetManagedProcesses(_settings);
+        status.EnvironmentProcessCount = procs.Count;
+        status.RobloxInstalled = FindRobloxExe() != null;
+        status.RobloxExe = _settings.RobloxExe;
+        status.BrowserInstalled = File.Exists(_settings.BrowserExe);
+        status.EnvironmentAccountEnabled = await EnvironmentAccount.IsEnabledAsync(_settings, ct).ConfigureAwait(false);
+        status.AssociationsConfigured = _settings.AssociationsConfigured;
+
+        // Read-only association check; only while a protected session is active (the
+        // environment account is enabled by the guard and no session is started here).
+        if (status.KillSwitchArmed && checkAssociations)
+        {
+            var assoc = await CheckAssociationsAsync(ct).ConfigureAwait(false);
+            status.AssociationsConfigured = assoc.Configured;
+        }
+        return status;
+    }
+
+    public sealed record AssociationCheck(bool Configured, string Message);
+
+    /// <summary>
+    /// Reads the environment account's HKCU URL associations through a hidden helper process.
+    /// This is a read-only probe; it cannot and does not modify UCPD-protected keys. The
+    /// environment account must already be enabled by an active guard session.
+    /// </summary>
+    public async Task<AssociationCheck> CheckAssociationsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            if (!await EnvironmentAccount.IsEnabledAsync(_settings, ct).ConfigureAwait(false))
+                return new AssociationCheck(false,
+                    "Environment account is disabled. Start a protected session to verify associations.");
+
+            string logDir = Path.Combine(_settings.EnvironmentProfile, "AppData", "Local", "RobloxVPN");
+            Directory.CreateDirectory(logDir);
+            string outFile = Path.Combine(logDir, "association-probe.txt");
+            if (File.Exists(outFile)) File.Delete(outFile);
+
+            string inner =
+                "reg query \"HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoiceLatest\\ProgId\" " +
+                "/v ProgId > \"" + outFile + "\" 2>&1 & " +
+                "reg query \"HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoiceLatest\\ProgId\" " +
+                "/v ProgId >> \"" + outFile + "\" 2>&1";
+            string cmdArgs = "/d /c " + inner;
+            EnvProcessLauncher.Launch(_settings, _password,
+                Path.Combine(Environment.SystemDirectory, "cmd.exe"), cmdArgs,
+                hidden: true, wait: true, timeoutMs: 15000);
+            await Task.Delay(150, ct).ConfigureAwait(false);
+
+            if (!File.Exists(outFile))
+                return new AssociationCheck(false, "Could not read environment URL associations.");
+            string text = File.ReadAllText(outFile);
+            var lines = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(l => l.Trim()).ToList();
+            int matches = lines.Count(l => l.Contains("REG_SZ", StringComparison.OrdinalIgnoreCase)
+                                           && l.Contains(_settings.BrowserProgId, StringComparison.OrdinalIgnoreCase));
+            bool ok = matches >= 2;
+            if (ok)
+            {
+                _settings.AssociationsConfigured = true;
+                _settings.Save();
+                return new AssociationCheck(true, "HTTP and HTTPS are bound to " + _settings.BrowserProgId + ".");
+            }
+            return new AssociationCheck(false,
+                "Expected both HTTP and HTTPS to be bound to " + _settings.BrowserProgId + ".");
+        }
+        catch (Exception ex)
+        {
+            return new AssociationCheck(false, "Association probe failed: " + ex.Message);
+        }
+    }
+
+    public string? FindRobloxExe() => RobloxLocator.Find(_settings);
+
+    private static string Quote(string value) => "\"" + value.Replace("\"", "\\\"") + "\"";
+}

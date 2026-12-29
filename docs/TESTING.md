@@ -1,0 +1,137 @@
+# TESTING
+
+The test scripts exercise the per-account WFP isolation, the guard service, the WireGuard
+tunnel and the setup pipeline on a real Windows machine.
+
+> These tests change real system state: they stop/start the `RobloxVpnGuard` service, the
+> WireGuard tunnel and the `RobloxEnv` account, and temporarily apply WFP filters. Run
+> them only on a machine where the app is installed, with a valid WireGuard configuration,
+> **while nobody is using a protected session** (no Roblox, no internal browser, launcher
+> idle). Always run PowerShell as Administrator.
+
+## How to run
+
+```powershell
+git clone https://github.com/hep9/RobloxVPN.git
+cd RobloxVPN
+
+# 1) Low-level WFP fail-closed test (stops the guard temporarily; host DNS is never blocked
+#    by this test because it uses wfp-hold --no-dns)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-FailClosed.ps1
+
+# 2) Full guard lifecycle test (starts/stops real guarded sessions and failures)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Isolation.ps1
+```
+
+Both scripts write a report under `C:\ProgramData\RobloxVPN\reports\` by default; pass
+`-ReportPath` to save it elsewhere. Both scripts restore the guard to Running/Idle and
+ensure the tunnel is stopped and `RobloxEnv` is disabled in `finally`.
+
+The gateway used for host LAN checks is auto-detected from the physical network adapter
+(the `RobloxVPN` tunnel adapter is ignored). Pass `-Gateway <ip>` to override it.
+
+Other test scripts (require a working VPN configuration and an installed app):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Setup.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-AssociationFlow.ps1
+```
+
+## What each test covers
+
+### `Test-FailClosed.ps1` — low-level WFP isolation
+
+- Stops the guard temporarily and applies the WFP isolation directly (`wfp-hold --no-dns`).
+- Host connectivity baseline: gateway ping, internet ping, DNS, HTTPS, LAN HTTP.
+- `RobloxEnv` traffic through the WireGuard tunnel succeeds while the tunnel is up.
+- After the tunnel stops, `RobloxEnv` TCP/UDP fails closed (no egress) while the host
+  keeps gateway/internet/DNS/HTTPS/LAN access.
+- Global Windows Firewall profile defaults are not modified.
+- Cleanup removes the WFP objects, stops the tunnel, disables `RobloxEnv`, restores the
+  guard service.
+
+### `Test-Isolation.ps1` — full guard lifecycle
+
+- Idle baseline: guard Running/Idle, tunnel stopped/Manual, `RobloxEnv` disabled, no
+  `RobloxVPN` WFP filters, global firewall profiles Allow.
+- Protected session: guard Active, 18 WFP filters, tunnel up, host internet + LAN healthy,
+  `RobloxEnv` egress through the VPN, `RobloxEnv` loopback IPC works.
+- Normal stop: everything returns to the idle state.
+- Session owner killed: guard detects lost heartbeat and cleans up.
+- Tunnel service stopped: environment egress fails closed and session tears down.
+- Tunnel adapter disabled: guard detects it and cleans up.
+- Guard service stopped and guard process killed (SCM restart + startup recovery):
+  stale filters/state are removed and the idle state is restored.
+- Launcher opened without a session: host stays online; no tunnel is started implicitly.
+
+### `Test-Setup.ps1` — setup and provisioning
+
+- `setup-info` JSON snapshot (settings, account, DPAPI secret, guard, WireGuard, tunnel
+  service, Roblox, browser, `readyToPlay`).
+- Idempotent provisioning (`setup-apply`).
+- WireGuard config normalization preview (`vpn-normalize`): split `AllowedIPs`, no literal
+  `/0`, endpoint candidates parsed.
+- Official Roblox installer download (`download-roblox`) produces a PE executable.
+- Short protected session + `verify-assoc`.
+- Host connectivity after the session ends.
+
+### `Test-AssociationFlow.ps1` — browser association flow
+
+- Exercises the `assoc-begin` / `assoc-end` flow for registering the built-in
+  `RobloxIsoBrowser` as the `RobloxEnv` default HTTP/HTTPS handler (UCPD means the final
+  default-app selection is a user-driven Settings step).
+
+## Expected results
+
+On a machine with a working WireGuard config, the environment account and Roblox set up:
+
+- `Test-FailClosed.ps1`: all checks PASS.
+- `Test-Isolation.ps1`: all checks PASS; idle state restored at the end.
+- `Test-Setup.ps1`: all checks PASS; `readyToPlay=true`.
+- `Test-AssociationFlow.ps1`: all checks PASS (the interactive default-app click is manual).
+
+Free VPN servers can be unavailable or drop egress during a long test run. A timeout in
+`VPN egress probe timed out` is a provider/network problem, not proof of a WFP failure; fix
+the VPN configuration and re-run. A real isolation failure appears as an explicit FAIL
+(for example `RobloxEnv egress succeeded while the tunnel was down`).
+
+## Not tested / open items
+
+- A completely fresh Windows installation without .NET 8 Desktop Runtime, WireGuard,
+  WebView2, the `RobloxEnv` account and Roblox — the installer's automatic prerequisite
+  download/install and `CreateProfile` from scratch were exercised only in parts, and
+  Windows profile creation failed at the OS level on the development machine. This is the
+  most important remaining test before broad distribution.
+- A real Windows reboot with stale Active state after the final deployment (the guard crash
+  test exercises the same startup-recovery path: kill guard → SCM restart → startup
+  recovery → idle).
+- A real VPN server outage while the tunnel interface remains up (the monitor's egress
+  probe failure path is implemented but was exercised only via tunnel service stop and
+  adapter disable).
+- IPv6 failure on networks without working IPv6 (the active config uses an IPv6 endpoint on
+  the development machine; no automatic fallback during a session).
+- Real Roblox login and gameplay, including purchases; opening links inside Roblox by
+  clicking them; voice chat over a long session.
+- Voice-chat audio cut-outs seen with certain default audio devices. Custom audio-device
+  selection is not wired into launching Roblox.
+- Automatic endpoint fallback during a session (only setup / `test-vpn` try alternatives).
+- Wrong-SHA-256 rejection through the GUI update dialog (the code verifies size and SHA-256
+  before running the installer; the negative path was not exercised through the UI).
+- GitHub raw CDN propagation beyond the observed ~5 minute cache window.
+- Long-term stability (days), major Windows updates, third-party security software and
+  penetration testing.
+- Windows 10 (development/testing was done on Windows 11).
+
+## Diagnostics / logs
+
+- `C:\ProgramData\RobloxVPN\logs\app.log` — `Guard:` lifecycle lines, cleanup reasons
+  (`owner-lost`, `tunnel-down`, `service-stop`, `startup-recovery`, …), egress results and
+  launch lines.
+- `RobloxVpn.Cli.exe guard-status` — phase/flags/filterCount/country/owner state.
+- `RobloxVpn.Cli.exe status` — protection, VPN snapshot, guard status, environment
+  process/account state. In Idle it deliberately does not probe the host's real egress.
+- `RobloxVpn.Cli.exe wfp-hold <seconds> [--no-dns]` — diagnostic only; it applies the WFP
+  layer directly and must not be used alongside a live session. Clean it up with `cleanup`
+  if interrupted.
+- `RobloxVpn.Cli.exe setup-info`, `vpn-normalize <file>`, `audio-list` — additional
+  diagnostics.

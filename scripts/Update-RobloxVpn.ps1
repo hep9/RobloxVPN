@@ -1,0 +1,126 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Universal in-place updater helper for Roblox VPN.
+
+.DESCRIPTION
+    Started by the launcher/CLI (or manually) with an installer path. It waits for the
+    current application process to exit, verifies the optional SHA-256, runs the normal
+    RobloxVPN-Setup installer silently, then opens the updated launcher. The installer keeps
+    C:\ProgramData\RobloxVPN, the WireGuard config, the RobloxEnv account and Roblox data.
+#>
+param(
+    [Parameter(Mandatory = $true)][string]$InstallerPath,
+    [int]$ParentPid = 0,
+    [string]$ExpectedSha256 = '',
+    [string]$LauncherPath = '',
+    [string]$LogPath = 'C:\ProgramData\RobloxVPN\logs\update.log'
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Write-UpdateLog {
+    param([string]$Message)
+    try {
+        $directory = Split-Path -Parent $LogPath
+        if ($directory -and -not (Test-Path -LiteralPath $directory)) {
+            New-Item -ItemType Directory -Force -Path $directory | Out-Null
+        }
+        $line = '[{0}] {1}' -f (Get-Date -Format o), $Message
+        Add-Content -LiteralPath $LogPath -Value $line -Encoding UTF8
+    }
+    catch {
+        # Logging must never prevent the update.
+    }
+}
+
+# Only one helper may install at a time. Without this, two launcher instances could start
+# two installers, resulting in a failed concurrent install and two relaunched windows.
+$updateMutex = New-Object System.Threading.Mutex($false, 'Local\RobloxVPNUpdate')
+$mutexAcquired = $false
+try {
+    $mutexAcquired = $updateMutex.WaitOne(0)
+}
+catch [System.Threading.AbandonedMutexException] {
+    $mutexAcquired = $true
+}
+if (-not $mutexAcquired) {
+    Write-UpdateLog 'Another update helper is already running; exiting.'
+    $updateMutex.Dispose()
+    exit 0
+}
+
+try {
+    $InstallerPath = [System.IO.Path]::GetFullPath($InstallerPath)
+    Write-UpdateLog "Update helper started. installer=$InstallerPath parentPid=$ParentPid"
+
+    if (-not (Test-Path -LiteralPath $InstallerPath -PathType Leaf)) {
+        Write-UpdateLog 'Installer file is missing.'
+        exit 2
+    }
+    if ([System.IO.Path]::GetExtension($InstallerPath) -ne '.exe') {
+        Write-UpdateLog 'Installer must be an .exe file.'
+        exit 2
+    }
+
+    $versionInfo = (Get-Item -LiteralPath $InstallerPath).VersionInfo
+    if (-not $versionInfo.ProductName -or $versionInfo.ProductName -notlike '*Roblox VPN*') {
+        Write-UpdateLog ('Refusing to run a file that is not a Roblox VPN installer: ' + $versionInfo.ProductName)
+        exit 3
+    }
+
+    if ($ExpectedSha256) {
+        $actual = (Get-FileHash -LiteralPath $InstallerPath -Algorithm SHA256).Hash
+        if ($actual -ne $ExpectedSha256.Trim().ToUpperInvariant()) {
+            Write-UpdateLog 'SHA-256 mismatch; update aborted.'
+            exit 4
+        }
+        Write-UpdateLog 'SHA-256 verified.'
+    }
+
+    if ($ParentPid -gt 0) {
+        try {
+            Wait-Process -Id $ParentPid -Timeout 120 -ErrorAction SilentlyContinue
+        }
+        catch {
+            # The application may already have exited.
+        }
+        Start-Sleep -Milliseconds 800
+    }
+
+    Write-UpdateLog 'Running the installer silently...'
+    $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-')
+    $process = Start-Process -FilePath $InstallerPath -ArgumentList $arguments -Wait -PassThru
+    $exitCode = $process.ExitCode
+    Write-UpdateLog "Installer finished with exit code $exitCode."
+
+    if (-not $LauncherPath) {
+        $LauncherPath = Join-Path $env:ProgramFiles 'RobloxVPN\Launcher\RobloxVpn.Launcher.exe'
+    }
+
+    if (Test-Path -LiteralPath $LauncherPath -PathType Leaf) {
+        try {
+            Start-Process -FilePath $LauncherPath -WorkingDirectory (Split-Path -Parent $LauncherPath) | Out-Null
+            Write-UpdateLog 'Launcher started after update.'
+        }
+        catch {
+            Write-UpdateLog ('Could not start the launcher: ' + $_.Exception.Message)
+        }
+    }
+    else {
+        Write-UpdateLog ('Launcher not found after update: ' + $LauncherPath)
+    }
+
+    if (($exitCode -eq 0) -or ($exitCode -eq 3010) -or ($exitCode -eq 1641)) {
+        exit 0
+    }
+    exit 1
+}
+catch {
+    Write-UpdateLog ('Update helper failed: ' + $_.Exception.Message)
+    exit 1
+}
+finally {
+    try { $updateMutex.ReleaseMutex() } catch { }
+    $updateMutex.Dispose()
+}
