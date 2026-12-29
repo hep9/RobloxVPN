@@ -196,7 +196,7 @@ the app.
 **Verified on installed 2.5.15-dev:**
 
 - Protection-only session: `guard Active`, `icmp-check` returned ok continuously for 54 s
-  (18: `ok=true` samples) until the test owner intentionally ended the session.
+  (18 `ok=true` samples) until the test owner intentionally ended the session.
 - Roblox launch soak: `session --app roblox --max-seconds 45`; after **38 s** the guard was
   `Active`, 18 filters, VPN verified (`US`), `handshakeFresh=true`, `icmp-check` ok, a
   `RobloxPlayerBeta.exe` process was still running, and app.log showed
@@ -204,3 +204,14 @@ the app.
   test owner was stopped. Evidence:
   `C:\Users\Public\RobloxVPN-Retest\launch-long-20261229-221827\run.log`.
 - **Still NOT TESTED:** actual interactive login/gameplay/voice after a long session (P0-7).
+- **Published (user command, 2026-12-29 22:21–22:22):** stable **v2.5.14** (release id
+  502901807, installer SHA-256
+  `4e8c3339b697f172c907ca135127ff06cb777c1953f5046aaf7fcfe35905e107`, provenance sourceCommit
+  `823edb76b69aea3a1e7af47d15a3d736d7b69453`, manifest expires `2027-06-27T19:19:55Z`) and dev
+  **v2.5.15-dev** (id 502904415, SHA-256
+  `055b8a1d7c058c108cb6741c0b94ab6ede512fabf59f9ae9c916dcd523c57b5e`, provenance sourceCommit
+  `eb4ba9a8c9f17ca7a9f4f095a35d43feb3a7e1e8`, manifest expires `2027-06-27T19:21:45Z`).
+  Installers are Authenticode-unsigned (stable via explicit `-AllowUnsignedStable`); Ed25519
+  manifests and provenance are signed. Source `823edb7` is pushed to `main`; feeds updated in
+  `hep9/RobloxVPN` and `hep9/RobloxVPN-Releases`. Post-publish `verify-release.ps1` →
+  **34 checks, 0 failures, 0 notes** (22:22).
