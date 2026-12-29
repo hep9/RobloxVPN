@@ -35,6 +35,8 @@ param(
     [string]$Notes = '',
     [string]$Repo = 'hep9/RobloxVPN',
     [string]$LegacyRepo = 'hep9/RobloxVPN-Releases',
+    [string]$SigningKeyFile = '',
+    [string]$SigningKeyId = 'rvpn-26b7af5c',
     [string]$Token = '',
     [switch]$SkipBuild,
     [switch]$SkipVerify
@@ -77,6 +79,20 @@ Then open a new terminal (or run the script again). The token is not stored by t
 '@
 }
 $Token = $Token.Trim()
+
+if ([string]::IsNullOrWhiteSpace($SigningKeyFile)) { $SigningKeyFile = $env:ROBLOX_VPN_SIGNING_KEY }
+if ([string]::IsNullOrWhiteSpace($SigningKeyFile) -or -not (Test-Path -LiteralPath $SigningKeyFile -PathType Leaf)) {
+    throw @'
+An Ed25519 update-signing key is required. Pass -SigningKeyFile <PKCS#8 PEM outside the repo>
+or set the ROBLOX_VPN_SIGNING_KEY environment variable. The private key must never be stored
+in the repository or in CI artifacts. See docs/UPDATE_SIGNING.md.
+'@
+}
+$SigningKeyFile = [System.IO.Path]::GetFullPath($SigningKeyFile)
+$rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
+if ($SigningKeyFile.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw 'The update signing key must be stored outside the repository.'
+}
 
 $script:github = [System.Net.Http.HttpClient]::new()
 $script:github.Timeout = [TimeSpan]::FromMinutes(10)
@@ -162,6 +178,27 @@ if ($parsed.url -ne $expectedUrl) {
 if ($parsed.sha256 -ne $expectedSha) {
     throw 'Manifest sha256 does not match the built installer.'
 }
+
+# Sign the manifest with the pinned Ed25519 key (private key stays outside the repository),
+# then verify the signature before anything is uploaded or committed.
+$cliDll = Join-Path $root 'stage\app\Cli\RobloxVpn.Cli.dll'
+if (-not (Test-Path -LiteralPath $cliDll)) {
+    $cliDll = Join-Path $root 'src\RobloxVpn.Cli\bin\Release\net10.0-windows\RobloxVpn.Cli.dll'
+}
+if (-not (Test-Path -LiteralPath $cliDll)) {
+    throw "Built CLI not found: $cliDll. Build the solution with the .NET 10 SDK first."
+}
+& dotnet $cliDll sign-manifest $manifestPath --key $SigningKeyFile --key-id $SigningKeyId --days 180 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Signing the update manifest failed (exit $LASTEXITCODE)." }
+$verifyOutput = & dotnet $cliDll verify-manifest $manifestPath
+if ($LASTEXITCODE -ne 0) { throw "Signed manifest verification failed: $verifyOutput" }
+$manifestText = (Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8).TrimStart([char]0xFEFF)
+$parsed = $manifestText | ConvertFrom-Json
+if ($parsed.version -ne $displayVersion -or $parsed.sha256 -ne $expectedSha -or
+    $parsed.url -ne $expectedUrl -or [string]::IsNullOrWhiteSpace($parsed.signature)) {
+    throw 'Signed manifest content changed unexpectedly.'
+}
+Write-Output "Manifest signed with key $($parsed.keyId), expires $($parsed.expiresUtc)."
 Write-Output "Prepared $displayVersion ($Channel): $([math]::Round((Get-Item -LiteralPath $installer).Length / 1MB, 1)) MB, SHA256 $expectedSha"
 
 # --- 2. Authenticate and make sure the public repo exists ---------------------------------

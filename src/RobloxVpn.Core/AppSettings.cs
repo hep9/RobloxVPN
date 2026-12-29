@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text;
 
 namespace RobloxVpn.Core;
 
@@ -76,7 +77,10 @@ public sealed class AppSettings
                 $"Settings file not found: {AppPaths.SettingsFile}. Run the installer first.");
         }
 
-        var json = File.ReadAllText(AppPaths.SettingsFile);
+        string json;
+        using (var stream = SecureFileSystem.OpenReadExact(AppPaths.SettingsFile))
+        using (var reader = new StreamReader(stream, Encoding.UTF8))
+            json = reader.ReadToEnd();
         var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions)
                        ?? throw new InvalidDataException("settings.json is empty or invalid.");
         settings.Normalize();
@@ -86,9 +90,9 @@ public sealed class AppSettings
     public void Save()
     {
         Normalize();
-        Directory.CreateDirectory(AppPaths.ConfigDir);
-        File.WriteAllText(AppPaths.SettingsFile,
-            JsonSerializer.Serialize(this, JsonOptions));
+        SecureFileSystem.EnsureSecureDirectory(AppPaths.ConfigDir, recursive: false);
+        SecureFileSystem.WriteAllTextAtomic(AppPaths.SettingsFile,
+            JsonSerializer.Serialize(this, JsonOptions), new UTF8Encoding(false));
     }
 
     public void Normalize()

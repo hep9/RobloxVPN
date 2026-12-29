@@ -11,6 +11,10 @@
 - 🧾 [SECURITY_AUDIT.md](SECURITY_AUDIT.md) — code review notes for the WFP filters, guard,
   VPN verification, updater and packaging/PowerShell scripts (what was checked, what was
   fixed, what still needs an independent audit).
+- 🚨 [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md) — P0/P1 hardening status
+  (FIXED / PARTIALLY FIXED / UNRESOLVED), fixes, evidence and gaps.
+- 🧪 [NO_LEAK_TESTING.md](NO_LEAK_TESTING.md) — packet-capture "Proof of No Leak" suite.
+- 🔏 [UPDATE_SIGNING.md](UPDATE_SIGNING.md) — Ed25519 update signatures, pinned key, rotation.
 - ✅ [VERIFYING_RELEASES.md](VERIFYING_RELEASES.md) — how to verify a downloaded installer
   (SHA-256 + manifest) and how to build from source.
 - 🧪 [TESTING.md](TESTING.md) — how to run the isolation / fail-closed tests yourself.
@@ -55,20 +59,28 @@
 
 1. 🧱 **Host networking is not filtered by RobloxVPN.** Windows Firewall profile defaults
    stay `Allow`; the DNS allow rule `CoreNet-DNS-Out-UDP` stays enabled; no rules are added
-   to a `RobloxVPN` firewall group. Removing the tunnel service/interface immediately
-   returns the host to direct internet/LAN. There is no "host restore" button because the
-   host is never blocked by a firewall rule.
+   to a `RobloxVPN` firewall group **except** the two session-scoped ICMP echo block rules
+   described below (added during protection and removed after the environment is confirmed
+   empty). Removing the tunnel service/interface returns the host to direct internet/LAN (DNS
+   and ICMP echo are restored when the guard completes teardown/recovery). There is no "host
+   restore" button because the host's TCP/UDP internet is never blocked by a firewall default.
 2. 🛡️ **Fail-closed for `RobloxEnv` TCP/UDP.** While a session is active, WFP permits the
    `RobloxEnv` SID to send TCP/UDP only over the WireGuard tunnel interface LUID and blocks
    all other TCP/UDP. Two additional persistent permits allow **loopback only** (local IPC
    needed by Roblox). The account filters are persistent, so they survive a guard crash
    until recovery. If the tunnel is stopped or its interface is disabled, the tunnel permit
    no longer matches and environment internet/LAN traffic fails closed.
+   In addition, persistent Windows Firewall outbound rules block **ICMPv4 Echo Request (type
+   8)** and **ICMPv6 Echo Request (type 128)** machine-wide while a session is active (WFP
+   attributes ICMP echo to SYSTEM, so a per-account filter cannot match it). Only the echo
+   types are blocked; IPv6 Neighbor Discovery/RA and other ICMP control traffic keep working.
 3. 🌐 **DNS only through the tunnel while active.** WFP permits port 53 only on the tunnel
-   interface and blocks it elsewhere. The DNS filters are non-persistent, owned by the
-   guard's WFP engine handle; if the guard process dies they disappear immediately so the
-   host's DNS is never left blocked. On guard restart, startup recovery stops the
-   environment and cleans the persistent account filters.
+   interface and blocks it elsewhere. All WFP filters, including the 8 DNS filters, are
+   **persistent**. A guard crash therefore keeps DNS blocking in place; startup recovery /
+   idle sweep removes the filters and ICMP rules only after RobloxEnv is disabled and **zero**
+   processes owned by that account remain. While the guard is down, host DNS/ICMP echo may be
+   blocked until SCM restarts the guard and recovery completes (or an administrator runs
+   `cleanup`) — a deliberate fail-closed tradeoff.
 4. ⏱️ **Short-lived protection.** The tunnel is `Manual` and starts only on an explicit
    session; the guard itself is delayed-auto only for stale-state recovery. Normal stop, app
    close, launcher kill, tunnel/adapter failure, guard service stop, Windows shutdown and
@@ -90,10 +102,14 @@
    SYSTEM/Administrators-only ACLs. They are never logged by the project. Logs contain
    egress IP/country and errors; they live in the same admin-only tree.
 9. 📦 **Update integrity.** Update manifests are validated (schema, product, channel,
-   version, SHA-256 format, URL, `.exe`, size limit). Downloads go to a temporary `.part`
-   file, must match the manifest size and SHA-256, and only then replace the target. The
-   helper script verifies the SHA-256 again before running the installer silently. Since
-   v2.5.10 source, a SHA-256 is mandatory also for manual `update --file` installs.
+   version, SHA-256 format, URL, `.exe`, size limit) **and must carry a valid Ed25519
+   signature from a pinned, non-revoked key** (`keyId` + `signedAtUtc` + `expiresUtc` +
+   `signature`). Unsigned, expired, overlong, future-signed, unknown-key, revoked-key and
+   downgrade manifests are rejected. SHA-256 alone is not treated as publisher authentication.
+   Downloads go to a temporary `.part` file, must match the manifest size and SHA-256, and
+   only then replace the target. The helper verifies the SHA-256 again before running the
+   installer silently. A SHA-256 is mandatory also for manual `update --file` installs. See
+   [UPDATE_SIGNING.md](UPDATE_SIGNING.md).
 10. 🖊️ **Installer provenance checks.**
     - The Roblox installer (downloaded or picked locally) must be validly Authenticode-signed
       by **Roblox Corporation** before it is run.
@@ -106,6 +122,11 @@
       the upstream v2.3.1 SHA-256.
 11. 🧾 **Least data.** No telemetry, no analytics, no crash-reporting upload. The app does not
     read browser cookies/passwords or other users' files.
+12. 🗂️ **Trusted filesystem.** `C:\ProgramData\RobloxVPN` is created/opened only after
+    rejecting reparse points (junctions/symlinks); ownership is taken to Administrators and
+    the DACL is replaced with SYSTEM + Administrators FullControl before sensitive files are
+    written. Files are read through handle-verified opens (`GetFinalPathNameByHandle`) and
+    written atomically (`CreateNew` temp file + move). See [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
 
 ## 3. 🧩 Components and privileges
 
@@ -145,6 +166,10 @@ The app does not bundle or contact any analytics, advertising, telemetry or cras
 service. There are no hard-coded VPN keys or credentials. The full source is public so you
 can verify each of these with `git grep` (see [SECURITY_AUDIT.md](SECURITY_AUDIT.md)).
 
+The guard also invokes local system tools (no network): `netsh.exe` to add/remove the two
+session-scoped ICMP echo block rules, `takeown.exe` during data-directory provisioning, and
+`sc.exe` for service start-type checks. No user-controlled strings are passed to a shell.
+
 ## 5. 🛠️ Security review status
 
 - ✅ **Maintainer code review (2026-12-29):** manual static review of `WfpIsolation.cs`,
@@ -152,6 +177,13 @@ can verify each of these with `git grep` (see [SECURITY_AUDIT.md](SECURITY_AUDIT
   `ProtectionOrchestrator.cs`, `NativeMethods.cs`, `GuardProtocol.cs`, the installer
   (`packaging/RobloxVPN.iss`), and the build/publish PowerShell scripts. Findings and
   changes are recorded in [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
+- 🚨 **P0/P1 hardening round (2026-12-29, second pass):** filesystem ACL/reparse/TOCTOU
+  hardening, Ed25519 update-manifest signatures with key rotation, machine-wide ICMP echo
+  blocking, persistent DNS filters, account-SID process sweeping before filter removal,
+  fail-closed recovery/idle gating, and signed binary checks for `wg.exe`/Roblox. Status and
+  evidence are tracked in [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md); several items
+  remain **PARTIALLY FIXED / UNVERIFIED** because the implementation session was not elevated
+  and could not run enforcement tests.
 - ⚠️ **No independent third-party audit yet.** A maintainer review cannot prove the absence
   of a backdoor. No formal security certification, penetration test or long-term fuzzing has
   been completed. Treat this as a transparent, reviewable open-source project — not as an
@@ -170,22 +202,25 @@ interface stays up, the host may be temporarily blackholed until the guard's egr
 fails twice (about 2–6 s) and it stops the tunnel. The tunnel/guard being stopped removes
 the routes. We do not block the host's internet with a firewall rule at any time.
 
-### 🧭 DNS is global while active
+### 🧭 DNS is global and fail-closed while active
 Windows DNS Client sends DNS as SYSTEM, so WFP cannot match it to `RobloxEnv`. The design
-forces DNS through the tunnel and blocks DNS off-tunnel for all users while active. Host
-DNS is restored when the guard stops or dies (dynamic DNS filters). If the guard crashes
-while a session was active, the persistent account filters remain, but environment
-processes could still use the host DNS for a short window until SCM restarts the guard and
-startup recovery stops them. That window (typically seconds) is a deliberate tradeoff to
-never leave host DNS blocked. A hostile process in `RobloxEnv` could exfiltrate data via
-DNS queries in that window. No real Windows reboot/blackhole was tested on the development
-machine; see [TESTING.md](TESTING.md).
+forces DNS through the tunnel and blocks DNS off-tunnel for all users while active. The DNS
+filters are **persistent**: if the guard crashes or is stopped, DNS stays blocked until the
+guard restarts and startup recovery confirms RobloxEnv is empty, or an administrator runs
+`RobloxVpn.Cli.exe cleanup`. Host TCP/UDP internet is not blocked by RobloxVPN firewall
+defaults, but the host may temporarily lose DNS/ICMP echo during a guard outage. If recovery
+cannot confirm that all RobloxEnv processes are gone, the filters and rules stay in place
+(fail-closed) and the idle sweep retries. No real Windows reboot/blackhole has been tested on
+the development machine; see [TESTING.md](TESTING.md) and [NO_LEAK_TESTING.md](NO_LEAK_TESTING.md).
 
-### 📡 ICMP is not per-account-filtered
-WFP attributes ICMP echo to SYSTEM on Windows; `ALE_USER_ID` filters do not block ICMP from
-`RobloxEnv`. Roblox/WebView2 do not use ICMP. A hostile local program running as
-`RobloxEnv` could in theory exfiltrate via ICMP; this is outside the current threat model.
-Blocking ICMP machine-wide would break host diagnostics and is not done.
+### 📡 ICMP echo is blocked machine-wide, not per account
+WFP attributes ICMP echo to SYSTEM on Windows; `ALE_USER_ID` filters do not block echo from
+`RobloxEnv`. Fail-closed policy: while a session is active (and across a guard crash until
+recovery), Windows Firewall outbound rules block **ICMPv4 Echo Request (type 8)** and
+**ICMPv6 Echo Request (type 128)** for all accounts on the machine. Host `ping` therefore
+fails while protection is active; host web/DNS/TCP connectivity is preserved. IPv6 Neighbor
+Discovery and Router Advertisements are not echo requests and remain functional. Other ICMP
+types require raw sockets (administrator) and are outside the RobloxEnv threat model.
 
 ### 🧱 The guard is not a hypervisor
 This is not Windows Sandbox/Hyper-V. A kernel compromise or admin on the host defeats it.
@@ -293,8 +328,11 @@ Sandbox/Hyper-V if you need VM-level isolation.
 **“Does Roblox leak if the VPN drops?”**  
 By design, persistent per-account WFP filters allow TCP/UDP only via the tunnel interface;
 if the tunnel stops, environment traffic fails. The guard also tears the session down on
-tunnel/handshake/egress failure. The remaining windows (DNS, ICMP, guard crash) are
-described in §6. Test it yourself with `tests/Test-FailClosed.ps1`.
+tunnel/handshake/egress failure. DNS filters are persistent and ICMPv4/ICMPv6 echo is
+blocked machine-wide for the session, so a guard crash does not open the DNS/ICMP exfil
+paths; recovery removes protections only after the account has zero processes. Test it yourself
+with `tests/Test-FailClosed.ps1` and the packet-capture suite in `tests/Test-NoLeak.ps1`
+([NO_LEAK_TESTING.md](NO_LEAK_TESTING.md)).
 
 **“What about .NET 8 being EOL?”**  
 The source now targets **.NET 10 LTS**; the installer downloads the .NET 10 Desktop Runtime

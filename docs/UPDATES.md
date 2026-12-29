@@ -33,6 +33,13 @@
 > الأصل الجديد) في `feed/` بالمستودع الجديد **وأيضاً** في `hep9/RobloxVPN-Releases`
 > (`-LegacyRepo`، افتراضياً `hep9/RobloxVPN-Releases`). لا تحذف المستودع القديم قبل أن
 > تتحدّث النسخ المثبّتة عند الجميع. لتعطيل المرآة مرّر `-LegacyRepo ''`.
+>
+> 🔏 **توقيع الـmanifest (Ed25519):** كل manifest منشور يجب أن يحتوي `keyId` و
+> `signedAtUtc` و`expiresUtc` و`signature`، ويُتحقق منه بمفتاح عام مثبّت في الشيفرة
+> (`UpdateManifestSigner.PinnedKeys`). الملفات غير الموقّعة أو المنتهية أو الأقدم من الإصدار
+> المثبّت (downgrade) أو الموقّعة بمفتاح ملغى تُرفض. `build\publish-github.ps1` يوقّع
+> تلقائياً عبر `ROBLOX_VPN_SIGNING_KEY` أو `-SigningKeyFile`، والمفتاح الخاص يبقى خارج
+> المستودع. التفاصيل: [UPDATE_SIGNING.md](UPDATE_SIGNING.md).
 
 ## تجربة المستخدم
 

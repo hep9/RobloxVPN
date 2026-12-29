@@ -360,6 +360,89 @@ public static class EnvironmentProcessManager
         return result;
     }
 
+    /// <summary>
+    /// Every running process owned by the environment account, regardless of image name.
+    /// Teardown must use this list: if any arbitrary process from RobloxEnv survives while WFP
+    /// filters are removed, it would gain direct internet access.
+    /// </summary>
+    public static List<EnvProcessInfo> GetAllEnvironmentProcesses(AppSettings settings)
+    {
+        var result = new List<EnvProcessInfo>();
+        foreach (var process in Process.GetProcesses())
+        {
+            try
+            {
+                if (process.Id <= 4) continue;
+                var sid = GetOwnerSid(process.Id);
+                if (!string.Equals(sid, settings.EnvironmentSid, StringComparison.OrdinalIgnoreCase)) continue;
+                result.Add(new EnvProcessInfo(process.Id, process.ProcessName, SafeTitle(process), process.SessionId));
+            }
+            catch
+            {
+                // Access-denied processes are not ours.
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+        return result;
+    }
+
+    public static int StopAllEnvironmentProcesses(AppSettings settings)
+    {
+        int killed = 0;
+        foreach (var info in GetAllEnvironmentProcesses(settings))
+        {
+            try
+            {
+                using var process = Process.GetProcessById(info.Id);
+                process.Kill(entireProcessTree: true);
+                killed++;
+            }
+            catch
+            {
+                // Process may already be gone.
+            }
+        }
+        if (killed > 0) AppLogger.Info($"Stopped {killed} process(es) owned by the environment account.");
+        return killed;
+    }
+
+    /// <summary>
+    /// Repeatedly kills every process owned by RobloxEnv until none remain or the deadline
+    /// passes. Returns true only if the environment account has zero remaining processes.
+    /// </summary>
+    public static bool SweepAllEnvironmentProcesses(AppSettings settings, TimeSpan? maxDuration = null,
+        int quietMillis = 250)
+    {
+        var duration = maxDuration ?? TimeSpan.FromSeconds(8);
+        if (duration < TimeSpan.Zero) duration = TimeSpan.Zero;
+        DateTime deadline = DateTime.UtcNow + duration;
+        try
+        {
+            while (true)
+            {
+                StopAllEnvironmentProcesses(settings);
+                int remaining = GetAllEnvironmentProcesses(settings).Count;
+                if (remaining == 0) return true;
+                if (DateTime.UtcNow >= deadline)
+                {
+                    AppLogger.Warn(
+                        $"FAIL-CLOSED: {remaining} environment-account process(es) still running after " +
+                        $"{duration.TotalSeconds:0.#}s; protective filters will be kept.");
+                    return false;
+                }
+                Thread.Sleep(Math.Max(50, quietMillis));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("Environment account sweep failed; assuming processes remain: " + ex.Message);
+            return false;
+        }
+    }
+
     public static int StopManagedProcesses(AppSettings settings)
     {
         int killed = 0;

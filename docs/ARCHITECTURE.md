@@ -112,11 +112,16 @@ Class: `src/RobloxVpn.Core/WfpIsolation.cs` (Vanara.PInvoke.FwpUClnt, MIT).
     loopback IPC; without these it fails with `Failed to download or apply critical
     settings` even though curl/WinINet to the CDN works. Loopback is on-machine only and
     is not an egress path.
-- **DNS filters** (non-persistent / dynamic; 8 = two layers × TCP/UDP × permit/block):
+- **DNS filters** (persistent; 8 = two layers × TCP/UDP × permit/block):
   - Permit requires tunnel LUID + remote port 53 + protocol.
   - Block matches remote port 53 + protocol for all other interfaces.
-  - They are deliberately owned by the guard's WFP engine handle. If the guard process
-    dies, they disappear immediately so host DNS is never left blocked.
+  - They are persistent fail-closed filters: a guard crash keeps DNS blocked until recovery
+    disables RobloxEnv, stops all its processes, and then removes the filters (or an admin
+    runs `cleanup`).
+- **ICMP echo policy:** WFP attributes ICMP echo to SYSTEM, so a per-account filter cannot
+  match it. `IcmpEchoBlocker` adds persistent Windows Firewall outbound rules blocking
+  ICMPv4 Echo Request (type 8) and ICMPv6 Echo Request (type 128) machine-wide while a
+  session is active; the guard verifies them and removes them only after RobloxEnv is empty.
 - The provider/sub-layer are created inside the apply transaction and removed on cleanup.
 - The account SID comes from `settings.environmentSid`.
 - Verification (`IsApplied`) uses `FwpmFilterGetByKey0` for all 18 deterministic filter
@@ -125,10 +130,12 @@ Class: `src/RobloxVpn.Core/WfpIsolation.cs` (Vanara.PInvoke.FwpUClnt, MIT).
 ### Why DNS is global while a session is active
 
 The Windows DNS Client service performs DNS as a service (SYSTEM), so WFP cannot attribute
-a DNS query to `RobloxEnv` via `ALE_USER_ID`. To prevent off-VPN DNS, v2 temporarily forces
-DNS on the tunnel interface and blocks DNS on other interfaces. Host DNS therefore goes
-through the tunnel while a session is active and returns to normal immediately when the
-guard stops (dynamic filters vanish on engine close). This is a documented tradeoff.
+a DNS query to `RobloxEnv` via `ALE_USER_ID`. To prevent off-VPN DNS, DNS is forced onto the
+tunnel interface and blocked on other interfaces for the duration of protection. Host DNS
+therefore goes through the tunnel while a session is active. DNS filters are persistent and
+removed only after RobloxEnv is disabled and all its processes are gone (or by explicit
+admin cleanup); if the guard is down they stay fail-closed until recovery. This is a
+documented tradeoff.
 
 ### Roblox loopback requirement
 

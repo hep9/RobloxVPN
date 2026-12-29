@@ -22,6 +22,11 @@ public sealed class UpdateManifest
     public string? Notes { get; set; }
     public string? PublishedUtc { get; set; }
     public string? MinVersion { get; set; }
+    /// <summary>Identifier of the pinned Ed25519 key that signed this manifest.</summary>
+    public string? KeyId { get; set; }
+    public string? SignedAtUtc { get; set; }
+    public string? ExpiresUtc { get; set; }
+    public string? Signature { get; set; }
 }
 
 public sealed class UpdateCheckResult
@@ -300,6 +305,24 @@ public static class UpdateService
         if (!string.IsNullOrWhiteSpace(manifest.MinVersion) &&
             !SemanticVersion.TryParse(manifest.MinVersion, out _))
             return Fail("أقل إصدار مسموح (minVersion) في ملف التحديث غير صالح.", location);
+
+        // Publisher authentication: the manifest must carry a valid Ed25519 signature from a
+        // pinned, non-revoked key and be within its validity window and expiry.
+        var signature = UpdateManifestSigner.Verify(manifest, DateTimeOffset.UtcNow);
+        if (!signature.Ok)
+            return Fail("توقيع التحديث غير صالح: " + signature.Message, location);
+
+        if (remoteVersion < currentVersion)
+            return Fail(
+                $"تم رفض التحديث: إصدار الملف ({manifest.Version}) أقدم من الإصدار المثبّت ({AppInfo.Version}). " +
+                "التخفيض (downgrade) غير مسموح.", location);
+
+        if (!string.IsNullOrWhiteSpace(manifest.MinVersion) &&
+            SemanticVersion.TryParse(manifest.MinVersion, out var minVersion) &&
+            currentVersion < minVersion)
+            return Fail(
+                $"هذا التحديث يتطلب الإصدار {manifest.MinVersion} أو أحدث (المثبّت حالياً {AppInfo.Version}).",
+                location);
 
         bool available = remoteVersion > currentVersion;
         return new UpdateCheckResult

@@ -29,10 +29,8 @@ public static class GuardJson
 
     public static void WriteAtomic<T>(string path, T value)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(value, Options));
-        File.Move(temp, path, true);
+        SecureFileSystem.WriteAllTextAtomic(path, JsonSerializer.Serialize(value, Options),
+            new System.Text.UTF8Encoding(false), restrictAcl: false);
     }
 
     public static T? TryRead<T>(string path)
@@ -42,7 +40,10 @@ public static class GuardJson
             try
             {
                 if (!File.Exists(path)) return default;
-                return JsonSerializer.Deserialize<T>(File.ReadAllText(path), Options);
+                if (new FileInfo(path).Length > 64 * 1024) return default;
+                using var stream = SecureFileSystem.OpenReadExact(path);
+                using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+                return JsonSerializer.Deserialize<T>(reader.ReadToEnd(), Options);
             }
             catch (IOException)
             {

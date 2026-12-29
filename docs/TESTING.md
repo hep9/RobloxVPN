@@ -54,14 +54,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Association
 
 - Idle baseline: guard Running/Idle, tunnel stopped/Manual, `RobloxEnv` disabled, no
   `RobloxVPN` WFP filters, global firewall profiles Allow.
-- Protected session: guard Active, 18 WFP filters, tunnel up, host internet + LAN healthy,
-  `RobloxEnv` egress through the VPN, `RobloxEnv` loopback IPC works.
+- Protected session: guard Active, 18 WFP filters, tunnel up, `RobloxEnv` egress through the
+  VPN, `RobloxEnv` loopback IPC works. While active, ICMPv4/ICMPv6 echo is blocked
+  machine-wide (fail-closed); host DNS/HTTPS/LAN must keep working while host ping is expected
+  to fail. Both ICMP echo block rules must be present.
 - Normal stop: everything returns to the idle state.
 - Session owner killed: guard detects lost heartbeat and cleans up.
 - Tunnel service stopped: environment egress fails closed and session tears down.
 - Tunnel adapter disabled: guard detects it and cleans up.
-- Guard service stopped and guard process killed (SCM restart + startup recovery):
-  stale filters/state are removed and the idle state is restored.
+- Guard service stopped normally: teardown removes filters/rules only after confirming zero
+  processes owned by the RobloxEnv account remain, then host DNS/HTTPS/ping work.
+- Guard process killed (SCM restart + startup recovery): persistent WFP filters (18) and ICMP
+  echo rules must survive the crash; startup recovery removes them only after the account is
+  disabled and all RobloxEnv processes are stopped; host connectivity verified after recovery.
 - Launcher opened without a session: host stays online; no tunnel is started implicitly.
 
 ### `Test-Setup.ps1` — setup and provisioning
@@ -80,6 +85,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Association
 - Exercises the `assoc-begin` / `assoc-end` flow for registering the built-in
   `RobloxIsoBrowser` as the `RobloxEnv` default HTTP/HTTPS handler (UCPD means the final
   default-app selection is a user-driven Settings step).
+
+### `tests/security` — non-admin security unit tests
+
+- Filesystem: normal file open via handle identity, directory junction rejection, path through
+  junction rejected by handle-identity check, atomic write rejects junction parent, no temp
+  leftovers; elevated-only pre-created directory ACL/owner test (SKIP when not admin).
+- Ed25519 manifests: valid accepted; tampered, expired, future signedAt, unknown key, revoked
+  key and overlong lifetime rejected; rotation overlap accepts old+new then rejects the revoked
+  old key; repository feeds verify with the pinned production key.
+- Run: `dotnet tests\security\bin\x64\Release\net10.0-windows\RobloxVpn.SecurityTests.dll`.
+
+### `Test-NoLeak.ps1` — packet-capture "Proof of No Leak" suite (elevated)
+
+- Captures physical NIC traffic with `pktmon` and checks that a unique plaintext HTTP probe
+  marker never appears outside the WireGuard tunnel across: active session
+  (IPv4/IPv6/ICMP/DNS), tunnel stop, guard crash with SCM restart disabled + tunnel down
+  (persistent WFP/DNS/ICMP protections), WireGuard process kill, and launch-before-readiness;
+  includes host connectivity preservation and the elevated security unit tests.
+- **Not executed in the implementation environment** (requires elevation); see
+  [NO_LEAK_TESTING.md](NO_LEAK_TESTING.md) and [VULNERABILITY_REPORT.md](VULNERABILITY_REPORT.md).
 
 ## Expected results
 

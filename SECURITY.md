@@ -20,6 +20,12 @@ SLA is offered.
   network endpoints, residual risks and FAQ.
 - 🧾 [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — maintainer code review notes
   (WFP, guard, VPN, updater, packaging/PowerShell), findings fixed, and open items.
+- 🚨 [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md) — P0/P1 hardening status
+  (FIXED / PARTIALLY FIXED / UNRESOLVED), fixes, evidence and remaining limitations.
+- 🧪 [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md) — packet-capture "Proof of No Leak"
+  test suite and what has / has not been verified yet.
+- 🔏 [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md) — Ed25519 update manifest signatures,
+  pinned public key and rotation procedure.
 - ✅ [docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md) — how to verify a downloaded
   installer (SHA-256 / manifest) or build from source.
 - 🧪 [docs/TESTING.md](docs/TESTING.md) — how to run the fail-closed and lifecycle tests.

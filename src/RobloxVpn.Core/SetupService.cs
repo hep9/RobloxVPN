@@ -254,37 +254,17 @@ public static class SetupService
 
     private static void EnsureDataDirectoriesAndAcls()
     {
-        Directory.CreateDirectory(AppPaths.DataRoot);
-        var restrict = RestrictDirectoryToSystemAndAdmins(AppPaths.DataRoot);
-        if (restrict.ExitCode != 0)
-            throw new InvalidOperationException("Could not restrict permissions on " + AppPaths.DataRoot + ": " + restrict.Output);
+        // Ownership + protected DACL (SYSTEM/Administrators only) are established before any
+        // sensitive file is written; reparse points anywhere in the tree are rejected.
+        SecureFileSystem.EnsureSecureDirectory(AppPaths.DataRoot, recursive: true);
         foreach (var dir in new[]
                  {
                      AppPaths.ConfigDir, AppPaths.SecretsDir, AppPaths.StateDir,
                      Path.Combine(AppPaths.StateDir, "ipc"), AppPaths.LogsDir
                  })
         {
-            Directory.CreateDirectory(dir);
-            var result = RestrictDirectoryToSystemAndAdmins(dir);
-            if (result.ExitCode != 0)
-                throw new InvalidOperationException("Could not restrict permissions on " + dir + ": " + result.Output);
+            SecureFileSystem.EnsureSecureDirectory(dir, recursive: false);
         }
-    }
-
-    private static (int ExitCode, string Output) RestrictDirectoryToSystemAndAdmins(string path) =>
-        RunProcess(Path.Combine(Environment.SystemDirectory, "icacls.exe"), new[]
-        {
-            path, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F"
-        });
-
-    private static void RestrictFileToSystemAndAdmins(string path)
-    {
-        var result = RunProcess(Path.Combine(Environment.SystemDirectory, "icacls.exe"), new[]
-        {
-            path, "/inheritance:r", "/grant:r", "*S-1-5-18:F", "*S-1-5-32-544:F"
-        });
-        if (result.ExitCode != 0)
-            AppLogger.Warn("Could not restrict file permissions on " + path + ": " + result.Output);
     }
 
     // ---------------------------------------------------------------------
@@ -555,20 +535,8 @@ public static class SetupService
 
     private static void WriteSecureVpnConfig(string content)
     {
-        string path = AppPaths.WireGuardConfigFile;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temp, content, new UTF8Encoding(false));
-            RestrictFileToSystemAndAdmins(temp);
-            File.Move(temp, path, true);
-            RestrictFileToSystemAndAdmins(path);
-        }
-        finally
-        {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
-        }
+        SecureFileSystem.EnsureSecureDirectory(AppPaths.ConfigDir, recursive: false);
+        SecureFileSystem.WriteAllTextAtomic(AppPaths.WireGuardConfigFile, content, new UTF8Encoding(false));
     }
 
     /// <summary>

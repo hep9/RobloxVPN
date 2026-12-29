@@ -50,9 +50,11 @@ Updates: [docs/UPDATES.md](docs/UPDATES.md)
   4. installs per-account WFP filters so `RobloxEnv` can send TCP/UDP **only** through the
      tunnel interface, plus loopback-only permits needed by Roblox;
   5. re-enables `RobloxEnv` and marks the session `Active`.
-- 🌐 While a session is active, DNS is allowed only through the tunnel. These DNS filters
-  are temporary (owned by the guard's WFP engine handle) and disappear if the guard stops,
-  so the host's DNS is not left blocked.
+- 🌐 While a session is active, DNS is allowed only through the tunnel. DNS filters and the
+  ICMPv4/ICMPv6 echo block rules are **persistent and fail-closed**: a guard crash keeps them
+  in place until SCM restarts the guard and recovery confirms no RobloxEnv process remains
+  (host DNS/ping may be temporarily blocked during that window). ICMP echo is blocked
+  machine-wide while protected because WFP attributes echo to SYSTEM.
 - ♻️ When the launcher closes, Roblox exits, the tunnel fails, the guard stops/crashes, or
   the machine reboots with stale state, the guard cleans up: environment stopped, account
   disabled, WFP filters removed, tunnel stopped, state cleared. A failed session is
@@ -94,12 +96,19 @@ can check:
 - ✅ **Verify before you install:** [docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md)
   explains SHA-256/manifest checks and building from source. The installer is not
   code-signed yet, so SmartScreen may warn.
-- 🖊️ **Hardening in the current source:** Authenticode check on the official Roblox installer,
-  mandatory SHA-256 for app updates, pinned hashes/signatures for build tools and
-  prerequisites, strict guard IPC request IDs, and .NET 10 LTS.
-- 🗣️ **Honest limits:** it is not a VM, LocalSystem is required for WFP/services, and there
-  has been no independent third-party audit yet. Known limits (DNS/ICMP/unsigned installer)
-  are documented in [docs/SECURITY.md](docs/SECURITY.md).
+- ✍️ **Signed update manifests (Ed25519)** from a pinned public key, with expiry, downgrade
+  rejection, revocation and an overlap rotation procedure — [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md).
+- 🖊️ **Hardening in the current source:** Authenticode checks on the Roblox installer, Roblox
+  exe and WireGuard `wg.exe`; mandatory SHA-256 for app updates; pinned hashes/signatures for
+  build tools and prerequisites; secure ProgramData ownership/ACLs + reparse/TOCTOU
+  protection; strict guard IPC validation; machine-wide ICMP echo blocking + persistent DNS
+  filters; account-SID process sweeps before protections are removed; .NET 10 LTS.
+- 🧪 **Proof of No Leak suite:** `tests/Test-NoLeak.ps1` (packet captures via pktmon) +
+  `tests/security` unit suite + [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md)
+  with honest FIXED / PARTIALLY FIXED / UNRESOLVED statuses and what still needs an elevated run.
+- 🗣️ **Honest limits:** it is not a VM, LocalSystem is required for WFP/services, there has been
+  no independent third-party audit yet, and several enforcement paths are not yet verified
+  elevated. See [docs/SECURITY.md](docs/SECURITY.md) and the report.
 - 🛡️ **Found a problem?** Report it privately via the **Security** tab → **Report a
   vulnerability** (see [SECURITY.md](SECURITY.md)).
 
@@ -127,8 +136,8 @@ can check:
 - ⌨️ **CLI with diagnostics and recovery** — `status`, `guard-status`, `setup-info`,
   `import-vpn`, `test-vpn`, `disarm`, `cleanup`, `wfp-hold`, `update-check`, …
 - 🌍 **Bilingual installer and guides** — English and Arabic (RTL) installer; user guide in Arabic.
-- 🧾 **Verifiable downloads** — every release ships with a `.sha256` file and an update
-  manifest containing the installer size and SHA-256.
+- 🧾 **Verifiable downloads** — every release ships with a `.sha256` file and an
+  **Ed25519-signed** update manifest containing the installer size and SHA-256.
 - 🖊️ **Signed Roblox installer check** — the Roblox installer (downloaded or picked locally)
   must carry a valid Authenticode signature from Roblox Corporation before it is run.
 
@@ -223,6 +232,13 @@ tunnel on a machine where the app is installed and a valid WireGuard config exis
 - ⚙️ `tests/Test-Setup.ps1` — setup snapshot, idempotent provisioning, config normalization,
   Roblox installer download, association probe.
 - 🌐 `tests/Test-AssociationFlow.ps1` — environment browser association begin/finish flow.
+- 🧾 `tests/security` (C# console) — non-admin unit tests for filesystem reparse/TOCTOU
+  protection and Ed25519 manifest verification/rotation/expiry.
+- 🧪 `tests/Test-NoLeak.ps1` — elevated packet-capture (pktmon) proof suite: tunnel stop,
+  WireGuard process kill, guard crash with persistent protections, ICMPv4/ICMPv6, DNS,
+  launch-before-readiness and host connectivity preservation. See
+  [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md) and the executed-vs-unverified status in
+  [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md).
 
 **⚠️ Never run these tests during a live Roblox/browser session**; they stop and restart the
 guard, tunnel and environment account. They also need a working VPN config. Details and
@@ -271,13 +287,12 @@ This is an account + WFP + WireGuard isolation, **not a VM**. Read
   half-default routes are machine-wide. LAN on-link traffic stays direct, and Windows
   Firewall profile defaults are never changed to Block. The host's internet is never
   blocked by a global firewall rule.
-- 🧭 **DNS is global while active.** Windows DNS Client sends DNS as SYSTEM, so WFP cannot
-  match it to `RobloxEnv`; DNS is therefore allowed only via the tunnel while active. If
-  the guard dies, temporary DNS filters vanish and host DNS is restored; persistent
-  `RobloxEnv` filters remain fail-closed until recovery.
-- 📡 **ICMP is not per-account-filtered.** WFP attributes ICMP echo to SYSTEM; Roblox and
-  WebView2 do not need ICMP. A hostile process inside `RobloxEnv` could theoretically
-  exfiltrate via ICMP; this is outside the threat model.
+- 🧭 **DNS/ICMP are machine-wide fail-closed while protected.** Windows DNS Client sends
+  queries as SYSTEM, so WFP cannot match them to `RobloxEnv`; DNS is allowed only through the
+  tunnel. DNS filters and the ICMPv4/ICMPv6 echo block rules are persistent: if the guard dies
+  or is stopped, host DNS/ICMP echo may stay blocked until recovery/cleanup (host TCP
+  internet remains). ICMP echo is blocked machine-wide because WFP attributes echo to SYSTEM;
+  IPv6 Neighbor Discovery is preserved.
 - 👑 **A local administrator is trusted.** Any administrator can change services, WFP, files
   or drivers. This is not a defense against a malicious local admin, kernel compromise,
   malware running as SYSTEM, or a malicious VPN provider.
@@ -336,6 +351,9 @@ More: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 - 🏗️ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, session protocol, WFP details, routing, monitoring.
 - 🔐 [docs/SECURITY.md](docs/SECURITY.md) — threat model, guarantees, tradeoffs, residual risks.
 - 🧾 [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — maintainer code review: WFP, guard, VPN, updater, packaging.
+- 🚨 [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md) — hardening status (FIXED / PARTIALLY FIXED / UNRESOLVED) and evidence.
+- 🧪 [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md) — packet-capture "Proof of No Leak" suite and scenarios.
+- 🔏 [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md) — Ed25519 update signatures, pinned key and rotation.
 - ✅ [docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md) — verify a download with SHA-256 / build from source.
 - ⚙️ [docs/SETUP.md](docs/SETUP.md) — rebuild, manual deploy, WireGuard config preparation, verification.
 - 📦 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) — installer, wizard, packaging, distribution safety.

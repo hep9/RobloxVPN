@@ -32,8 +32,8 @@ packed code is present.
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Per-account WFP filters use `ALE_USER_ID` SID + tunnel interface LUID, protocol, permit>block weight; loopback flag permit; DNS port 53 tunnel-only; persistent account filters, non-persistent DNS filters; transactional replacement; full set verified after apply | ✅ Implemented as documented (see §3) |
-| 2 | Host firewall profile defaults are never set to Block; `Set-KillSwitch.ps1 -Mode Arm` refuses; host DNS restored if guard dies | ✅ Verified in code |
+| 1 | Per-account WFP filters use `ALE_USER_ID` SID + tunnel interface LUID, protocol, permit>block weight; loopback flag permit; DNS port 53 tunnel-only; **all 18 filters persistent**; machine-wide ICMPv4/ICMPv6 echo block rules; transactional replacement; full set verified after apply | ✅ Implemented; ICMP/persistent changes are part of the P0 hardening round (see VULNERABILITY_REPORT.md) |
+| 2 | Host firewall profile defaults are never set to Block; `Set-KillSwitch.ps1 -Mode Arm` refuses; DNS/ICMP protections are persistent and removed only after RobloxEnv is confirmed empty | ✅ Verified in code (P0 hardening round; elevated runtime tests pending) |
 | 3 | Guard activation requires live owner PID + matching start time + fresh heartbeat; state machine serialized with a semaphore; no listening socket/HTTP/RPC server | ✅ Verified in code |
 | 4 | Teardown order: disable account → sweep processes → remove WFP → stop tunnel → sweep again; startup recovery is fail-closed | ✅ Verified in code |
 | 5 | Monitor checks owner, tunnel service, adapter, unchanged interface LUID, handshake < 180 s, all 18 filters present, egress probe (2 consecutive failures → teardown) | ✅ Verified in code |
@@ -64,10 +64,14 @@ packed code is present.
   matches the block. The four filters cover IPv4/IPv6 × TCP/UDP and are persistent.
 - **Loopback permit (2 filters):** user SID + `FWP_CONDITION_FLAG_IS_LOOPBACK` all-set.
   Loopback stays on-machine and is required by Roblox's local IPC; it is not an egress path.
-- **DNS filters (8, session-only):** remote port 53 + protocol (+ tunnel LUID for permit).
-  They apply to all accounts because Windows DNS Client sends queries as SYSTEM. They are
-  intentionally **non-persistent** (owned by the guard's WFP engine handle) so a dead guard
-  never leaves host DNS blocked; `IsApplied` checks all 18 keys while active.
+- **DNS filters (8):** remote port 53 + protocol (+ tunnel LUID for permit). They apply to all
+  accounts because Windows DNS Client sends queries as SYSTEM. They are **persistent**
+  (fail-closed); after a guard crash, recovery removes them only after confirming zero
+  RobloxEnv processes remain. `IsApplied` checks all 18 keys while active.
+- **ICMP echo (supplemental firewall rules):** WFP attributes echo to SYSTEM, so
+  `IcmpEchoBlocker` blocks ICMPv4 type 8 / ICMPv6 type 128 machine-wide via persistent
+  Windows Firewall rules while active; monitor verifies; teardown removes only after
+  RobloxEnv is empty. Raw-socket ICMP types require admin (outside threat model).
 - **Atomicity:** apply runs inside a WFP transaction; on failure it aborts and throws; the
   guard catches activation failure and runs teardown.
 - **Cleanup:** `DeleteFiltersAndProviderObjects` deletes every filter key, the sublayer and
@@ -76,7 +80,8 @@ packed code is present.
   WireGuard for Windows does not install its implicit host-wide block.
 - **Known limits (by design, documented):** no per-account ICMP block; DNS is machine-wide
   while active; guard crash leaves persistent account filters blocking TCP/UDP but removes
-  temporary DNS filters until SCM restarts the guard. See SECURITY.md §6.
+  persistent DNS filters until SCM restarts the guard and recovery confirms the environment
+  is empty. See SECURITY.md §6.
 
 **Conclusion:** the implementation matches the described per-account isolation. No path was
 found for `RobloxEnv` TCP/UDP to bypass the tunnel through this code. The remaining caveats

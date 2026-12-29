@@ -32,6 +32,7 @@ public sealed class VpnManager
 {
     private readonly AppSettings _settings;
     private readonly HttpClient _http;
+    private bool _wireGuardExeVerified;
 
     public VpnManager(AppSettings settings)
     {
@@ -47,6 +48,27 @@ public sealed class VpnManager
     }
 
     public string ServiceName => _settings.TunnelService;
+
+    /// <summary>
+    /// The guard service runs as LocalSystem and executes wg.exe. Only run a binary that is
+    /// validly Authenticode-signed by WireGuard LLC, even if settings.json was tampered with.
+    /// </summary>
+    private bool EnsureTrustedWireGuardExecutable()
+    {
+        if (_wireGuardExeVerified) return true;
+        if (!File.Exists(_settings.WgExe))
+        {
+            AppLogger.Error("VPN: wg.exe not found: " + _settings.WgExe);
+            return false;
+        }
+        if (!AuthenticodeVerifier.IsValidlySignedBy(_settings.WgExe, "WireGuard LLC"))
+        {
+            AppLogger.Error("VPN: refusing to run wg.exe because it is not validly signed by WireGuard LLC: " + _settings.WgExe);
+            return false;
+        }
+        _wireGuardExeVerified = true;
+        return true;
+    }
 
     public async Task<string> GetServiceStatusAsync()
     {
@@ -133,6 +155,7 @@ public sealed class VpnManager
 
     public async Task<long> GetHandshakeUnixAsync()
     {
+        if (!EnsureTrustedWireGuardExecutable()) return 0;
         var result = await RunExeAsync(_settings.WgExe, new[]
         {
             "show", _settings.TunnelName, "latest-handshakes"
@@ -252,6 +275,10 @@ public sealed class VpnManager
     /// </summary>
     public async Task<VpnReadyResult> EnsureReadyAsync(CancellationToken ct = default)
     {
+        if (!EnsureTrustedWireGuardExecutable())
+            return new VpnReadyResult(false,
+                "The WireGuard command-line tool (wg.exe) is missing or is not validly signed by WireGuard LLC.",
+                await GetSnapshotAsync(false, ct).ConfigureAwait(false));
         string lastMessage = "";
         for (int attempt = 0; attempt < 2; attempt++)
         {

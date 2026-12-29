@@ -122,11 +122,14 @@ public sealed class GuardService : ServiceBase
         {
             string path = AppPaths.WireGuardConfigFile;
             if (!File.Exists(path)) return;
-            string original = File.ReadAllText(path);
+            string original;
+            using (var stream = SecureFileSystem.OpenReadExact(path))
+            using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8))
+                original = reader.ReadToEnd();
             string updated = VpnConfigHelper.WithFallbackDns(original);
             if (!string.Equals(original, updated, StringComparison.Ordinal))
             {
-                File.WriteAllText(path, updated, new System.Text.UTF8Encoding(false));
+                SecureFileSystem.WriteAllTextAtomic(path, updated, new System.Text.UTF8Encoding(false));
                 AppLogger.Info("Guard: added public fallback DNS servers to the VPN config (provider DNS stays first).");
             }
         }
@@ -141,6 +144,7 @@ public sealed class GuardService : ServiceBase
         bool hadStaleState = File.Exists(GuardPaths.SessionFile);
         int staleFilters = 0;
         int envProcesses = 0;
+        bool envClear = false;
 
         try
         {
@@ -156,7 +160,7 @@ public sealed class GuardService : ServiceBase
 
         if (_settings != null)
         {
-            try { envProcesses = EnvironmentProcessManager.GetManagedProcesses(_settings).Count; } catch { }
+            try { envProcesses = EnvironmentProcessManager.GetAllEnvironmentProcesses(_settings).Count; } catch { }
             // Fail-closed startup: disable the environment account and stop any environment
             // programs before touching stale isolation/tunnel state. A process that survived a
             // crash must not keep running with direct internet once the stale filters are gone.
@@ -169,7 +173,12 @@ public sealed class GuardService : ServiceBase
             {
                 AppLogger.Warn("Guard: environment account disable failed: " + ex.Message);
             }
-            try { EnvironmentProcessManager.SweepManagedProcesses(_settings, TimeSpan.FromSeconds(5)); } catch { }
+            try { envClear = EnvironmentProcessManager.SweepAllEnvironmentProcesses(_settings, TimeSpan.FromSeconds(8)); }
+            catch (Exception ex)
+            {
+                envClear = false;
+                AppLogger.Warn("Guard: environment sweep during recovery failed: " + ex.Message);
+            }
             try
             {
                 var legacy = await LegacyCleanup.RestoreIfNeededAsync(_settings, token).ConfigureAwait(false);
@@ -179,6 +188,12 @@ public sealed class GuardService : ServiceBase
             {
                 AppLogger.Warn("Guard: legacy firewall restore failed: " + ex.Message);
             }
+        }
+        else
+        {
+            // Without settings the account SID is unknown; do not remove any protective filter.
+            envClear = false;
+            AppLogger.Warn("Guard: settings unavailable; keeping protective filters/rules (fail-closed).");
         }
 
         // Never let the autostart services keep the tunnel alive without an explicit session.
@@ -197,9 +212,21 @@ public sealed class GuardService : ServiceBase
             if (_wfp != null)
             {
                 staleFilters = _wfp.CountInstalled();
-                _wfp.RemoveAll();
+                if (envClear)
+                {
+                    _wfp.RemoveAll();
+                }
+                else
+                {
+                    AppLogger.Warn("Guard: FAIL-CLOSED: keeping existing WFP filters because RobloxEnv is not confirmed empty.");
+                }
                 _wfp.Dispose();
                 _wfp = null;
+            }
+            if (envClear)
+            {
+                var icmp = IcmpEchoBlocker.Remove();
+                if (!icmp.Ok) AppLogger.Warn("Guard: " + icmp.Message);
             }
         }
         catch (Exception ex)
@@ -208,14 +235,24 @@ public sealed class GuardService : ServiceBase
         }
 
         string tunnelService = _settings?.TunnelService ?? "WireGuardTunnel$RobloxVPN";
-        try
+        if (envClear)
         {
-            await WindowsServiceHelper.StopIfRunningAsync(tunnelService, token).ConfigureAwait(false);
-            await WindowsServiceHelper.SetManualAsync(tunnelService, token).ConfigureAwait(false);
+            try
+            {
+                await WindowsServiceHelper.StopIfRunningAsync(tunnelService, token).ConfigureAwait(false);
+                await WindowsServiceHelper.SetManualAsync(tunnelService, token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("Guard: tunnel cleanup failed: " + ex.Message);
+            }
         }
-        catch (Exception ex)
+        else
         {
-            AppLogger.Warn("Guard: tunnel cleanup failed: " + ex.Message);
+            // Keep the tunnel up while fail-closed filters stay in place: the host keeps DNS via
+            // the tunnel and RobloxEnv stays isolated; the idle sweep finishes cleanup once the
+            // remaining processes are gone.
+            AppLogger.Warn("Guard: FAIL-CLOSED: tunnel left running until RobloxEnv processes are gone.");
         }
 
         CleanupFiles();
@@ -230,7 +267,7 @@ public sealed class GuardService : ServiceBase
             ? "startup-recovery"
             : null;
         AppLogger.Info(hadStaleState || staleFilters > 0 || envProcesses > 0
-            ? $"Guard: startup recovery completed (stale session={hadStaleState}, stale filters={staleFilters}, env processes={envProcesses}). Host networking untouched."
+            ? $"Guard: startup recovery completed (stale session={hadStaleState}, stale filters={staleFilters}, env processes={envProcesses}, filtersRemoved={envClear})."
             : "Guard: started idle. Tunnel and isolation are off; host networking untouched.");
     }
 
@@ -440,7 +477,9 @@ public sealed class GuardService : ServiceBase
                 // session, otherwise it would be running before the tunnel is verified.
                 var disable = await EnvironmentAccount.SetEnabledAsync(settings, false, token).ConfigureAwait(false);
                 if (!disable.Ok) throw new InvalidOperationException(disable.Message);
-                EnvironmentProcessManager.SweepManagedProcesses(settings, TimeSpan.FromSeconds(6));
+                if (!EnvironmentProcessManager.SweepAllEnvironmentProcesses(settings, TimeSpan.FromSeconds(6)))
+                    throw new InvalidOperationException(
+                        "FAIL-CLOSED: processes owned by the RobloxEnv account are still running; cannot start protection.");
 
                 // Refuse to start a tunnel whose config would activate WireGuard's implicit
                 // Windows kill switch and block the host's LAN/internet.
@@ -471,6 +510,12 @@ public sealed class GuardService : ServiceBase
                 _tunnelLuid = (long)luid;
                 _isolationApplied = true;
 
+                // WFP cannot attribute ICMP echo to RobloxEnv (Windows attributes it to SYSTEM),
+                // so block ICMPv4/ICMPv6 echo machine-wide while the protected session is active.
+                var icmpBlock = IcmpEchoBlocker.EnsureBlocked();
+                if (!icmpBlock.Ok)
+                    throw new InvalidOperationException("ICMP echo blocking could not be enforced: " + icmpBlock.Message);
+
                 // Diagnostic: name resolution must work through the tunnel while the DNS
                 // filters are installed. With the fallback DNS servers this survives a dead
                 // provider DNS; if it still fails, leave a clear reason in the log instead of
@@ -495,7 +540,9 @@ public sealed class GuardService : ServiceBase
 
                 // Protection is now verified; make sure no stale environment process exists
                 // when the account is re-enabled and the launcher is told to start Roblox.
-                EnvironmentProcessManager.SweepManagedProcesses(settings, TimeSpan.FromSeconds(3));
+                if (!EnvironmentProcessManager.SweepAllEnvironmentProcesses(settings, TimeSpan.FromSeconds(3)))
+                    throw new InvalidOperationException(
+                        "FAIL-CLOSED: RobloxEnv processes reappeared during activation; session aborted.");
                 var enable = await EnvironmentAccount.SetEnabledAsync(settings, true, token).ConfigureAwait(false);
                 if (!enable.Ok) throw new InvalidOperationException(enable.Message);
 
@@ -622,6 +669,12 @@ public sealed class GuardService : ServiceBase
                         await DeactivateCoreAsync("isolation-missing", CancellationToken.None).ConfigureAwait(false);
                         return;
                     }
+                    var icmpCheck = IcmpEchoBlocker.AreBlocked();
+                    if (!icmpCheck.Ok)
+                    {
+                        await DeactivateCoreAsync("icmp-echo-unblocked", CancellationToken.None).ConfigureAwait(false);
+                        return;
+                    }
                     _isolationApplied = true;
                 }
 
@@ -698,13 +751,15 @@ public sealed class GuardService : ServiceBase
                 try { _settings = AppSettings.Load(); } catch { }
             }
 
+            bool envClear = false;
             if (_settings != null)
             {
                 // While idle, nothing owned by the environment account may keep running:
-                // repeated sweeps also catch a process that is spawned just after a kill pass.
-                EnvironmentProcessManager.SweepManagedProcesses(_settings, TimeSpan.FromSeconds(2));
+                // repeated sweeps also catch a process spawned just after a kill pass. Any
+                // image owned by RobloxEnv is swept, not just the known Roblox names.
                 if (await EnvironmentAccount.IsEnabledAsync(_settings, token).ConfigureAwait(false))
                     await EnvironmentAccount.SetEnabledAsync(_settings, false, token).ConfigureAwait(false);
+                envClear = EnvironmentProcessManager.SweepAllEnvironmentProcesses(_settings, TimeSpan.FromSeconds(2));
 
                 if (_autoStartCleanNeeded &&
                     DateTime.UtcNow - _lastAutoStartCleanUtc > TimeSpan.FromSeconds(30))
@@ -726,6 +781,18 @@ public sealed class GuardService : ServiceBase
                 if (File.Exists(AppPaths.LegacyFirewallStateFile))
                     await LegacyCleanup.RestoreIfNeededAsync(_settings, token).ConfigureAwait(false);
             }
+            else
+            {
+                AppLogger.Warn("Guard: idle sweep cannot verify RobloxEnv (settings unavailable); keeping protective filters.");
+            }
+
+            if (!envClear)
+            {
+                // Fail-closed: never remove protective filters while a RobloxEnv process may
+                // still be alive (disabling the account does not terminate existing processes).
+                AppLogger.Warn("Guard: FAIL-CLOSED: idle sweep kept WFP/ICMP protections because RobloxEnv is not confirmed empty.");
+                return;
+            }
 
             try
             {
@@ -740,6 +807,9 @@ public sealed class GuardService : ServiceBase
             {
                 AppLogger.Warn("Guard: idle WFP sweep failed: " + ex.Message);
             }
+
+            var icmp = IcmpEchoBlocker.Remove();
+            if (!icmp.Ok) AppLogger.Warn("Guard: " + icmp.Message);
 
             string tunnelService = _settings?.TunnelService ?? "WireGuardTunnel$RobloxVPN";
             if (ServiceRunning(tunnelService))
@@ -782,41 +852,64 @@ public sealed class GuardService : ServiceBase
             AppLogger.Warn("Guard: disabling environment account failed: " + ex.Message);
         }
 
+        bool envClear = false;
         try
         {
             if (_settings != null)
-                EnvironmentProcessManager.SweepManagedProcesses(_settings, TimeSpan.FromSeconds(10));
+                envClear = EnvironmentProcessManager.SweepAllEnvironmentProcesses(_settings, TimeSpan.FromSeconds(10));
+            else
+                AppLogger.Warn("Guard: teardown cannot verify RobloxEnv (settings unavailable); keeping protections.");
         }
         catch (Exception ex)
         {
             AppLogger.Warn("Guard: stopping environment processes failed: " + ex.Message);
+            envClear = false;
         }
 
-        try
+        ulong previousLuid = (ulong)_tunnelLuid;
+        if (envClear)
         {
-            _wfp?.RemoveAll();
+            try
+            {
+                _wfp?.RemoveAll();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("Guard: WFP removal failed: " + ex.Message);
+            }
+            finally
+            {
+                try { _wfp?.Dispose(); } catch { }
+                _wfp = null;
+            }
+            var icmpRemoved = IcmpEchoBlocker.Remove();
+            if (!icmpRemoved.Ok) AppLogger.Warn("Guard: " + icmpRemoved.Message);
         }
-        catch (Exception ex)
+        else
         {
-            AppLogger.Warn("Guard: WFP removal failed: " + ex.Message);
-        }
-        finally
-        {
+            // FAIL-CLOSED: at least one RobloxEnv process is still alive (or settings are
+            // unavailable). Persistent WFP filters and ICMP rules must stay in place. Disposing
+            // the engine handle does not delete persistent filters. The tunnel is left running
+            // so host DNS through the tunnel keeps working; the idle sweep finishes cleanup.
             try { _wfp?.Dispose(); } catch { }
             _wfp = null;
+            AppLogger.Error("Guard: FAIL-CLOSED: RobloxEnv is not confirmed empty; WFP/ICMP protections were NOT removed.");
         }
         _isolationApplied = false;
         _tunnelLuid = 0;
 
         string tunnelService = _settings?.TunnelService ?? "WireGuardTunnel$RobloxVPN";
-        try
+        if (envClear)
         {
-            await WindowsServiceHelper.StopIfRunningAsync(tunnelService, CancellationToken.None).ConfigureAwait(false);
-            await WindowsServiceHelper.SetManualAsync(tunnelService, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Warn("Guard: stopping tunnel failed: " + ex.Message);
+            try
+            {
+                await WindowsServiceHelper.StopIfRunningAsync(tunnelService, CancellationToken.None).ConfigureAwait(false);
+                await WindowsServiceHelper.SetManualAsync(tunnelService, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("Guard: stopping tunnel failed: " + ex.Message);
+            }
         }
 
         try
@@ -827,14 +920,35 @@ public sealed class GuardService : ServiceBase
 
         // Final sweep after the tunnel is stopped: catches any environment process spawned
         // while the teardown was in progress (for example a Roblox updater/bootstrapper).
-        try
+        if (envClear)
         {
-            if (_settings != null)
-                EnvironmentProcessManager.SweepManagedProcesses(_settings, TimeSpan.FromSeconds(3));
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Warn("Guard: final environment sweep failed: " + ex.Message);
+            try
+            {
+                if (_settings != null &&
+                    !EnvironmentProcessManager.SweepAllEnvironmentProcesses(_settings, TimeSpan.FromSeconds(3)))
+                {
+                    envClear = false;
+                    AppLogger.Error("Guard: a RobloxEnv process appeared during teardown; re-applying fail-closed isolation.");
+                    if (previousLuid != 0)
+                    {
+                        try
+                        {
+                            using var wfp = new WfpIsolation();
+                            wfp.Apply(_settings, previousLuid, includeDns: true);
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.Error("Guard: CRITICAL: could not re-apply WFP isolation after late process: " + ex.Message);
+                        }
+                    }
+                    var icmpAgain = IcmpEchoBlocker.EnsureBlocked();
+                    if (!icmpAgain.Ok) AppLogger.Error("Guard: CRITICAL: " + icmpAgain.Message);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("Guard: final environment sweep failed: " + ex.Message);
+            }
         }
 
         try { if (File.Exists(GuardPaths.SessionFile)) File.Delete(GuardPaths.SessionFile); } catch { }
@@ -846,11 +960,13 @@ public sealed class GuardService : ServiceBase
         _activeSinceUtc = null;
         _lastVpn = null;
         _probeFailures = 0;
-        _lastCleanupReason = reason;
+        _lastCleanupReason = envClear ? reason : reason + " [filters retained: environment not empty]";
         // Roblox may have re-added its auto-start entry while the session was active. The
         // idle sweep removes it once the profile hive has been unloaded.
         _autoStartCleanNeeded = true;
-        AppLogger.Info("Guard: session stopped; host networking was never blocked.");
+        AppLogger.Info(envClear
+            ? "Guard: session stopped; protective filters removed after confirming RobloxEnv is empty."
+            : "Guard: session stopped with FAIL-CLOSED filters retained; idle sweep will finish cleanup.");
     }
 
     private async Task<GuardStatus> BuildStatusAsync(CancellationToken token)

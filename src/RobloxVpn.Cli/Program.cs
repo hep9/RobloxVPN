@@ -28,6 +28,13 @@ internal static class Program
             if (command == "cleanup")
                 return await EmergencyCleanupAsync().ConfigureAwait(false);
 
+            if (command == "wfp-count")
+            {
+                using var wfp = new WfpIsolation();
+                Console.WriteLine(wfp.CountInstalled());
+                return 0;
+            }
+
             if (command == "session")
                 return await RunSessionAsync(args).ConfigureAwait(false);
 
@@ -117,6 +124,74 @@ internal static class Program
                 var completed = await SetupService.CompleteBrowserAssociationAsync(new ConsoleProgress()).ConfigureAwait(false);
                 WriteOutcome(completed);
                 return completed.Ok ? 0 : 1;
+            }
+            if (command is "sign-manifest" or "sign-update-manifest")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("sign-manifest requires a manifest path.");
+                    return 2;
+                }
+                string manifestPath = args[1];
+                string? keyFile = GetOption(args, "--key");
+                string keyId = GetOption(args, "--key-id") ?? UpdateManifestSigner.PinnedKeys[0].KeyId;
+                int days = 180;
+                string? daysText = GetOption(args, "--days");
+                if (!string.IsNullOrWhiteSpace(daysText) && (!int.TryParse(daysText, out days) || days < 1 || days > 400))
+                {
+                    Console.Error.WriteLine("--days must be between 1 and 400.");
+                    return 2;
+                }
+                if (string.IsNullOrWhiteSpace(keyFile) || !File.Exists(keyFile))
+                {
+                    Console.Error.WriteLine("--key <PKCS#8 Ed25519 PEM file outside the repository> is required.");
+                    return 2;
+                }
+                try
+                {
+                    var manifest = UpdateManifestSigner.LoadManifest(manifestPath)
+                                   ?? throw new InvalidDataException("Manifest is empty or invalid.");
+                    DateTimeOffset now = DateTimeOffset.UtcNow;
+                    UpdateManifestSigner.Sign(manifest, keyFile, keyId, now, now.AddDays(days));
+                    UpdateManifestSigner.SaveManifest(manifestPath, manifest);
+                    var check = UpdateManifestSigner.Verify(manifest, DateTimeOffset.UtcNow);
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        ok = check.Ok, message = check.Message, keyId = manifest.KeyId,
+                        signedAtUtc = manifest.SignedAtUtc, expiresUtc = manifest.ExpiresUtc
+                    }, JsonOptions));
+                    return check.Ok ? 0 : 1;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Could not sign manifest: " + ex.Message);
+                    return 1;
+                }
+            }
+            if (command is "verify-manifest" or "verify-update-manifest")
+            {
+                if (args.Length < 2)
+                {
+                    Console.Error.WriteLine("verify-manifest requires a manifest path.");
+                    return 2;
+                }
+                try
+                {
+                    var manifest = UpdateManifestSigner.LoadManifest(args[1])
+                                   ?? throw new InvalidDataException("Manifest is empty or invalid.");
+                    var check = UpdateManifestSigner.Verify(manifest, DateTimeOffset.UtcNow);
+                    Console.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        ok = check.Ok, message = check.Message, keyId = manifest.KeyId,
+                        version = manifest.Version, expiresUtc = manifest.ExpiresUtc
+                    }, JsonOptions));
+                    return check.Ok ? 0 : 1;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Could not verify manifest: " + ex.Message);
+                    return 1;
+                }
             }
             if (command == "version")
             {
@@ -615,24 +690,47 @@ internal static class Program
             messages.Add("Guard: " + ex.Message);
         }
 
+        bool envClear = false;
         if (settings != null)
         {
-            try { EnvironmentProcessManager.StopManagedProcesses(settings); } catch { }
             try
             {
                 var disabled = await EnvironmentAccount.SetEnabledAsync(settings, false).ConfigureAwait(false);
                 if (!disabled.Ok) messages.Add(disabled.Message);
             }
             catch (Exception ex) { messages.Add("Account: " + ex.Message); }
+            try
+            {
+                envClear = EnvironmentProcessManager.SweepAllEnvironmentProcesses(settings, TimeSpan.FromSeconds(10));
+            }
+            catch (Exception ex) { messages.Add("Environment sweep: " + ex.Message); }
+        }
+        else
+        {
+            // Without settings we cannot map RobloxEnv; only allow filter removal when none exist.
+            try
+            {
+                using var probe = new WfpIsolation();
+                envClear = probe.CountInstalled() == 0 && IcmpEchoBlocker.AreBlocked().Ok == false;
+            }
+            catch { envClear = false; }
         }
 
-        try { WfpIsolation.RemoveAllStandalone(); messages.Add("WFP per-account isolation removed."); }
-        catch (Exception ex) { messages.Add("WFP cleanup: " + ex.Message); }
-
         string tunnelService = settings?.TunnelService ?? "WireGuardTunnel$RobloxVPN";
-        await WindowsServiceHelper.StopIfRunningAsync(tunnelService).ConfigureAwait(false);
-        await WindowsServiceHelper.SetManualAsync(tunnelService).ConfigureAwait(false);
-        await WindowsServiceHelper.EnsureNotAutoStartAsync("WireGuardManager").ConfigureAwait(false);
+        if (envClear)
+        {
+            try { WfpIsolation.RemoveAllStandalone(); messages.Add("WFP per-account isolation removed."); }
+            catch (Exception ex) { messages.Add("WFP cleanup: " + ex.Message); }
+            var icmp = IcmpEchoBlocker.Remove();
+            if (!icmp.Ok) messages.Add(icmp.Message);
+            await WindowsServiceHelper.StopIfRunningAsync(tunnelService).ConfigureAwait(false);
+            await WindowsServiceHelper.SetManualAsync(tunnelService).ConfigureAwait(false);
+            await WindowsServiceHelper.EnsureNotAutoStartAsync("WireGuardManager").ConfigureAwait(false);
+        }
+        else
+        {
+            messages.Add("FAIL-CLOSED: RobloxEnv could not be confirmed empty; WFP/ICMP protections and the tunnel were kept.");
+        }
 
         if (settings != null)
         {
@@ -645,12 +743,14 @@ internal static class Program
 
         Console.WriteLine(JsonSerializer.Serialize(new
         {
-            ok = true,
-            message = "Emergency cleanup completed. Host internet and LAN are not filtered by RobloxVPN.",
+            ok = envClear,
+            message = envClear
+                ? "Emergency cleanup completed. Host internet and LAN are not filtered by RobloxVPN."
+                : "Emergency cleanup could not stop every RobloxEnv process; protective filters were kept (fail-closed).",
             guard = guardResponse?.Message,
             details = messages
         }, JsonOptions));
-        return 0;
+        return envClear ? 0 : 1;
     }
 
     private static string? GetOption(string[] args, string name)
@@ -751,6 +851,8 @@ internal static class Program
         Console.WriteLine("  update-scan     Query the configured feed / OneDrive release channel for an available update");
         Console.WriteLine("  update [manifest-url-or-file] [--yes] [--download-only]  Download/verify a newer installer and apply it in place");
         Console.WriteLine("  update --file <installer.exe> --sha256 <hex> [--yes]  Apply an installer sent to you (checksum required)");
+        Console.WriteLine("  sign-manifest <manifest.json> --key <pem> --key-id <id> [--days N]  Sign an update manifest (Ed25519)");
+        Console.WriteLine("  verify-manifest <manifest.json>  Verify an update manifest signature and expiry");
         Console.WriteLine("  setup-info      Show first-run setup status as JSON (account, guard, VPN, Roblox, browser)");
         Console.WriteLine("  setup-apply     Run automatic provisioning/repair (account, secret, settings, guard, tunnel)");
         Console.WriteLine("  import-vpn <file>  Import/normalize a WireGuard .conf, install the tunnel and test it (--no-test skips the test)");
@@ -776,5 +878,6 @@ internal static class Program
         Console.WriteLine("  audio-list      List playback/recording audio devices and current defaults");
         Console.WriteLine("  run-env <exe>   Run a diagnostic command as the environment account");
         Console.WriteLine("  wfp-hold <n>    Diagnostic: hold direct WFP isolation for n seconds (--no-dns optional)");
+        Console.WriteLine("  wfp-count       Diagnostic: print the number of installed RobloxVPN WFP filters");
     }
 }

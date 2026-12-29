@@ -25,11 +25,12 @@ public sealed class WfpIsolationException : Exception
 ///     Roblox's local IPC); block all other TCP/UDP.
 ///   * All accounts: DNS (TCP/UDP port 53) is permitted only through the tunnel interface.
 ///
-/// The RobloxEnv filters are persistent; the DNS filters are deliberately session-scoped
-/// (non-persistent) and are owned by the guard service's engine handle. If the guard service
-/// dies, the DNS filters disappear immediately, so the host's DNS is never left blocked.
-/// The per-account filters stay in place (fail-closed for RobloxEnv) until the guard recovers
-/// or an explicit cleanup runs.
+/// ALL filters (account, loopback, DNS and the ICMP echo rules managed alongside this class)
+/// are persistent, so a guard crash cannot remove protection. Teardown/startup recovery must
+/// first disable RobloxEnv and confirm that zero processes owned by that account remain, and
+/// only then remove the filters. While the guard is down, host DNS/ICMP may be blocked
+/// (fail-closed); SCM restarts the guard and recovery restores host networking, or an
+/// administrator can run the CLI cleanup command.
 /// </summary>
 public sealed class WfpIsolation : IDisposable
 {
@@ -244,8 +245,9 @@ public sealed class WfpIsolation : IDisposable
     {
         // DNS is performed by the Windows DNS Client service, not by the user's process,
         // so a per-user filter cannot see it. DNS is therefore permitted only through the
-        // tunnel interface and blocked on every other interface. These filters are
-        // intentionally non-persistent: closing the guard's engine handle removes them.
+        // tunnel interface and blocked on every other interface. These filters are persistent
+        // (fail-closed across a guard crash); recovery removes them only after the environment
+        // account is disabled and all its processes are gone.
         var tunnelCondition = Condition.InterfaceLuid(tunnelLuid);
         var portCondition = Condition.RemotePort(53);
 
@@ -255,7 +257,7 @@ public sealed class WfpIsolation : IDisposable
             action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
             weight: PermitWeight,
             providerGuidPtr: providerGuidPtr,
-            persistent: false,
+            persistent: true,
             name: $"RobloxVPN - DNS TCP via tunnel ({layerName(v4)})",
             description: "DNS over TCP is permitted only through the WireGuard tunnel interface.",
             conditions: new[]
@@ -271,7 +273,7 @@ public sealed class WfpIsolation : IDisposable
             action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_PERMIT,
             weight: PermitWeight,
             providerGuidPtr: providerGuidPtr,
-            persistent: false,
+            persistent: true,
             name: $"RobloxVPN - DNS UDP via tunnel ({layerName(v4)})",
             description: "DNS over UDP is permitted only through the WireGuard tunnel interface.",
             conditions: new[]
@@ -287,7 +289,7 @@ public sealed class WfpIsolation : IDisposable
             action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK,
             weight: BlockWeight,
             providerGuidPtr: providerGuidPtr,
-            persistent: false,
+            persistent: true,
             name: $"RobloxVPN - DNS TCP block off-tunnel ({layerName(v4)})",
             description: "Blocks DNS over TCP on every interface except the WireGuard tunnel.",
             conditions: new[]
@@ -302,7 +304,7 @@ public sealed class WfpIsolation : IDisposable
             action: Fwp.FWP_ACTION_TYPE.FWP_ACTION_BLOCK,
             weight: BlockWeight,
             providerGuidPtr: providerGuidPtr,
-            persistent: false,
+            persistent: true,
             name: $"RobloxVPN - DNS UDP block off-tunnel ({layerName(v4)})",
             description: "Blocks DNS over UDP on every interface except the WireGuard tunnel.",
             conditions: new[]

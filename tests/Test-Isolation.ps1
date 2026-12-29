@@ -107,7 +107,14 @@ function Wait-OwnerExit($Process, [int]$TimeoutSeconds = 15) {
     try { return $Process.WaitForExit($TimeoutSeconds * 1000) } catch { return $false }
 }
 
-function Test-HostConnectivity([string]$label) {
+function Test-IcmpEchoRulesPresent {
+    $rules = @(Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -match 'ICMP' -and $_.Enabled -eq 'True' })
+    Log ("ICMP echo block rules present: {0}" -f $rules.Count)
+    return ($rules.Count -ge 2)
+}
+
+function Test-HostConnectivity([string]$label, [switch]$ExpectIcmpBlocked) {
     & ping.exe -n 1 -w 1500 $Gateway > $null 2>&1
     $gwOk = ($LASTEXITCODE -eq 0)
     & ping.exe -n 1 -w 1500 8.8.8.8 > $null 2>&1
@@ -140,9 +147,10 @@ function Test-HostConnectivity([string]$label) {
         finally { try { if ($listener) { $listener.Stop() } } catch { } }
     }
 
-    Log ("{0}: gateway_ping={1} internet_ping={2} dns={3} https={4} (HTTP {5}) lan_http={6} (ip {7})" -f
-        $label, $gwOk, $inetOk, $dnsOk, $httpsOk, $https, $lanOk, $lanIp)
-    return ($gwOk -and $inetOk -and $dnsOk -and $httpsOk -and $lanOk)
+    Log ("{0}: gateway_ping={1} internet_ping={2} expect_icmp_blocked={3} dns={4} https={5} (HTTP {6}) lan_http={7} (ip {8})" -f
+        $label, $gwOk, $inetOk, [bool]$ExpectIcmpBlocked, $dnsOk, $httpsOk, $https, $lanOk, $lanIp)
+    $pingOk = if ($ExpectIcmpBlocked) { (-not $gwOk) -and (-not $inetOk) } else { $gwOk -and $inetOk }
+    return ($pingOk -and $dnsOk -and $httpsOk -and $lanOk)
 }
 
 function Test-EnvEgress([string]$label) {
@@ -260,8 +268,9 @@ function Assert-Active([string]$label, $OwnerProcess) {
     Check ($g.ownerPid -eq $OwnerProcess.Id) ("{0}: session owner is the tracked process" -f $label)
     Check ($g.tunnelServiceRunning -and $g.adapterUp -and $g.tunnelUp) ("{0}: tunnel service, adapter and handshake are up" -f $label)
     Check ((Get-LocalUser -Name $environmentUser).Enabled) ("{0}: environment account enabled while active" -f $label)
+    Check (Test-IcmpEchoRulesPresent) ("{0}: ICMPv4/ICMPv6 echo block rules active" -f $label)
     Check (Test-EnvEgress ("{0}-env" -f $label)) ("{0}: RobloxEnv egress works through VPN" -f $label)
-    Check (Test-HostConnectivity ("{0}-host" -f $label)) ("{0}: host internet/LAN work while active" -f $label)
+    Check (Test-HostConnectivity ("{0}-host" -f $label) -ExpectIcmpBlocked) ("{0}: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)" -f $label)
     return $g
 }
 
@@ -348,7 +357,9 @@ try {
     if (-not $guardProc) { throw 'Could not find the guard process.' }
     Stop-Process -Id $guardProc.Id -Force -ErrorAction Stop
     Start-Sleep -Milliseconds 300
-    Check (Test-HostConnectivity 'guard-crash-immediate-host') 'guard-crash: host internet/LAN work immediately after guard death'
+    $filtersAfterCrash = Get-WfpArtifactCount
+    Check ($filtersAfterCrash -eq 18) ("guard-crash: persistent WFP filters survive guard death (found {0})" -f $filtersAfterCrash)
+    Check (Test-IcmpEchoRulesPresent) 'guard-crash: ICMP echo rules survive guard death'
     $deadline = (Get-Date).AddSeconds(30)
     $restarted = $false
     do {
@@ -361,6 +372,7 @@ try {
     Check ($idle -ne $null) 'guard-crash: startup recovery returned to Idle'
     $logTail = (Get-Content -Path 'C:\ProgramData\RobloxVPN\logs\app.log' -Tail 80 -ErrorAction SilentlyContinue) -join "`n"
     Check ($logTail -match 'startup recovery completed') 'guard-crash: startup recovery was logged'
+    Check (Test-HostConnectivity 'guard-crash-after-recovery-host') 'guard-crash: host internet/LAN/DNS restored after guard recovery'
     Stop-OwnerSession $ownerForTest
     $ownerForTest = $null
     Test-CleanIdle 'after-guard-crash'

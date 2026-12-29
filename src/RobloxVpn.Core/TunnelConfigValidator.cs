@@ -18,7 +18,10 @@ public static class TunnelConfigValidator
         bool allowedIpsSeen = false;
         try
         {
-            foreach (var raw in File.ReadAllLines(configPath))
+            using var stream = SecureFileSystem.OpenReadExact(configPath);
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            string? raw;
+            while ((raw = reader.ReadLine()) != null)
             {
                 string line = raw.Trim();
                 if (line.Length == 0 || line.StartsWith('#') || line.StartsWith(';')) continue;

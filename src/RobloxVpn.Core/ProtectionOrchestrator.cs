@@ -127,6 +127,14 @@ public sealed class ProtectionOrchestrator
                 "Official Roblox is not installed for the environment account. Open Setup in the launcher " +
                 "to install it automatically.", protection.Vpn);
         }
+        if (!AuthenticodeVerifier.IsValidlySignedBy(exe, "Roblox Corporation"))
+        {
+            AppLogger.Error("Start Roblox: refusing to launch an executable not validly signed by Roblox Corporation: " + exe);
+            await StopEnvironmentAsync(ct).ConfigureAwait(false);
+            return ActionOutcome.Fail(
+                "The Roblox executable did not pass the Authenticode signer check (Roblox Corporation). Roblox was not started.",
+                protection.Vpn);
+        }
 
         // Re-check the live guard state immediately before launching. The activation check has
         // already happened; if the tunnel dropped (or the guard tore the session down) while
