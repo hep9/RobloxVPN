@@ -136,8 +136,9 @@ $cli = 'C:\Program Files\RobloxVPN\Cli\RobloxVpn.Cli.exe'
 & $cli update-check         # فحص الـ manifest فقط
 ```
 
-الأوامر `update-check <manifest>` و`update --file` باقية للتشخيص/المطوّر فقط، وليست
-ضمن واجهة المستخدم.
+الأوامر `update-check <manifest>` و`update --file <installer.exe> --sha256 <hex>` باقية
+للتشخيص/المطوّر فقط، وليست ضمن واجهة المستخدم. بصمة SHA-256 **إلزامية** مع `--file`؛
+وأداة التحديث تتحقق منها مرة أخرى قبل تشغيل المثبّت.
 
 ## الأمان والحدود
 

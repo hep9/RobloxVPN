@@ -1,11 +1,11 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Builds the distributable Roblox VPN installer (single RobloxVPN-Setup-<version>.exe).
 
 .DESCRIPTION
     Publishes Launcher/Cli/Guard/Browser as framework-dependent x64 apps (the installer
-    downloads .NET 8 Desktop Runtime automatically when missing), stages scripts/audio/
+    downloads .NET 10 Desktop Runtime automatically when missing), stages scripts/audio/
     notices, and compiles packaging\RobloxVPN.iss with Inno Setup 6.7.4 (auto-installed if
     ISCC.exe is not found). WireGuard MSI and the WebView2 bootstrapper come from vendor\.
 
@@ -74,10 +74,26 @@ function Install-InnoIfNeeded {
     $cache = Join-Path $env:TEMP 'robx-pack-cache'
     New-Item -ItemType Directory -Force -Path $cache | Out-Null
     $setup = Join-Path $cache 'innosetup-6.7.4.exe'
-    if (-not (Test-Path $setup)) {
-        & curl.exe -sSL --max-time 600 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -o $setup
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $setup)) { throw 'Failed to download Inno Setup 6.7.4.' }
+    $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+    $sha256 = 'A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C'
+    $verify = {
+        param([string]$file)
+        if (-not (Test-Path -LiteralPath $file)) { return $false }
+        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $sha256) { return $false }
+        $sig = Get-AuthenticodeSignature -LiteralPath $file
+        return ($sig.Status -eq 'Valid' -and $sig.SignerCertificate -and
+                $sig.SignerCertificate.Subject -match 'Pyrsys B\.V\.')
     }
+    if (-not (& $verify $setup)) {
+        if (Test-Path -LiteralPath $setup) { Remove-Item -LiteralPath $setup -Force }
+        & curl.exe -sSL --max-time 600 $url -o $setup
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup)) { throw 'Failed to download Inno Setup 6.7.4.' }
+    }
+    if (-not (& $verify $setup)) {
+        Remove-Item -LiteralPath $setup -Force -ErrorAction SilentlyContinue
+        throw 'Inno Setup 6.7.4 failed integrity verification (SHA-256 or Authenticode signature mismatch).'
+    }
+    Write-Output 'Inno Setup 6.7.4 verified (SHA-256 + Authenticode signature).'
     $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Inno Setup install failed with exit code $($p.ExitCode)." }
     $iscc = Find-Iscc -Preferred $Preferred

@@ -69,14 +69,17 @@ try {
         exit 3
     }
 
-    if ($ExpectedSha256) {
-        $actual = (Get-FileHash -LiteralPath $InstallerPath -Algorithm SHA256).Hash
-        if ($actual -ne $ExpectedSha256.Trim().ToUpperInvariant()) {
-            Write-UpdateLog 'SHA-256 mismatch; update aborted.'
-            exit 4
-        }
-        Write-UpdateLog 'SHA-256 verified.'
+    $ExpectedSha256 = "$ExpectedSha256".Trim()
+    if ($ExpectedSha256 -notmatch '^[0-9A-Fa-f]{64}$') {
+        Write-UpdateLog 'A valid SHA-256 checksum is required; update aborted.'
+        exit 4
     }
+    $actual = (Get-FileHash -LiteralPath $InstallerPath -Algorithm SHA256).Hash
+    if ($actual -ne $ExpectedSha256.ToUpperInvariant()) {
+        Write-UpdateLog 'SHA-256 mismatch; update aborted.'
+        exit 4
+    }
+    Write-UpdateLog 'SHA-256 verified.'
 
     if ($ParentPid -gt 0) {
         try {

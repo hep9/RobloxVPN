@@ -50,7 +50,7 @@ dist\release\RobloxVPN-Setup-2.4.1.exe
 | البند | من ينفّذه | ملاحظات |
 |---|---|---|
 | نسخ التطبيق + اختصارات + إلغاء تثبيت | المثبّت | `C:\Program Files\RobloxVPN` |
-| .NET 8 Desktop Runtime (x64) | المثبّت (تنزيل تلقائي عند النقص) | SHA-256 مثبّت في سكربت Inno |
+| .NET 10 Desktop Runtime (x64) | المثبّت (تنزيل تلقائي عند النقص) | SHA-256 مثبّت في سكربت Inno |
 | Visual C++ 2022 Redistributable (x64) | المثبّت (تنزيل تلقائي عند النقص/القدم) | يُثبَّت فقط إن لم يكن إصدار 14.30+ |
 | WireGuard for Windows 1.1.1 | المثبّت (MSI مضمّن، تثبيت صامت) | `wireguard-amd64-1.1.1.msi` |
 | Microsoft Edge WebView2 Runtime | المثبّت (مضمّن، صامت عند النقص) | للمتصفح الداخلي |
@@ -123,7 +123,7 @@ dist\release\RobloxVPN-Setup-2.4.1.exe
 
 ### المتطلبات على جهاز البناء
 
-- .NET 8 SDK (للبناء والنشر framework-dependent).
+- .NET 10 SDK (للبناء والنشر framework-dependent).
 - PowerShell 5.1.
 - Inno Setup 6.7.4: يُنزّل ويُثبّت تلقائياً بواسطة `build\package.ps1` إن لم يوجد
   `ISCC.exe` (أو ثبّته يدوياً من <https://jrsoftware.org/isdl.php>).
@@ -198,7 +198,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version
 - `tests\Test-Isolation.ps1` على v2.1: 133 فحصاً بفشل شبكي عابر واحد، ثم توقف بسبب
   انقطاع Proton. كود WFP/الحارس لم يتغير؛ البناء السابق PASS 133/0.
 **ما لم يُختبر بعد:**
-- **تثبيت على جهاز نظيف فعلاً** (بلا .NET 8 Desktop Runtime، بلا WireGuard، بلا
+- **تثبيت على جهاز نظيف فعلاً** (بلا .NET 10 Desktop Runtime، بلا WireGuard، بلا
   WebView2، بلا حساب RobloxEnv، بلا Roblox). لذلك مسار التنزيل التلقائي لـ .NET/VC++
   داخل Inno، وتثبيت WireGuard/WebView2، وإنشاء الحساب من الصفر، وتثبيت Roblox من
   الصفر لم تُشغَّل مجتمعة على جهاز واحد. **هذا هو أهم اختبار متبقٍ قبل التوزيع الواسع.**
@@ -215,8 +215,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version
   يفعل ذلك).
 - **إعادة تشغيل Windows حقيقية** بعد v2.1.
 - **التنظيف الجديد `{app}` في `[UninstallDelete]`** لم يُعَد اختباره بدورة إزالة أخرى.
-- **.NET 8** وصل نهاية الدعم في نوفمبر 2026؛ التطبيق يعمل بـ 8.0.34. خطة مستقبلية:
-  الترقية إلى .NET 10 LTS.
+- **.NET 10 (LTS):** التطبيق يستهدف `net10.0-windows` ويستخدم .NET 10 Desktop Runtime
+  10.0.16 (يُنزّله المثبّت عند الحاجة مع التحقق من SHA-256).
 - **WireGuard for Windows 1.1.1** مضمّن؛ إن تغيّرت واجهة تثبيت النفق مستقبلاً يجب تحديث
   السكربتات.
 - تبقى حدود العزل الأصلية (ليس VM، ICMP، DNS عالمي أثناء الجلسة، مدير محلي موثوق،

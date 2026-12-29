@@ -65,7 +65,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## .NET 8 / Windows Desktop Runtime
+## .NET 10 / Windows Desktop Runtime
 
 - Upstream: https://github.com/dotnet/runtime and https://dotnet.microsoft.com/
 - License: MIT. See https://github.com/dotnet/runtime/blob/main/LICENSE.TXT.
@@ -81,11 +81,11 @@ SOFTWARE.
   bootstrapper is redistributed unmodified under Microsoft's terms.
 - The build copies Microsoft WebView2 SDK assemblies beside `RobloxIsoBrowser.exe`.
 
-## .NET 8 Desktop Runtime and Visual C++ Redistributable (installed by the installer)
+## .NET 10 Desktop Runtime and Visual C++ Redistributable (installed by the installer)
 
 - The Roblox VPN installer downloads the official Microsoft installers **only when the target
   machine lacks them**, verifies the SHA-256 of the .NET installer, and runs them silently:
-  - .NET 8 Desktop Runtime (x64) 8.0.34 — MIT — https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/8.0.34/windowsdesktop-runtime-8.0.34-win-x64.exe
+  - .NET 10 Desktop Runtime (x64) 10.0.16 — MIT — https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.exe — SHA-256 `CB64D47D25E65B95D9A33ACACABC8742BF432DB2CC687E0642765566FC3A3FD3`
   - Microsoft Visual C++ 2015-2022 Redistributable (x64) — Microsoft terms — https://aka.ms/vs/17/release/vc_redist.x64.exe
 - Neither installer is embedded in the Roblox VPN setup executable; the Roblox VPN setup embeds only
   the WireGuard MSI and the WebView2 bootstrapper listed above.

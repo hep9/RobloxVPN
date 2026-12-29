@@ -80,6 +80,31 @@ Detailed design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 
 ---
 
+## 🔒 Security & transparency
+
+We know that "open source" alone is not a security guarantee — so here is exactly what you
+can check:
+
+- 📖 **The full source is here.** No closed or obfuscated binaries; bundled third-party
+  binaries are upstream files with hashes in `vendor/SHA256SUMS.txt` / `third_party/SHA256SUMS.txt`
+  and signatures from their vendors where applicable.
+- 🧾 **The maintainer code review is public:** [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md)
+  walks through the WFP filters, the LocalSystem guard, VPN verification, the updater and
+  packaging/PowerShell scripts — including what was fixed and what remains open.
+- ✅ **Verify before you install:** [docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md)
+  explains SHA-256/manifest checks and building from source. The installer is not
+  code-signed yet, so SmartScreen may warn.
+- 🖊️ **Hardening in the current source:** Authenticode check on the official Roblox installer,
+  mandatory SHA-256 for app updates, pinned hashes/signatures for build tools and
+  prerequisites, strict guard IPC request IDs, and .NET 10 LTS.
+- 🗣️ **Honest limits:** it is not a VM, LocalSystem is required for WFP/services, and there
+  has been no independent third-party audit yet. Known limits (DNS/ICMP/unsigned installer)
+  are documented in [docs/SECURITY.md](docs/SECURITY.md).
+- 🛡️ **Found a problem?** Report it privately via the **Security** tab → **Report a
+  vulnerability** (see [SECURITY.md](SECURITY.md)).
+
+---
+
 ## 🚀 Features
 
 - 🧙 **Guided setup wizard** — account/secret/settings/guard provisioning, WireGuard `.conf`
@@ -104,6 +129,8 @@ Detailed design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 - 🌍 **Bilingual installer and guides** — English and Arabic (RTL) installer; user guide in Arabic.
 - 🧾 **Verifiable downloads** — every release ships with a `.sha256` file and an update
   manifest containing the installer size and SHA-256.
+- 🖊️ **Signed Roblox installer check** — the Roblox installer (downloaded or picked locally)
+  must carry a valid Authenticode signature from Roblox Corporation before it is run.
 
 ---
 
@@ -114,7 +141,7 @@ Detailed design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 - 🔐 A VPN provider that gives you a **WireGuard `.conf`** (for example the free plan of
   Proton VPN). No VPN keys or configuration files are included in this repository or in
   the installer. Each user imports their own config.
-- 📶 Internet access during setup for prerequisites (the installer downloads .NET 8 Desktop
+- 📶 Internet access during setup for prerequisites (the installer downloads .NET 10 Desktop
   Runtime and the VC++ 2015–2022 x64 redistributable only when missing; it embeds the
   WireGuard MSI and the WebView2 bootstrapper).
 - 🎮 A Roblox account. The setup wizard downloads and runs the official Roblox installer
@@ -126,7 +153,7 @@ Detailed design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 
 Prerequisites:
 
-- .NET 8 SDK (the projects target `net8.0-windows`; the installer targets x64 Windows).
+- .NET 10 SDK (the projects target `net10.0-windows`; the installer targets x64 Windows).
 - Windows PowerShell 5.1 (for packaging scripts) and internet access for NuGet packages.
 - Optional, for building the installer: Inno Setup 6.7.4 (downloaded/installed
   automatically by `build/package.ps1` if `ISCC.exe` is not found) and the NuGet package
@@ -138,7 +165,7 @@ cd RobloxVPN
 dotnet build src\RobloxVPN.sln -c Release
 ```
 
-The build output is written under `src\*\bin\Release\net8.0-windows\`. A known `MSB3277`
+The build output is written under `src\*\bin\Release\net10.0-windows\`. A known `MSB3277`
 warning from `RobloxIsoBrowser` (WindowsBase) is unrelated and does not mean failure.
 
 ### 📦 Build an installer
@@ -237,7 +264,8 @@ Runtime/install paths:
 ## 🔐 Security model and known limitations
 
 This is an account + WFP + WireGuard isolation, **not a VM**. Read
-[docs/SECURITY.md](docs/SECURITY.md) for the full threat model.
+[docs/SECURITY.md](docs/SECURITY.md) for the full threat model and
+[docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) for the code-review notes.
 
 - 🌐 **Host internet goes through the VPN while a session is active.** WireGuard's
   half-default routes are machine-wide. LAN on-link traffic stays direct, and Windows
@@ -269,8 +297,8 @@ This is an account + WFP + WireGuard isolation, **not a VM**. Read
   testing** are not fully covered. See
   [docs/TESTING.md](docs/TESTING.md#not-tested--open-items).
 - 📝 The installer is unsigned (SmartScreen warning). Code signing requires a certificate.
-- ⏳ .NET 8 reached end of support in November 2026; the projects still target `net8.0-windows`.
-  Upgrading to .NET 10 LTS is a planned follow-up.
+- ⏳ Runtime: the projects target **.NET 10 LTS** (`net10.0-windows`); the installer downloads
+  the .NET 10 Desktop Runtime (x64) only when it is missing. .NET 8 is no longer required.
 - 🔀 No automatic endpoint fallback is performed during an active session; the setup wizard /
   `test-vpn` try alternative endpoints from `# RobloxVPN endpoint alternatives:` comments.
 
@@ -307,6 +335,8 @@ More: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 - 🏗️ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, session protocol, WFP details, routing, monitoring.
 - 🔐 [docs/SECURITY.md](docs/SECURITY.md) — threat model, guarantees, tradeoffs, residual risks.
+- 🧾 [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — maintainer code review: WFP, guard, VPN, updater, packaging.
+- ✅ [docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md) — verify a download with SHA-256 / build from source.
 - ⚙️ [docs/SETUP.md](docs/SETUP.md) — rebuild, manual deploy, WireGuard config preparation, verification.
 - 📦 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) — installer, wizard, packaging, distribution safety.
 - 🔄 [docs/UPDATES.md](docs/UPDATES.md) — automatic GitHub update channel and publishing.
@@ -358,5 +388,8 @@ MIT — see [LICENSE](LICENSE). Third-party components are listed in
   الجهاز عبر النفق (بسبب مسارات WireGuard النصفية) ويمر DNS عبر النفق فقط.
 - 🔑 لا يحتوي المشروع أو المثبّت أي مفاتيح VPN أو أسرار؛ كل مستخدم يستورد إعداد WireGuard
   الخاص به، ويُخزَّن محلياً بصلاحيات SYSTEM/Administrators.
-- 🛠️ للبناء من المصدر: `dotnet build src\RobloxVPN.sln -c Release` بعد تثبيت .NET 8 SDK.
+- 🛠️ للبناء من المصدر: `dotnet build src\RobloxVPN.sln -c Release` بعد تثبيت .NET 10 SDK.
 - 📚 تفاصيل أكثر في مجلد [docs](docs/). المشروع غير تابع لشركة Roblox Corporation.
+- 🔒 **الأمان والتحقق:** راجع [docs/SECURITY.md](docs/SECURITY.md) (نموذج التهديد والحدود)،
+  و[docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) (مراجعة الكود والتحصينات)،
+  و[docs/VERIFYING_RELEASES.md](docs/VERIFYING_RELEASES.md) (التحقق من بصمة الملف أو البناء من المصدر).

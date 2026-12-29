@@ -284,7 +284,12 @@ public sealed class GuardService : ServiceBase
             if (token.IsCancellationRequested) break;
             GuardResponse response;
             GuardRequest? request = GuardJson.TryRead<GuardRequest>(file.FullName);
-            if (request == null || string.IsNullOrWhiteSpace(request.Id))
+            // The request id becomes a response file name. Only accept a canonical 32-hex id
+            // that also matches the request file name (no path separators or traversal).
+            bool validId = request != null && !string.IsNullOrWhiteSpace(request.Id) &&
+                           request.Id.Length == 32 && request.Id.All(Uri.IsHexDigit);
+            if (!validId ||
+                !string.Equals(file.Name, request!.Id + ".req.json", StringComparison.OrdinalIgnoreCase))
             {
                 TryDelete(file.FullName);
                 continue;

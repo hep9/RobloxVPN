@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -79,9 +78,10 @@ public sealed class UpdateCandidate
 /// manifest URL or directory, verify the installer SHA-256, then run the installer silently in
 /// place. The installer keeps ProgramData, the VPN config, the RobloxEnv account and Roblox.
 ///
-/// A user can also pick a manifest or installer file that was sent to them directly; this works
-/// without any hosted service. The helper script waits for the launcher to exit, installs the
-/// package and opens the new launcher again.
+/// The GUI updates only from the configured manifest feed. The CLI keeps a diagnostic
+/// `update --file <installer.exe> --sha256 <hex>` path for a manually supplied installer, and
+/// a SHA-256 checksum is mandatory. The helper script waits for the launcher to exit, verifies
+/// the checksum, installs the package silently and opens the new launcher again.
 /// </summary>
 public static class UpdateService
 {
@@ -249,166 +249,6 @@ public static class UpdateService
             Add(Path.Combine(profile, "OneDrive"));
         return roots;
     }
-
-    /// <summary>
-    /// Scans the common inbox folders for a RobloxVPN-Setup-*.exe newer than this build.
-    /// Only top-level files are inspected, and a file is ignored until its write finished a
-    /// few seconds ago so a browser's partial download is not offered.
-    /// </summary>
-    public static UpdateCandidate? FindLocalInstaller(AppSettings settings)
-    {
-        if (!SemanticVersion.TryParse(AppInfo.Version, out var current)) return null;
-
-        UpdateCandidate? best = null;
-        SemanticVersion bestVersion = current;
-
-        foreach (string directory in GetUpdateDirectories(settings))
-        {
-            try
-            {
-                if (!Directory.Exists(directory)) continue;
-                foreach (string file in Directory.EnumerateFiles(directory, "RobloxVPN-Setup-*.exe",
-                             SearchOption.TopDirectoryOnly))
-                {
-                    try
-                    {
-                        var info = new FileInfo(file);
-                        if (info.Length < 1_000_000 || info.Length > MaxInstallerBytes) continue;
-                        if (DateTime.UtcNow - info.LastWriteTimeUtc < TimeSpan.FromSeconds(3)) continue;
-
-                        var package = InspectInstaller(file);
-                        if (!package.Ok || !SemanticVersion.TryParse(package.Version, out var version)) continue;
-                        if (version <= current) continue;
-                        // Automatic local discovery keeps channels separate: a stable
-                        // installation is not auto-offered a -dev package (or vice versa).
-                        bool packageIsDevelopment = package.Version.Contains('-', StringComparison.Ordinal);
-                        if (packageIsDevelopment != AppInfo.IsDevelopment) continue;
-
-                        if (best == null || version > bestVersion)
-                        {
-                            best = new UpdateCandidate
-                            {
-                                Version = package.Version.Trim(),
-                                FilePath = file,
-                                Source = directory,
-                                Notes = "ملف تحديث موجود في: " + directory
-                            };
-                            bestVersion = version;
-                        }
-                    }
-                    catch
-                    {
-                        // Ignore files that are being written or have invalid metadata.
-                    }
-                }
-            }
-            catch
-            {
-                // A missing/unreadable inbox folder must not break the scan.
-            }
-        }
-
-        return best;
-    }
-
-    private static List<string> GetUpdateDirectories(AppSettings settings)
-    {
-        var directories = new List<string>();
-
-        void Add(string? path)
-        {
-            if (string.IsNullOrWhiteSpace(path)) return;
-            try
-            {
-                string full = Path.GetFullPath(path);
-                if (!directories.Contains(full, StringComparer.OrdinalIgnoreCase))
-                    directories.Add(full);
-            }
-            catch
-            {
-                // Ignore malformed paths.
-            }
-        }
-
-        Add(AppPaths.UpdatesDir);
-        // Downloads can be redirected (for example to D:\Downloads or OneDrive),
-        // so resolve the real Known Folder instead of assuming %USERPROFILE%\Downloads.
-        Add(GetKnownDownloadsFolder());
-        Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrWhiteSpace(profile))
-        {
-            Add(Path.Combine(profile, "Downloads"));
-            Add(Path.Combine(profile, "Desktop"));
-            string oneDrive = Path.Combine(profile, "OneDrive");
-            Add(oneDrive);
-            Add(Path.Combine(oneDrive, "Desktop"));
-            Add(Path.Combine(oneDrive, "Documents", "RobloxVPN Updates"));
-            Add(Path.Combine(oneDrive, "RobloxVPN Updates"));
-        }
-        Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory));
-        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        if (!string.IsNullOrWhiteSpace(documents))
-            Add(Path.Combine(documents, "RobloxVPN Updates"));
-
-        // Optional advanced source: a local feed directory (or the directory of a local
-        // manifest). This keeps a synced OneDrive folder usable without any hosted link.
-        string? feed = settings.UpdateFeedUrl;
-        if (!string.IsNullOrWhiteSpace(feed))
-        {
-            feed = Environment.ExpandEnvironmentVariables(feed.Trim());
-            if (!TryGetHttpUri(feed, out _))
-            {
-                try
-                {
-                    if (Uri.TryCreate(feed, UriKind.Absolute, out var uri) && uri.IsFile)
-                        feed = uri.LocalPath;
-                    else if (feed.StartsWith("file:", StringComparison.OrdinalIgnoreCase) &&
-                             Uri.TryCreate(feed, UriKind.Absolute, out var fileUri))
-                        feed = fileUri.LocalPath;
-
-                    if (Directory.Exists(feed))
-                        Add(feed);
-                    else if (File.Exists(feed))
-                        Add(Path.GetDirectoryName(Path.GetFullPath(feed)));
-                }
-                catch
-                {
-                    // Ignore malformed local feed paths.
-                }
-            }
-        }
-
-        return directories;
-    }
-
-    private static string? GetKnownDownloadsFolder()
-    {
-        try
-        {
-            // FOLDERID_Downloads
-            var id = new Guid("374DE290-123F-4565-9164-39C4925E467B");
-            if (SHGetKnownFolderPath(ref id, 0, IntPtr.Zero, out IntPtr path) == 0 && path != IntPtr.Zero)
-            {
-                try
-                {
-                    return Marshal.PtrToStringUni(path);
-                }
-                finally
-                {
-                    Marshal.FreeCoTaskMem(path);
-                }
-            }
-        }
-        catch
-        {
-            // Fall back to %USERPROFILE%\Downloads.
-        }
-        return null;
-    }
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern int SHGetKnownFolderPath(ref Guid rfid, uint dwFlags, IntPtr hToken, out IntPtr ppszPath);
 
     private static UpdateCheckResult ValidateManifest(UpdateManifest manifest, string location)
     {
@@ -827,6 +667,14 @@ public static class UpdateService
             if (!File.Exists(installerPath))
                 return new UpdateStartResult { Ok = false, Message = "ملف التحديث غير موجود." };
 
+            expectedSha256 = (expectedSha256 ?? "").Trim();
+            if (expectedSha256.Length != 64 || !expectedSha256.All(Uri.IsHexDigit))
+                return new UpdateStartResult
+                {
+                    Ok = false,
+                    Message = "لا يمكن تشغيل التحديث بدون بصمة SHA-256 صالحة (64 خانة hex)."
+                };
+
             string script = Path.Combine(AppPaths.InstallRoot, "scripts", "Update-RobloxVpn.ps1");
             if (!File.Exists(script))
                 return new UpdateStartResult { Ok = false, Message = "أداة التحديث غير موجودة: " + script };
@@ -853,11 +701,8 @@ public static class UpdateService
             psi.ArgumentList.Add(installerPath);
             psi.ArgumentList.Add("-ParentPid");
             psi.ArgumentList.Add(parentPid.ToString(CultureInfo.InvariantCulture));
-            if (!string.IsNullOrWhiteSpace(expectedSha256))
-            {
-                psi.ArgumentList.Add("-ExpectedSha256");
-                psi.ArgumentList.Add(expectedSha256.Trim());
-            }
+            psi.ArgumentList.Add("-ExpectedSha256");
+            psi.ArgumentList.Add(expectedSha256);
 
             using var process = Process.Start(psi);
             if (process == null)

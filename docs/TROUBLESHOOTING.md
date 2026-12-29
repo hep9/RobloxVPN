@@ -204,7 +204,7 @@ Get-Content 'C:\ProgramData\RobloxVPN\config\RobloxVPN.conf' |
 ```powershell
 # Deploy the latest binaries first (stop the service so Core.dll/Guard dlls are not locked)
 Stop-Service RobloxVpnGuard -Force
-Copy-Item ...\Guard\bin\Release\net8.0-windows\* 'C:\Program Files\RobloxVPN\Guard' -Recurse -Force
+Copy-Item ...\Guard\bin\Release\net10.0-windows\* 'C:\Program Files\RobloxVPN\Guard' -Recurse -Force
 & 'C:\Program Files\RobloxVPN\scripts\Install-GuardService.ps1'
 ```
 
@@ -264,8 +264,8 @@ will probe; do not confuse it with the normal status.
   checklist shows each step and the automatic actions are idempotent.
 - **"A protected session is running" when clicking a setup action:** close Roblox and the
   internal browser (or press *Stop Environment*) first; the guard must be Idle.
-- **The installer had to download .NET / VC++ but the download failed:** install .NET 8
-  Desktop Runtime (x64) from <https://dotnet.microsoft.com/download/dotnet/8.0> and the
+- **The installer had to download .NET / VC++ but the download failed:** install .NET 10
+  Desktop Runtime (x64) from <https://dotnet.microsoft.com/download/dotnet/10.0> and the
   VC++ 2015-2022 Redistributable (x64) from <https://aka.ms/vs/17/release/vc_redist.x64.exe>,
   then run the installer again. The installer skips them once detected.
 - **Import VPN fails / test fails:** make sure the file is a WireGuard `.conf` with one

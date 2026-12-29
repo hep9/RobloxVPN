@@ -17,7 +17,7 @@
 
 - يثبّت التطبيق في `C:\Program Files\RobloxVPN`.
 - يثبّت تلقائياً المتطلبات الناقصة فقط:
-  - .NET 8 Desktop Runtime (x64)
+  - .NET 10 Desktop Runtime (x64)
   - Microsoft Visual C++ 2022 Redistributable (x64)
   - WireGuard for Windows (مضمّن في المثبّت)
   - Microsoft Edge WebView2 Runtime (للمتصفح الداخلي)

@@ -404,6 +404,14 @@ internal static class Program
                 Console.Error.WriteLine(package.Message);
                 return 1;
             }
+            if (string.IsNullOrWhiteSpace(expectedSha) || expectedSha.Trim().Length != 64 ||
+                !expectedSha.Trim().All(Uri.IsHexDigit))
+            {
+                Console.Error.WriteLine(
+                    "A SHA-256 checksum is required with --file. " +
+                    "Pass --sha256 <64 hex characters> from the release page.");
+                return 2;
+            }
             return await ApplyInstallerAsync(file, package.Version, expectedSha, yes).ConfigureAwait(false);
         }
 
@@ -742,7 +750,7 @@ internal static class Program
         Console.WriteLine("  update-check [manifest-url-or-file]  Check the configured update feed (or the supplied manifest)");
         Console.WriteLine("  update-scan     Query the configured feed / OneDrive release channel for an available update");
         Console.WriteLine("  update [manifest-url-or-file] [--yes] [--download-only]  Download/verify a newer installer and apply it in place");
-        Console.WriteLine("  update --file <installer.exe> [--yes] [--sha256 <hex>]  Apply an installer sent to you");
+        Console.WriteLine("  update --file <installer.exe> --sha256 <hex> [--yes]  Apply an installer sent to you (checksum required)");
         Console.WriteLine("  setup-info      Show first-run setup status as JSON (account, guard, VPN, Roblox, browser)");
         Console.WriteLine("  setup-apply     Run automatic provisioning/repair (account, secret, settings, guard, tunnel)");
         Console.WriteLine("  import-vpn <file>  Import/normalize a WireGuard .conf, install the tunnel and test it (--no-test skips the test)");

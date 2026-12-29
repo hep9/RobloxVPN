@@ -734,6 +734,14 @@ public static class SetupService
         if (!LooksLikeInstaller(installer))
             return ActionOutcome.Fail("The selected file does not look like the official Roblox installer.");
 
+        // Defense in depth: only run a Roblox installer whose Authenticode signature chains to
+        // a trusted root and whose signer is Roblox Corporation. This applies to both the
+        // downloaded installer and a file the user picked manually.
+        if (!AuthenticodeVerifier.IsValidlySignedBy(installer, "Roblox Corporation"))
+            return ActionOutcome.Fail(
+                "The Roblox installer is not validly signed by Roblox Corporation. " +
+                "Download the official installer from https://www.roblox.com/download/client and try again.");
+
         var active = await GuardClient.StatusAsync(ct).ConfigureAwait(false);
         if (active.Ok && active.Status != null && active.Status.Phase != "Idle")
             return ActionOutcome.Fail("A protected session is running. Stop it before installing Roblox.");
@@ -886,6 +894,9 @@ public static class SetupService
                 if (received < 500_000)
                     throw new InvalidDataException("The downloaded Roblox installer is too small.");
             }
+            if (!AuthenticodeVerifier.IsValidlySignedBy(temp, "Roblox Corporation"))
+                throw new InvalidDataException(
+                    "The downloaded Roblox installer is not validly signed by Roblox Corporation.");
             File.Move(temp, target, true);
             return target;
         }

@@ -7,7 +7,9 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- WinForms designer serialization analyzer: all UI is built in code (no designer files). -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>

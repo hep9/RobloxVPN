@@ -97,7 +97,7 @@ the VPN configuration and re-run. A real isolation failure appears as an explici
 
 ## Not tested / open items
 
-- A completely fresh Windows installation without .NET 8 Desktop Runtime, WireGuard,
+- A completely fresh Windows installation without .NET 10 Desktop Runtime, WireGuard,
   WebView2, the `RobloxEnv` account and Roblox — the installer's automatic prerequisite
   download/install and `CreateProfile` from scratch were exercised only in parts, and
   Windows profile creation failed at the OS level on the development machine. This is the

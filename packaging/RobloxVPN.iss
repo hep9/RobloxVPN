@@ -1,5 +1,5 @@
 ﻿; Roblox VPN installer (Inno Setup 6.3+). Build with build\package.ps1.
-; One installer: app files, automatic prerequisites (.NET 8 Desktop Runtime, VC++ x64,
+; One installer: app files, automatic prerequisites (.NET 10 Desktop Runtime, VC++ x64,
 ; WireGuard, WebView2) and a post-install setup assistant.
 #ifndef MyAppVersion
   #define MyAppVersion "2.4.0"
@@ -14,9 +14,9 @@
 #define MyAppPublisher "Roblox VPN"
 #define MyAppExeName "Launcher\RobloxVpn.Launcher.exe"
 #define MyAppId "{{B6C8B7E2-7D0A-4A3E-9B7F-6A1C5D2E4F80}"
-#define DotnetUrl "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/8.0.34/windowsdesktop-runtime-8.0.34-win-x64.exe"
-#define DotnetFile "windowsdesktop-runtime-8.0.34-win-x64.exe"
-#define DotnetSha "37AA8A02ACC1973DDD7E3DE993A02007CCEF26B48FA35B09D087FA8AB4602795"
+#define DotnetUrl "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.exe"
+#define DotnetFile "windowsdesktop-runtime-10.0.16-win-x64.exe"
+#define DotnetSha "CB64D47D25E65B95D9A33ACACABC8742BF432DB2CC687E0642765566FC3A3FD3"
 #define VcUrl "https://download.visualstudio.microsoft.com/download/pr/ced55bd0-7b56-4221-832d-ba87f2f40e8c/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe"
 #define VcFile "VC_redist.x64.exe"
 #define VcSha "CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B"
@@ -110,7 +110,7 @@ var
 begin
   Result := False;
   // {commonpf64} is required here: the 64-bit runtime lives in the 64-bit Program Files.
-  P := ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\8.*');
+  P := ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*');
   if FindFirst(P, FindRec) then
   begin
     Log('IsDotnetInstalled: found ' + FindRec.Name);
@@ -118,7 +118,7 @@ begin
     FindClose(FindRec);
   end
   else
-    Log('IsDotnetInstalled: no 8.x Desktop Runtime in ' + P);
+    Log('IsDotnetInstalled: no 10.x Desktop Runtime in ' + P);
 end;
 
 function NeedsDotnet(): Boolean;
@@ -235,16 +235,16 @@ begin
 
   if NeedsDotnet() then
   begin
-    WizardForm.StatusLabel.Caption := 'Downloading and installing .NET 8 Desktop Runtime (x64, about 55 MB)...';
+    WizardForm.StatusLabel.Caption := 'Downloading and installing .NET 10 Desktop Runtime (x64, about 60 MB)...';
     if not InstallDownloaded('{#DotnetUrl}', '{#DotnetFile}', '{#DotnetSha}', '/install /quiet /norestart') then
     begin
-      Result := 'Could not install .NET 8 Desktop Runtime (x64). Install it manually from https://dotnet.microsoft.com/download/dotnet/8.0 and run setup again.';
+      Result := 'Could not install .NET 10 Desktop Runtime (x64). Install it manually from https://dotnet.microsoft.com/download/dotnet/10.0 and run setup again.';
       exit;
     end;
     Sleep(1200);
     if NeedsDotnet() then
     begin
-      Result := '.NET 8 Desktop Runtime was installed but was not detected. Restart Windows and run setup again.';
+      Result := '.NET 10 Desktop Runtime was installed but was not detected. Restart Windows and run setup again.';
       exit;
     end;
   end;

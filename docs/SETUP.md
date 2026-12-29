@@ -34,7 +34,7 @@ existing PC. New helper commands/scripts:
 
 ## 0. Prerequisites
 
-- Windows 11 x64, .NET 8 SDK/runtime, administrator rights for the host user.
+- Windows 11 x64, .NET 10 SDK/runtime, administrator rights for the host user.
 - WireGuard for Windows installed at `C:\Program Files\WireGuard`.
 - Roblox official installed for the environment account:
   `C:\Users\RobloxEnv\AppData\Local\Roblox\Versions\...\RobloxPlayerBeta.exe`.
@@ -124,9 +124,9 @@ Stop the launcher and the guard before copying (the running guard locks `RobloxV
 ```powershell
 Stop-Service RobloxVpnGuard -Force -ErrorAction SilentlyContinue
 $inst = 'C:\Program Files\RobloxVPN'
-Copy-Item src\RobloxVpn.Launcher\bin\Release\net8.0-windows\* (Join-Path $inst 'Launcher') -Recurse -Force
-Copy-Item src\RobloxVpn.Cli\bin\Release\net8.0-windows\*      (Join-Path $inst 'Cli')      -Recurse -Force
-Copy-Item src\RobloxVpn.Guard\bin\Release\net8.0-windows\*    (Join-Path $inst 'Guard')    -Recurse -Force
+Copy-Item src\RobloxVpn.Launcher\bin\Release\net10.0-windows\* (Join-Path $inst 'Launcher') -Recurse -Force
+Copy-Item src\RobloxVpn.Cli\bin\Release\net10.0-windows\*      (Join-Path $inst 'Cli')      -Recurse -Force
+Copy-Item src\RobloxVpn.Guard\bin\Release\net10.0-windows\*    (Join-Path $inst 'Guard')    -Recurse -Force
 Copy-Item scripts\*.ps1 (Join-Path $inst 'scripts') -Force
 # Audio diagnostics/dormant selector assets (not applied by StartRobloxAsync)
 Copy-Item scripts\EnvironmentAudio.ps1 (Join-Path $inst 'scripts') -Force
