@@ -15,14 +15,15 @@
 - النسخة المطوّرة تحمل لاحقة `-dev` وقناة تحديث `dev`؛ نسخة النشر بلا لاحقة وقناتها
   `stable`. الفحص التلقائي لا يخلط بينهما.
 - الأمر: `.\build\publish-github.ps1 -Version 2.5.6 -Channel release` (ينشر إلى
-  GitHub Releases والمستودع العام `hep9/RobloxVPN-Releases`) أو
+  GitHub Releases في المستودع العام `hep9/RobloxVPN` — نفس مستودع الكود المصدري) أو
   `.\build\package.ps1 -Version 2.5.7-dev -Channel dev` (بناء نسخة تطوير محلية فقط).
 - يخرج مع كل مثبّت: ملف `.sha256` وmanifest للقناة (`update-stable.json` أو
   `update-dev.json`).
 - **قناة النشر (بدون خيار ملفات):** المصدر الافتراضي **مدمج في التطبيق** (v2.5.0+):
-  `https://raw.githubusercontent.com/hep9/RobloxVPN-Releases/main/feed/update-<channel>.json`
+  `https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-<channel>.json`
   (أو `updateFeedUrl` إن ضُبط، ثم مجلد OneDrive القديم كاحتياط). التنزيل الأول من
-  `https://github.com/hep9/RobloxVPN-Releases/releases/latest`. لا يوجد «اختيار ملف»
+  `https://github.com/hep9/RobloxVPN/releases/latest`. المصدر والإصدارات وقناة التحديث
+  كلها في صفحة المستودع نفسها. لا يوجد «اختيار ملف»
   في الواجهة. الإشعار مختصر («يوجد/لا يوجد تحديث») ويبدأ التثبيت فقط بضغط المستخدم.
   التفاصيل في [UPDATES.md](UPDATES.md).
 - **نسختان لا تُثبَّتان معاً على نفس الجهاز:** كلتاهما تستخدم نفس حساب
@@ -62,7 +63,7 @@ dist\release\RobloxVPN-Setup-2.4.1.exe
 | اختبار VPN (handshake + خروج + بلد غير محظور) | المعالج (تلقائي) | يجرّب عناوين Endpoint البديلة في التعليقات |
 | تنزيل مثبّت Roblox الرسمي وتشغيله بحساب RobloxEnv | المعالج (تلقائي) | قد يحتاج نقرة Install إن ظهرت النافذة |
 | ملف WireGuard `.conf` (حساب Proton مجاني) | **المستخدم** (موجّه) | شرح مطابق لصفحة WireGuard configuration: اسم الملف، Windows، الخيارات الافتراضية، خادم غير خليجي (مثل US-FREE#79)، Create |
-| تحديث التطبيق لاحقاً | قناة النشر + زر تحديث صغير أسفل اليسار + إشعار تلقائي | manifest من GitHub (`hep9/RobloxVPN-Releases`) مدمج في التطبيق، بلا إعداد للمستخدم (أو `updateFeedUrl` إن ضُبط)؛ الإشعار «يوجد/لا يوجد تحديث»؛ «تحديث الآن» يتحقق من SHA-256 ثم يثبّت ذاتياً؛ لا يوجد خيار اختيار ملف؛ التفاصيل في [UPDATES.md](UPDATES.md) |
+| تحديث التطبيق لاحقاً | قناة النشر + زر تحديث صغير أسفل اليسار + إشعار تلقائي | manifest من GitHub (`hep9/RobloxVPN`) مدمج في التطبيق، بلا إعداد للمستخدم (أو `updateFeedUrl` إن ضُبط)؛ الإشعار «يوجد/لا يوجد تحديث»؛ «تحديث الآن» يتحقق من SHA-256 ثم يثبّت ذاتياً؛ لا يوجد خيار اختيار ملف؛ التفاصيل في [UPDATES.md](UPDATES.md) |
 | مساهمة تقديرية (اختياري) | زر أعلى الرئيسية → نافذة دعم عربية → Ko-fi | `ko-fi.com/muhannadrobloxvpn`؛ لا يؤثر على الحماية |
 | ضبط المتصفح الافتراضي لحساب RobloxEnv | **المستخدم** (اختياري، موجّه) | Windows UCPD يمنع الأتمتة؛ البديل Edge معزول أيضاً |
 | تسجيل الدخول إلى Roblox | **المستخدم** (موجّه) | يفتح المتصفح داخل حساب RobloxEnv |

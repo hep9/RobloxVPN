@@ -1,19 +1,20 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds one Roblox VPN version and publishes it to the public GitHub update channel.
+    Builds one Roblox VPN version and publishes it to the public GitHub repository.
 
 .DESCRIPTION
     One command does everything a release needs:
       1. Builds installer + manifest (build\package.ps1) with the manifest pointing at the
          GitHub release asset URL.
-      2. Creates the public GitHub repository if it does not exist yet (it only holds the
-         installers, the manifest feed and a short README - no source code, no secrets).
+      2. Creates the public GitHub repository if it does not exist yet. The default target is
+         the open-source repository (source code + releases + feed in one place).
       3. Creates (or reuses) the GitHub Release for this version and uploads the installer
          and its .sha256 file.
       4. Commits the channel manifest (feed\update-stable.json or feed\update-dev.json) to the
-         default branch. Every installed copy of the app checks this raw file automatically
-         (the URL is built into the app), so users need no settings and no OneDrive folder.
+         default branch of the main repository, and mirrors the same manifest to the legacy
+         feed repository (LegacyRepo) so older installations keep receiving updates. Every
+         installed copy checks this raw file automatically (the URL is built into the app).
       5. Verifies anonymously that the raw manifest and the release asset are reachable and
          match the built SHA-256.
 
@@ -32,7 +33,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [ValidateSet('release', 'dev')][string]$Channel = 'release',
     [string]$Notes = '',
-    [string]$Repo = 'hep9/RobloxVPN-Releases',
+    [string]$Repo = 'hep9/RobloxVPN',
+    [string]$LegacyRepo = 'hep9/RobloxVPN-Releases',
     [string]$Token = '',
     [switch]$SkipBuild,
     [switch]$SkipVerify
@@ -113,15 +115,15 @@ function Invoke-GitHub {
 }
 
 function Set-RepoFile {
-    param([string]$RepoPath, [string]$Text, [string]$Message, [string]$Branch)
-    $existing = Invoke-GitHub -Method GET -Path "/repos/$Repo/contents/$RepoPath`?ref=$Branch" -AllowNotFound
+    param([string]$RepoPath, [string]$Text, [string]$Message, [string]$Branch, [string]$TargetRepo = $Repo)
+    $existing = Invoke-GitHub -Method GET -Path "/repos/$TargetRepo/contents/$RepoPath`?ref=$Branch" -AllowNotFound
     $body = @{
         message = $Message
         content = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Text))
         branch  = $Branch
     }
     if ($existing) { $body.sha = $existing.sha }
-    Invoke-GitHub -Method PUT -Path "/repos/$Repo/contents/$RepoPath" -Body $body | Out-Null
+    Invoke-GitHub -Method PUT -Path "/repos/$TargetRepo/contents/$RepoPath" -Body $body | Out-Null
 }
 
 # --- 1. Build -----------------------------------------------------------------------------
@@ -174,10 +176,10 @@ if (-not $repoInfo) {
     }
     $repoInfo = Invoke-GitHub -Method POST -Path '/user/repos' -Body @{
         name        = $repoName
-        description = 'Roblox VPN public updates: installer releases and update feed. Open-source code: https://github.com/hep9/RobloxVPN'
+        description = 'Open-source (MIT) Roblox VPN for Windows: WireGuard + per-account WFP isolation. Source code, releases and update feed.'
         private     = $false
         auto_init   = $true
-        has_issues  = $false
+        has_issues  = $true
         has_wiki    = $false
         has_projects = $false
     }
@@ -199,7 +201,7 @@ $release = Invoke-GitHub -Method GET -Path "/repos/$Repo/releases/tags/$tag" -Al
 if (-not $release) {
     $release = Invoke-GitHub -Method POST -Path "/repos/$Repo/releases" -Body @{
         tag_name         = $tag
-        target_commitish = 'main'
+        target_commitish = $defaultBranch
         name             = "Roblox VPN $displayVersion"
         body             = $releaseBody
         draft            = $false
@@ -260,55 +262,33 @@ if ($committedManifest.version -ne $displayVersion -or
 }
 Write-Output "Updated feed/$manifestName on $defaultBranch (repository content verified)."
 
-$readmePath = 'README.md'
-try {
-    $existingReadme = Invoke-GitHub -Method GET -Path "/repos/$Repo/contents/$readmePath`?ref=$defaultBranch" -AllowNotFound
-    $readme = @'
-# Roblox VPN — التحديثات والتنزيل
-
-هذا المستودع عام ويحتوي فقط على مثبّتات برنامج **Roblox VPN** وملفات التحديث. لا يحتوي على
-كود المصدر ولا على أي مفاتيح VPN أو أسرار.
-
-- كود المصدر المفتوح (رخصة MIT): https://github.com/hep9/RobloxVPN
-
-## التثبيت لأول مرة
-
-1. افتح [أحدث إصدار مستقر](../../releases/latest).
-2. نزّل ملف `RobloxVPN-Setup-x.y.z.exe` وشغّله (يتطلب صلاحيات المدير).
-   إن ظهر تحذير SmartScreen لأن المثبّت غير موقّع رقمياً: اختر **More info → Run anyway**.
-3. اتبع معالج الإعداد داخل البرنامج.
-
-## التحديثات تلقائية
-
-بعد التثبيت يفحص البرنامج هذه القناة تلقائياً كل دقيقة تقريباً، وعند صدور إصدار جديد يظهر
-داخل التطبيق إشعار مختصر «يوجد تحديث جديد» مع زرّي **تحديث الآن** و**لاحقاً**. لا يحتاج
-المستخدم إلى أي إعداد أو ملفات تحديث يدوية.
-
-- التحديث لا يبدأ إلا إذا كان المستخدم في الخمول (لا جلسة Roblox/VPN نشطة).
-- يتم التحقق من بصمة SHA-256 للمثبّت قبل التثبيت.
-- ملفات التحديث لكل قناة: `feed/update-stable.json` (الإصدارات المستقرة) و
-  `feed/update-dev.json` (إصدارات التطوير التجريبية).
-'@
-    $needsReadme = $true
-    if ($existingReadme) {
-        try {
-            $currentReadme = [System.Text.Encoding]::UTF8.GetString(
-                [System.Convert]::FromBase64String(($existingReadme.content -replace '\s', '')))
-            $normalize = { param($text) ($text -replace "`r`n", "`n").Trim() }
-            if ((& $normalize $currentReadme) -eq (& $normalize $readme)) { $needsReadme = $false }
-        }
-        catch {
-            # If the existing README cannot be decoded, rewrite it below.
-        }
+# --- 4b. Mirror the manifest to the legacy update-feed repo --------------------------------
+$mirrorRawUrl = $null
+if (-not [string]::IsNullOrWhiteSpace($LegacyRepo) -and $LegacyRepo -ne $Repo) {
+    if ($LegacyRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+        throw "LegacyRepo must look like owner/name, got: $LegacyRepo"
     }
-    if ($needsReadme) {
-        Set-RepoFile -RepoPath $readmePath -Text $readme -Branch $defaultBranch `
-            -Message 'Update install and automatic-update instructions'
-        Write-Output 'Updated README.md with install/update instructions.'
+    $legacyInfo = Invoke-GitHub -Method GET -Path "/repos/$LegacyRepo" -AllowNotFound
+    if (-not $legacyInfo) {
+        Write-Warning "Legacy feed repository $LegacyRepo not found; skipping mirror."
     }
-}
-catch {
-    Write-Warning "Could not check/add README.md: $($_.Exception.Message)"
+    else {
+        $legacyBranch = $legacyInfo.default_branch
+        if (-not $legacyBranch) { $legacyBranch = 'main' }
+        Set-RepoFile -RepoPath $feedRepoPath -Text $manifestText -Branch $legacyBranch `
+            -TargetRepo $LegacyRepo -Message "Mirror Roblox VPN $displayVersion ($Channel) update feed"
+        $legacyFile = Invoke-GitHub -Method GET -Path "/repos/$LegacyRepo/contents/$feedRepoPath`?ref=$legacyBranch"
+        $legacyText = [System.Text.Encoding]::UTF8.GetString(
+            [System.Convert]::FromBase64String(($legacyFile.content -replace '\s', ''))).TrimStart([char]0xFEFF)
+        $legacyManifest = $legacyText | ConvertFrom-Json
+        if ($legacyManifest.version -ne $displayVersion -or
+            $legacyManifest.sha256 -ne $expectedSha -or
+            $legacyManifest.url -ne $expectedUrl) {
+            throw 'The mirrored legacy feed file does not match the built manifest.'
+        }
+        $mirrorRawUrl = "https://raw.githubusercontent.com/$LegacyRepo/$legacyBranch/$feedRepoPath"
+        Write-Output "Mirrored feed/$manifestName to legacy repo $LegacyRepo (repository content verified)."
+    }
 }
 
 # --- 5. Anonymous verification -------------------------------------------------------------
@@ -360,6 +340,7 @@ Write-Output "Published Roblox VPN $displayVersion ($Channel)"
 Write-Output "Release page : https://github.com/$Repo/releases/tag/$tag"
 Write-Output "Installer    : $expectedUrl"
 Write-Output "Manifest     : $rawUrl"
+if ($mirrorRawUrl) { Write-Output "Legacy mirror: $mirrorRawUrl (older installations)" }
 Write-Output "SHA256       : $expectedSha"
 if ($Channel -eq 'dev') {
     Write-Output 'Dev channel: only development builds (version ends with -dev) are notified.'

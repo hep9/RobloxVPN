@@ -7,26 +7,32 @@
 ## كيف يصل التحديث؟
 
 المصدر الافتراضي **مدمج داخل التطبيق نفسه** (v2.5.0+): مستودع GitHub العام
-`hep9/RobloxVPN-Releases`.
+`hep9/RobloxVPN` — نفس مستودع الكود المصدري والإصدارات (كل شيء في صفحة واحدة).
 
 - التطبيق يقرأ الـ manifest الخاص بقناته من:
-  - stable: `https://raw.githubusercontent.com/hep9/RobloxVPN-Releases/main/feed/update-stable.json`
-  - dev: `https://raw.githubusercontent.com/hep9/RobloxVPN-Releases/main/feed/update-dev.json`
+  - stable: `https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-stable.json`
+  - dev: `https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-dev.json`
 - المثبّت ينزّل من أصول GitHub Releases:
-  `https://github.com/hep9/RobloxVPN-Releases/releases/download/v<version>/RobloxVPN-Setup-<version>.exe`.
+  `https://github.com/hep9/RobloxVPN/releases/download/v<version>/RobloxVPN-Setup-<version>.exe`.
 - **المستخدم لا يضبط شيئاً:** لا رابط، لا مجلد OneDrive، لا إعداد. يثبّت مرة واحدة من صفحة
   الإصدارات ثم تصل التحديثات تلقائياً.
-- المستودع **عام** (لازم ليتم التنزيل بدون توكن) ويحتوي فقط على المثبّتات وملفات
-  `feed/` و`README.md`. **لا كود مصدر ولا أسرار ولا مفاتيح VPN.**
+- المستودع **عام** (لازم ليتم التنزيل بدون توكن) ويحتوي على الكود المصدري (رخصة MIT)
+  والإصدارات وملفات `feed/` و`README.md`. **لا أسرار ولا مفاتيح VPN.**
 - قناتان منفصلتان: نسخة stable لا تقبل إلا manifest من قناة stable، ونسخة dev
   لا تقبل إلا dev. لا يوجد «اختيار ملف» يسمح بالخلط.
 - رابط التنزيل للمستخدمين (أحدث إصدار مستقر):
-  `https://github.com/hep9/RobloxVPN-Releases/releases/latest`
+  `https://github.com/hep9/RobloxVPN/releases/latest`
 
 > ملاحظة: `AppInfo.DefaultUpdateFeedBaseUrl` يحمل الرابط. لذلك **أي تعديل مستقبلي على
 > اسم المستودع/الحساب يتطلب بناءً جديداً** + تحديث السكربت (المتغير `-Repo`).
 > بديل للتجربة/الاستضافة الخاصة: ضبط `updateFeedUrl` في `settings.json` يتجاوز الافتراضي.
 > مجلد OneDrive القديم بقي كـ fallback فقط إن كان الافتراضي فارغاً (لا يُستخدم الآن).
+>
+> **ترحيل المستودع:** النسخ المثبّتة سابقاً تحمل رابط feed القديم
+> `hep9/RobloxVPN-Releases`. لذلك `build\publish-github.ps1` يكتب نفس الـmanifest (مع رابط
+> الأصل الجديد) في `feed/` بالمستودع الجديد **وأيضاً** في `hep9/RobloxVPN-Releases`
+> (`-LegacyRepo`، افتراضياً `hep9/RobloxVPN-Releases`). لا تحذف المستودع القديم قبل أن
+> تتحدّث النسخ المثبّتة عند الجميع. لتعطيل المرآة مرّر `-LegacyRepo ''`.
 
 ## تجربة المستخدم
 

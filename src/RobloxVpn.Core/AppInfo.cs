@@ -33,7 +33,7 @@ public static class AppInfo
     /// The publishing script (build\publish-github.ps1) keeps the feed files in sync.
     /// </summary>
     public const string DefaultUpdateFeedBaseUrl =
-        "https://raw.githubusercontent.com/hep9/RobloxVPN-Releases/main/feed/";
+        "https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/";
 
     private static string ReadVersion()
     {

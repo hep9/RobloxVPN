@@ -1,34 +1,64 @@
-# Roblox VPN — Isolated Roblox Sandbox for Windows
+# 🛡️ Roblox VPN — Isolated Roblox Sandbox for Windows
 
-An open-source (MIT) Windows application that runs the official Roblox Player and an
-optional built-in browser as a **separate local Windows account** (`RobloxEnv`), with
-network isolation enforced by **Windows Filtering Platform (WFP)** and a **WireGuard**
-tunnel.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/hep9/RobloxVPN?label=download&color=blue)](https://github.com/hep9/RobloxVPN/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6.svg)](#-requirements)
 
-> **Not affiliated with, endorsed by, or sponsored by Roblox Corporation.** "Roblox" is a
-> trademark of Roblox Corporation. Use of Roblox is governed by the Roblox Terms of Use,
-> and use of any VPN provider is governed by that provider's terms.
+> 🎮 **Run the official Roblox Player (and an optional built-in browser) as a separate local
+> Windows account (`RobloxEnv`)**, with its network locked down by **Windows Filtering
+> Platform (WFP)** and a **WireGuard** tunnel.
 
-## What it does
+**⭐ Open source (MIT) + 📦 every release in one place.** This repository is the full source
+code **and** the official download page — no hidden download repo.
 
-- Creates and manages a dedicated standard local account, `RobloxEnv`.
-- Runs Roblox (and an optional WebView2 browser) as `RobloxEnv` only.
-- When a protected session starts, the `RobloxVpnGuard` Windows service:
+---
+
+## ⬇️ Download & Install
+
+### 👉 [Download the latest stable release](https://github.com/hep9/RobloxVPN/releases/latest)
+
+The **Releases** section on this page hosts the installers. Pick the channel you need:
+
+| Channel | Who it's for | Where to find it |
+|---|---|---|
+| 🟢 **Stable** | Everyone | [Latest release](https://github.com/hep9/RobloxVPN/releases/latest) — version without a suffix |
+| 🟠 **Dev** | Testers only | [All releases](https://github.com/hep9/RobloxVPN/releases) — pre-release ending in `-dev` |
+
+1. 📥 Download `RobloxVPN-Setup-<version>.exe` and run it (administrator rights required).
+2. 🔏 The installer is not code-signed, so Windows SmartScreen may warn — choose
+   **More info → Run anyway**. You can verify the published SHA-256.
+3. 🧙 Follow the Setup wizard (account → VPN config → Roblox → optional default browser).
+4. 🚀 Press **Secure & Start Roblox**. Closing the apps or the launcher ends the session.
+
+> 🧩 **No VPN keys are included.** You import your own WireGuard `.conf` (for example from a
+> free Proton VPN plan) on each machine.
+
+📖 Step-by-step user guide (Arabic): [docs/USER_GUIDE.md](docs/USER_GUIDE.md) ·
+Distribution details: [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) ·
+Updates: [docs/UPDATES.md](docs/UPDATES.md)
+
+---
+
+## ✨ What it does
+
+- 🧑‍💻 Creates and manages a dedicated standard local account, `RobloxEnv`.
+- 🎮 Runs Roblox (and an optional WebView2 browser) as `RobloxEnv` only.
+- 🛡️ When a protected session starts, the `RobloxVpnGuard` Windows service:
   1. disables the environment account and stops leftover environment processes;
   2. starts a WireGuard tunnel (the tunnel service stays `Manual` and never autostarts);
   3. verifies the tunnel handshake and that the VPN exit country is allowed;
   4. installs per-account WFP filters so `RobloxEnv` can send TCP/UDP **only** through the
      tunnel interface, plus loopback-only permits needed by Roblox;
   5. re-enables `RobloxEnv` and marks the session `Active`.
-- While a session is active, DNS is allowed only through the tunnel. These DNS filters are
-  temporary (owned by the guard's WFP engine handle) and disappear if the guard stops, so
-  the host's DNS is not left blocked.
-- When the launcher closes, Roblox exits, the tunnel fails, the guard stops/crashes, or the
-  machine reboots with stale state, the guard cleans up: environment stopped, account
+- 🌐 While a session is active, DNS is allowed only through the tunnel. These DNS filters
+  are temporary (owned by the guard's WFP engine handle) and disappear if the guard stops,
+  so the host's DNS is not left blocked.
+- ♻️ When the launcher closes, Roblox exits, the tunnel fails, the guard stops/crashes, or
+  the machine reboots with stale state, the guard cleans up: environment stopped, account
   disabled, WFP filters removed, tunnel stopped, state cleared. A failed session is
   **fail-closed** for `RobloxEnv`.
 
-### Architecture at a glance
+### 🧭 Architecture at a glance
 
 ```
  Host user (administrator) — normal internet & LAN
@@ -48,65 +78,51 @@ tunnel.
 Detailed design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 [docs/SECURITY.md](docs/SECURITY.md).
 
-## Features
+---
 
-- Guided setup wizard: account/secret/settings/guard provisioning, WireGuard `.conf`
+## 🚀 Features
+
+- 🧙 **Guided setup wizard** — account/secret/settings/guard provisioning, WireGuard `.conf`
   import and normalization, VPN test, Roblox download/install, optional default-browser
   association.
-- WireGuard config normalization: splits `0.0.0.0/0, ::/0` into half-default routes
+- 🔧 **WireGuard config normalization** — splits `0.0.0.0/0, ::/0` into half-default routes
   (`0.0.0.0/1, 128.0.0.0/1, ::/1, 8000::/1`), adds `PersistentKeepalive = 25`, and keeps
   the provider's DNS first while appending public fallback DNS (`1.1.1.1, 1.0.0.1`).
   The guard rejects any config with a literal `/0` route.
-- Exit-country policy: activation fails if the VPN exit is in `forbiddenEgressCountries`
-  (default list: `SA, AE, KW, QA, BH, OM, YE, IQ, IR`; configurable in `settings.json`).
-- Single-instance launcher: launching the app again focuses the existing window.
-- Built-in automatic updates from GitHub Releases: the app reads the update feed for its
-  channel (stable/dev), verifies size and SHA-256, installs silently only on user request
-  and only while idle, then relaunches.
-- Optional built-in browser (`RobloxIsoBrowser`, WebView2) that can be registered as the
-  `RobloxEnv` default HTTP/HTTPS handler. Skip it and the account's normal default browser
-  is still covered by the same WFP isolation.
-- CLI with diagnostics and recovery commands (`status`, `guard-status`, `setup-info`,
-  `import-vpn`, `test-vpn`, `disarm`, `cleanup`, `wfp-hold`, `update-check`, …).
-- Bilingual English/Arabic installer and user guide.
+- 🌍 **Exit-country policy** — activation fails if the VPN exit is in
+  `forbiddenEgressCountries` (default list: `SA, AE, KW, QA, BH, OM, YE, IQ, IR`;
+  configurable in `settings.json`).
+- 🪟 **Single-instance launcher** — launching the app again focuses the existing window.
+- 🔄 **Built-in automatic updates** — the app reads `feed/update-stable.json` or
+  `feed/update-dev.json` from this repository, verifies size and SHA-256, installs silently
+  only on user request and only while idle, then relaunches.
+- 🌐 **Optional built-in browser** (`RobloxIsoBrowser`, WebView2) that can be registered as
+  the `RobloxEnv` default HTTP/HTTPS handler. Skip it and the account's normal default
+  browser is still covered by the same WFP isolation.
+- ⌨️ **CLI with diagnostics and recovery** — `status`, `guard-status`, `setup-info`,
+  `import-vpn`, `test-vpn`, `disarm`, `cleanup`, `wfp-hold`, `update-check`, …
+- 🌍 **Bilingual installer and guides** — English and Arabic (RTL) installer; user guide in Arabic.
+- 🧾 **Verifiable downloads** — every release ships with a `.sha256` file and an update
+  manifest containing the installer size and SHA-256.
 
-## Requirements
+---
 
-- Windows 10 version 2004+ or Windows 11, **x64**.
-- Administrator rights (the launcher requests elevation; the guard runs as LocalSystem).
-- A VPN provider that gives you a **WireGuard `.conf`** (for example the free plan of
+## 🖥️ Requirements
+
+- 🪟 Windows 10 version 2004+ or Windows 11, **x64**.
+- 👑 Administrator rights (the launcher requests elevation; the guard runs as LocalSystem).
+- 🔐 A VPN provider that gives you a **WireGuard `.conf`** (for example the free plan of
   Proton VPN). No VPN keys or configuration files are included in this repository or in
   the installer. Each user imports their own config.
-- Internet access during setup for prerequisites (the installer downloads .NET 8 Desktop
+- 📶 Internet access during setup for prerequisites (the installer downloads .NET 8 Desktop
   Runtime and the VC++ 2015–2022 x64 redistributable only when missing; it embeds the
   WireGuard MSI and the WebView2 bootstrapper).
-- A Roblox account. The setup wizard downloads and runs the official Roblox installer
+- 🎮 A Roblox account. The setup wizard downloads and runs the official Roblox installer
   inside `RobloxEnv`.
 
-## Install (end users)
+---
 
-Download the latest stable installer from:
-
-**https://github.com/hep9/RobloxVPN-Releases/releases/latest**
-
-- Use only the **stable** channel. `-dev` builds are pre-releases for testing.
-- The installer is not code-signed, so Windows SmartScreen may warn. Choose
-  **More info → Run anyway** and verify the published SHA-256 if you want.
-- After installation, open **Roblox VPN** from the Start menu / desktop shortcut. If setup
-  is incomplete, the Setup wizard opens:
-  1. **Automatic provisioning** — account, DPAPI secret, settings, guard service.
-  2. **VPN** — download a WireGuard config from your provider and import it. The wizard
-     normalizes and tests it.
-  3. **Roblox** — download/install the official Roblox Player as `RobloxEnv`.
-  4. **Default browser** — optional; choose Settings → Apps → Default apps as `RobloxEnv`.
-- Press **Secure & Start Roblox** (or open the browser once the session is active).
-  Closing the apps or the launcher stops the session and removes the isolation.
-
-Step-by-step user guide (Arabic): [docs/USER_GUIDE.md](docs/USER_GUIDE.md). Distribution
-details (Arabic): [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) and update channel details:
-[docs/UPDATES.md](docs/UPDATES.md).
-
-## Build from source
+## 🛠️ Build from source
 
 Prerequisites:
 
@@ -125,7 +141,7 @@ dotnet build src\RobloxVPN.sln -c Release
 The build output is written under `src\*\bin\Release\net8.0-windows\`. A known `MSB3277`
 warning from `RobloxIsoBrowser` (WindowsBase) is unrelated and does not mean failure.
 
-### Build an installer
+### 📦 Build an installer
 
 ```powershell
 # dev build (local, channel "dev")
@@ -139,43 +155,55 @@ Outputs go to `dist\dev\` or `dist\release\` as `RobloxVPN-Setup-<version>.exe` 
 `.sha256` file and the channel manifest (`update-dev.json` / `update-stable.json`).
 `stage\` and `dist\` are build outputs and are not committed.
 
-### Publish a release (maintainers)
+### 📤 Publish a release (maintainers)
 
-`build\publish-github.ps1` builds the installer, creates/updates a GitHub Release, uploads
-the asset, and commits the update manifest to `hep9/RobloxVPN-Releases`. It reads a GitHub
-token from `-Token`, `GITHUB_TOKEN`, `GH_TOKEN`, or the user environment variable and never
-stores it in the repository. Users' installed apps then see the update automatically via
-the built-in feed URL in `AppInfo.DefaultUpdateFeedBaseUrl`.
+`build\publish-github.ps1` builds the installer, creates/updates a GitHub Release in this
+repository, uploads the asset, and commits the update manifest to
+`feed/update-stable.json` or `feed/update-dev.json` on `main`. It reads a GitHub token
+from `-Token`, `GITHUB_TOKEN`, `GH_TOKEN`, or the user environment variable and never
+stores it in the repository. The built-in update feed URL is:
+
+```
+https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/
+```
+
+The script also mirrors the manifest to the legacy `hep9/RobloxVPN-Releases` repository so
+installations built before the move keep receiving updates; the manifest in both places
+points at the installer asset in this repository.
 
 ```powershell
 $env:GITHUB_TOKEN = "<your-token>"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build\publish-github.ps1 -Version 2.5.9 -Channel release
 ```
 
-> Maintainers: publishing a release is a deliberate, explicit action. Do not publish a new
-> release or feed from CI or by accident; the release repository is the update channel for
-> all existing installations.
+> ⚠️ Maintainers: publishing a release is a deliberate, explicit action. Do not publish a new
+> release or feed from CI or by accident; the feed is the update channel for all existing
+> installations.
 
-## Tests
+---
+
+## 🧪 Tests
 
 The test scripts are elevated PowerShell scripts that exercise the real guard, WFP and
 tunnel on a machine where the app is installed and a valid WireGuard config exists.
 
-- `tests/Test-FailClosed.ps1` — low-level WFP fail-closed check: environment egress works
+- 🧱 `tests/Test-FailClosed.ps1` — low-level WFP fail-closed check: environment egress works
   through the tunnel, fails when the tunnel stops, while host gateway internet/DNS/HTTPS/LAN
   keep working.
-- `tests/Test-Isolation.ps1` — full guard lifecycle: idle, protected session, normal stop,
+- 🔁 `tests/Test-Isolation.ps1` — full guard lifecycle: idle, protected session, normal stop,
   owner kill, tunnel stop, adapter disable, service stop, guard kill + SCM restart, and
   `RobloxEnv` loopback IPC.
-- `tests/Test-Setup.ps1` — setup snapshot, idempotent provisioning, config normalization,
+- ⚙️ `tests/Test-Setup.ps1` — setup snapshot, idempotent provisioning, config normalization,
   Roblox installer download, association probe.
-- `tests/Test-AssociationFlow.ps1` — environment browser association begin/finish flow.
+- 🌐 `tests/Test-AssociationFlow.ps1` — environment browser association begin/finish flow.
 
-**Never run these tests during a live Roblox/browser session**; they stop and restart the
+**⚠️ Never run these tests during a live Roblox/browser session**; they stop and restart the
 guard, tunnel and environment account. They also need a working VPN config. Details and
 known gaps: [docs/TESTING.md](docs/TESTING.md).
 
-## Repository layout
+---
+
+## 📁 Repository layout
 
 | Path | Contents |
 |---|---|
@@ -189,6 +217,7 @@ known gaps: [docs/TESTING.md](docs/TESTING.md).
 | `scripts/` | Service install/repair/uninstall, environment setup, update helper |
 | `tests/` | Elevated PowerShell end-to-end and WFP tests |
 | `docs/` | Architecture, security, setup, testing, troubleshooting, update docs, user guide |
+| `feed/` | Update manifests read by the installed app (`update-stable.json`, `update-dev.json`) |
 | `third_party/` | MIT-licensed AudioDeviceCmdlets module and license |
 | `vendor/` | Unmodified redistributables used by packaging: WireGuard MSI, wgcf, WebView2 bootstrapper |
 
@@ -203,46 +232,51 @@ Runtime/install paths:
 | `C:\ProgramData\RobloxVPN\state\` | Session state, heartbeats, IPC files |
 | `C:\ProgramData\RobloxVPN\logs\app.log` | Application/guard log |
 
-## Security model and known limitations
+---
+
+## 🔐 Security model and known limitations
 
 This is an account + WFP + WireGuard isolation, **not a VM**. Read
 [docs/SECURITY.md](docs/SECURITY.md) for the full threat model.
 
-- **Host internet goes through the VPN while a session is active.** WireGuard's
+- 🌐 **Host internet goes through the VPN while a session is active.** WireGuard's
   half-default routes are machine-wide. LAN on-link traffic stays direct, and Windows
   Firewall profile defaults are never changed to Block. The host's internet is never
   blocked by a global firewall rule.
-- **DNS is global while active.** Windows DNS Client sends DNS as SYSTEM, so WFP cannot
+- 🧭 **DNS is global while active.** Windows DNS Client sends DNS as SYSTEM, so WFP cannot
   match it to `RobloxEnv`; DNS is therefore allowed only via the tunnel while active. If
   the guard dies, temporary DNS filters vanish and host DNS is restored; persistent
   `RobloxEnv` filters remain fail-closed until recovery.
-- **ICMP is not per-account-filtered.** WFP attributes ICMP echo to SYSTEM; Roblox and
+- 📡 **ICMP is not per-account-filtered.** WFP attributes ICMP echo to SYSTEM; Roblox and
   WebView2 do not need ICMP. A hostile process inside `RobloxEnv` could theoretically
   exfiltrate via ICMP; this is outside the threat model.
-- **A local administrator is trusted.** Any administrator can change services, WFP, files
+- 👑 **A local administrator is trusted.** Any administrator can change services, WFP, files
   or drivers. This is not a defense against a malicious local admin, kernel compromise,
   malware running as SYSTEM, or a malicious VPN provider.
-- **File-system isolation is ACL-based**, not a VM. `RobloxEnv` can read world-readable
+- 📂 **File-system isolation is ACL-based**, not a VM. `RobloxEnv` can read world-readable
   files (for example on shared drives); it cannot read the host user's profile or
   `C:\ProgramData\RobloxVPN` secrets (SYSTEM/Administrators ACLs).
-- **Voice chat / audio:** the environment account uses the Windows default audio devices.
+- 🎙️ **Voice chat / audio:** the environment account uses the Windows default audio devices.
   Audio cut-outs in `RobloxEnv` voice chat were reported with some microphone setups while
   using the default device; custom audio-device selection is intentionally not wired into
   launching Roblox. See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
-- **Not yet proven on a clean machine.** Install, upgrade and uninstall paths were tested
+- 🧪 **Not yet proven on a clean machine.** Install, upgrade and uninstall paths were tested
   extensively on the development machine, including a simulated uninstall/reinstall cycle,
   but a completely fresh Windows installation without .NET, WireGuard, WebView2, the
   `RobloxEnv` account and Roblox has not been exercised end-to-end yet. Do that before
   broad distribution.
-- **Real reboots, long-running stability, third-party security software and penetration
-  testing** are not fully covered. See [docs/TESTING.md](docs/TESTING.md#not-tested--open-items).
-- The installer is unsigned (SmartScreen warning). Code signing requires a certificate.
-- .NET 8 reached end of support in November 2026; the projects still target `net8.0-windows`.
+- 🕰️ **Real reboots, long-running stability, third-party security software and penetration
+  testing** are not fully covered. See
+  [docs/TESTING.md](docs/TESTING.md#not-tested--open-items).
+- 📝 The installer is unsigned (SmartScreen warning). Code signing requires a certificate.
+- ⏳ .NET 8 reached end of support in November 2026; the projects still target `net8.0-windows`.
   Upgrading to .NET 10 LTS is a planned follow-up.
-- No automatic endpoint fallback is performed during an active session; the setup wizard /
+- 🔀 No automatic endpoint fallback is performed during an active session; the setup wizard /
   `test-vpn` try alternative endpoints from `# RobloxVPN endpoint alternatives:` comments.
 
-## Recovery
+---
+
+## 🆘 Recovery
 
 ```powershell
 $cli = 'C:\Program Files\RobloxVPN\Cli\RobloxVpn.Cli.exe'
@@ -255,11 +289,11 @@ $cli = 'C:\Program Files\RobloxVPN\Cli\RobloxVpn.Cli.exe'
 Restart-Service RobloxVpnGuard   # startup recovery runs automatically
 ```
 
-- The legacy `scripts\Set-KillSwitch.ps1` is restore-only: `-Mode Arm` refuses to run. It
+- 🧯 The legacy `scripts\Set-KillSwitch.ps1` is restore-only: `-Mode Arm` refuses to run. It
   restores host firewall/DNS left by old versions and then calls `RobloxVpn.Cli.exe cleanup`.
-- If host networking looks blocked, stop `WireGuardTunnel$RobloxVPN` and check that
+- 🔌 If host networking looks blocked, stop `WireGuardTunnel$RobloxVPN` and check that
   `AllowedIPs` is split into `/1` routes, not `/0`.
-- Verify global firewall profiles stay healthy:
+- ✅ Verify global firewall profiles stay healthy:
   ```powershell
   Get-NetFirewallProfile | Select-Object Name,DefaultOutboundAction   # Allow
   Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue # empty
@@ -267,48 +301,62 @@ Restart-Service RobloxVpnGuard   # startup recovery runs automatically
 
 More: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-## Documentation
+---
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, session protocol, WFP details, routing, monitoring.
-- [docs/SECURITY.md](docs/SECURITY.md) — threat model, guarantees, tradeoffs, residual risks.
-- [docs/SETUP.md](docs/SETUP.md) — rebuild, manual deploy, WireGuard config preparation, verification.
-- [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) — installer, wizard, packaging, distribution safety.
-- [docs/UPDATES.md](docs/UPDATES.md) — automatic GitHub update channel and publishing.
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — end-user guide (Arabic).
-- [docs/TESTING.md](docs/TESTING.md) — how to run tests, expectations, open items.
-- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — health checks, recovery, common failures.
-- [docs/RESEARCH_AND_DECISIONS.md](docs/RESEARCH_AND_DECISIONS.md) — design research and rejected approaches.
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — third-party components and licenses.
+## 📚 Documentation
 
-## Contributing
+- 🏗️ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, session protocol, WFP details, routing, monitoring.
+- 🔐 [docs/SECURITY.md](docs/SECURITY.md) — threat model, guarantees, tradeoffs, residual risks.
+- ⚙️ [docs/SETUP.md](docs/SETUP.md) — rebuild, manual deploy, WireGuard config preparation, verification.
+- 📦 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) — installer, wizard, packaging, distribution safety.
+- 🔄 [docs/UPDATES.md](docs/UPDATES.md) — automatic GitHub update channel and publishing.
+- 📖 [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — end-user guide (Arabic).
+- 🧪 [docs/TESTING.md](docs/TESTING.md) — how to run tests, expectations, open items.
+- 🧰 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — health checks, recovery, common failures.
+- 🧠 [docs/RESEARCH_AND_DECISIONS.md](docs/RESEARCH_AND_DECISIONS.md) — design research and rejected approaches.
+- 📜 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — third-party components and licenses.
+
+---
+
+## 🤝 Contributing
 
 Issues and pull requests are welcome. Please:
 
-- never commit VPN configs (`.conf`), `settings.json`, DPAPI secrets, logs, installer
+- 🚫 never commit VPN configs (`.conf`), `settings.json`, DPAPI secrets, logs, installer
   binaries, `bin/`, `obj/`, `stage/`, `dist/`, or machine-specific test evidence;
-- keep changes to the isolation/guard code covered by the tests in `tests/` and update the
+- 🧪 keep changes to the isolation/guard code covered by the tests in `tests/` and update the
   relevant docs;
-- report security problems privately through GitHub's **Security** → **Report a
+- 🔒 report security problems privately through GitHub's **Security** → **Report a
   vulnerability** advisory flow rather than a public issue.
 
-## License
+---
+
+## 📄 License
 
 MIT — see [LICENSE](LICENSE). Third-party components are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## نبذة بالعربية
+> ⚖️ **Not affiliated with, endorsed by, or sponsored by Roblox Corporation.** "Roblox" is a
+> trademark of Roblox Corporation. Use of Roblox is governed by the Roblox Terms of Use,
+> and use of any VPN provider is governed by that provider's terms.
+
+---
+
+## 🌍 نبذة بالعربية
 
 **Roblox VPN** مشروع مفتوح المصدر (رخصة MIT) يشغّل Roblox الرسمي داخل حساب Windows محلي
 منفصل اسمه `RobloxEnv`، ويؤمّن اتصاله عبر نفق WireGuard مع عزل شبكي على مستوى الحساب
 باستخدام Windows Filtering Platform (WFP). يتكوّن من مشغّل WinForms، واجهة CLI، خدمة حارس
 `RobloxVpnGuard`، ومتصفح داخلي اختياري (WebView2).
 
-- الحماية تعمل فقط أثناء جلسة نشطة: حساب `RobloxEnv` يكون معطّلاً في الخمول، وخدمة النفق
+- ⬇️ **التحميل:** كل الإصدارات على نفس صفحة المشروع:
+  <https://github.com/hep9/RobloxVPN/releases/latest>
+- 📦 **الكود المصدري + الإصدارات + قناة التحديث في مستودع واحد** — لا يوجد مستودع تحميل منفصل.
+- 🛡️ الحماية تعمل فقط أثناء جلسة نشطة: حساب `RobloxEnv` يكون معطّلاً في الخمول، وخدمة النفق
   `Manual` ولا تبدأ مع الإقلاع، وفلاتر WFP تُزال تلقائياً عند الإغلاق أو الفشل.
-- إنترنت المضيف وشبكته المحلية لا يُحجبان بقفل جدار حماية عام. أثناء الجلسة يمر إنترنت
+- 🌐 إنترنت المضيف وشبكته المحلية لا يُحجبان بقفل جدار حماية عام. أثناء الجلسة يمر إنترنت
   الجهاز عبر النفق (بسبب مسارات WireGuard النصفية) ويمر DNS عبر النفق فقط.
-- لا يحتوي المشروع أو المثبّت أي مفاتيح VPN أو أسرار؛ كل مستخدم يستورد إعداد WireGuard
+- 🔑 لا يحتوي المشروع أو المثبّت أي مفاتيح VPN أو أسرار؛ كل مستخدم يستورد إعداد WireGuard
   الخاص به، ويُخزَّن محلياً بصلاحيات SYSTEM/Administrators.
-- التوزيع الرسمي (نسخة stable): <https://github.com/hep9/RobloxVPN-Releases/releases/latest>
-- للبناء من المصدر: `dotnet build src\RobloxVPN.sln -c Release` بعد تثبيت .NET 8 SDK.
-- تفاصيل أكثر في مجلد [docs](docs/). المشروع غير تابع لشركة Roblox Corporation.
+- 🛠️ للبناء من المصدر: `dotnet build src\RobloxVPN.sln -c Release` بعد تثبيت .NET 8 SDK.
+- 📚 تفاصيل أكثر في مجلد [docs](docs/). المشروع غير تابع لشركة Roblox Corporation.
