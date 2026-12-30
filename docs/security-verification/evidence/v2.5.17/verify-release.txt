@@ -1,0 +1,26 @@
+﻿[19:39:05] Repository: hep9/RobloxVPN; mirror: ; CLI: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Cli\bin\Release\net10.0-windows\RobloxVpn.Cli.dll
+[19:39:05] === feed verification: main ===
+[19:39:06]   update-stable.json: version=2.5.17 keyId=rvpn-26b7af5c expiresUtc=2027-06-28T16:<ipv6>35Z signature=present
+[19:39:06] PASS: main/update-stable.json: Ed25519 manifest signature verifies with the pinned key
+[19:39:16]   asset: https://github.com/hep9/RobloxVPN/releases/download/v2.5.17/RobloxVPN-Setup-2.5.17.exe size=10889398 sha256=d4d5d8df36fe591ab7139aefafbce08dbe8fd3f82c141bd9610894933c2842f2
+[19:39:16] PASS: main/update-stable.json: installer SHA-256 matches the signed manifest
+[19:39:16] PASS: main/update-stable.json: installer size matches the signed manifest
+[19:39:16] PASS: main/update-stable.json: signed asset URL points at the matching version
+[19:39:17] PASS: main/update-stable.json: published .sha256 asset matches the signed manifest hash
+[19:39:18] PASS: main/update-stable.json: provenance signature verifies with the pinned Ed25519 key
+[19:39:18] PASS: main/update-stable.json: signed provenance binds the installer hash and version
+[19:39:18] PASS: main/update-stable.json: stable provenance has sourceDirty=false (built from a clean commit)
+[19:39:18] PASS: main/update-stable.json: provenance records a source commit (070c0871add42c9c61a52a5c7a866d2b87f52525)
+[19:39:19]   update-dev.json: version=2.5.18-dev keyId=rvpn-26b7af5c expiresUtc=2027-06-28T16:<ipv6>09Z signature=present
+[19:39:19] PASS: main/update-dev.json: Ed25519 manifest signature verifies with the pinned key
+[19:39:29]   asset: https://github.com/hep9/RobloxVPN/releases/download/v2.5.18-dev/RobloxVPN-Setup-2.5.18-dev.exe size=10889075 sha256=a9620d767e26cafb60cec6b3639cd5a3fba626a01a0ec5875b86b299c30edaa2
+[19:39:29] PASS: main/update-dev.json: installer SHA-256 matches the signed manifest
+[19:39:29] PASS: main/update-dev.json: installer size matches the signed manifest
+[19:39:29] PASS: main/update-dev.json: signed asset URL points at the matching version
+[19:39:29] PASS: main/update-dev.json: published .sha256 asset matches the signed manifest hash
+[19:39:31] PASS: main/update-dev.json: provenance signature verifies with the pinned Ed25519 key
+[19:39:31] PASS: main/update-dev.json: signed provenance binds the installer hash and version
+[19:39:31] PASS: main/update-dev.json: provenance records a source commit (070c0871add42c9c61a52a5c7a866d2b87f52525)
+[19:39:31] RESULT: PASS (17 checks, 0 failures, 0 notes)
+[19:39:31] Evidence: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\reports\release-verification\20261230-193905
+

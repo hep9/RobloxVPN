@@ -5,13 +5,19 @@
 user's request and removed from the publish/verify pipeline (`-LegacyRepo` and `-MirrorRepo`
 default to empty). Release verification now checks only `hep9/RobloxVPN`. Rows below dated
 before this update mention mirror checks that ran at the time.
-**Latest release run (2026-12-30):** v2.5.16 (stable) + v2.5.17-dev (dev) — see
-[docs/security-verification/v2.5.16.md](security-verification/v2.5.16.md) and
-[docs/security-verification/v2.5.17-dev.md](security-verification/v2.5.17-dev.md). Partial:
+**Latest release run (2026-12-30):** v2.5.17 (stable) + v2.5.18-dev (dev) — see
+[docs/security-verification/v2.5.17.md](security-verification/v2.5.17.md) and
+[docs/security-verification/v2.5.18-dev.md](security-verification/v2.5.18-dev.md). Partial:
 non-admin suite green (build, syntax, 24/0/1 security unit tests, Authenticode self-test,
 verify-release 17/17); the session was not elevated and the candidate was not installed locally,
-so the installed-candidate check and the elevated suites are NOT TESTED.
-**Previous release run (2026-12-30):** v2.5.15 (stable) + v2.5.16-dev (dev) — see
+so the installed-candidate check, the elevated suites and a real protected Roblox launch are
+NOT TESTED. This run includes the update-button colour fix (never green without an update),
+guard/launch resilience hardening and a Roblox-launch diagnostics file.
+**Previous release run (2026-12-30):** v2.5.16 (stable) + v2.5.17-dev (dev) — see
+[docs/security-verification/v2.5.16.md](security-verification/v2.5.16.md) and
+[docs/security-verification/v2.5.17-dev.md](security-verification/v2.5.17-dev.md). Partial:
+non-admin suite green; installed-candidate check and elevated suites NOT TESTED.
+**Earlier release run (2026-12-30):** v2.5.15 (stable) + v2.5.16-dev (dev) — see
 [docs/security-verification/v2.5.15.md](security-verification/v2.5.15.md) and
 [docs/security-verification/v2.5.16-dev.md](security-verification/v2.5.16-dev.md). Partial: the free
 VPN provider stopped answering WireGuard handshakes mid-run, blocking the elevated re-run after
@@ -24,7 +30,11 @@ result and does not convert NOT TESTED items into PASS). Later on 2026-12-30 he 
 the installed 2.5.16-dev still showed the old UI while the screenshots came from the updated
 source, and that the update button stayed disabled for several releases; both are addressed in
 v2.5.16 / v2.5.17-dev (user-reported; the new builds had not yet been tested hands-on at
-publication time).
+publication time). He then tested v2.5.17-dev hands-on and called the new UI excellent, but
+reported the update button staying green without an update; he also reported another tester who
+repeatedly gets a Roblox launch message after updates (exact message not captured). The green
+button is fixed in v2.5.17 / v2.5.18-dev; the Roblox launch hardening in that pair is a
+code-level reliability change awaiting hands-on confirmation.
 **Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
 with reproducible evidence. This table never converts an untested scenario into a PASS based on
 code inspection.

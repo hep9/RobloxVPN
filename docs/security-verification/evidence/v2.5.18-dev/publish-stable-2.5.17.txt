@@ -1,0 +1,24 @@
+﻿WARNING: Publishing an unsigned STABLE release because -AllowUnsignedStable was explicitly passed. The Ed25519-signed 
+manifest + provenance still protect integrity, but SmartScreen will not show a verified publisher.
+WARNING: Stable installer is NOT Authenticode signed (explicit -AllowUnsignedStable); publishing with the signed 
+Ed25519 manifest and provenance only.
+Manifest signed with key rvpn-26b7af5c, expires 2027-06-28T16:<ipv6>35Z.
+Prepared 2.5.17 (release): 10.4 MB, SHA256 d4d5d8df36fe591ab7139aefafbce08dbe8fd3f82c141bd9610894933c2842f2
+Provenance signed with key rvpn-26b7af5c (sourceCommit 070c0871add42c9c61a52a5c7a866d2b87f52525, dirty=False).
+Authenticated as GitHub user: hep9
+Created release v2.5.17 (id 504215181).
+  uploaded RobloxVPN-Setup-2.5.17.exe (10.4 MB)
+  uploaded RobloxVPN-Setup-2.5.17.exe.sha256 (0 MB)
+  uploaded RobloxVPN-Setup-2.5.17.exe.provenance.json (0 MB)
+  uploaded RobloxVPN-Setup-2.5.17.exe.provenance.json.sig.json (0 MB)
+Updated feed/update-stable.json on main (repository content verified).
+Anonymous verification passed: manifest and installer are public and match.
+
+Published Roblox VPN 2.5.17 (release)
+Release page : https://github.com/hep9/RobloxVPN/releases/tag/v2.5.17
+Installer    : https://github.com/hep9/RobloxVPN/releases/download/v2.5.17/RobloxVPN-Setup-2.5.17.exe
+Manifest     : https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-stable.json
+SHA256       : d4d5d8df36fe591ab7139aefafbce08dbe8fd3f82c141bd9610894933c2842f2
+Stable channel download link for users: https://github.com/hep9/RobloxVPN/releases/latest
+Installed apps on this channel see "ظٹظˆط¬ط¯ طھط­ط¯ظٹط« ط¬ط¯ظٹط¯" within about a minute (60s poll).
+

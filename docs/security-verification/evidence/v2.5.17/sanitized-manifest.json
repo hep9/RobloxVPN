@@ -1,0 +1,54 @@
+﻿{
+    "generatedUtc":  "2026-12-30T16:39:37Z",
+    "note":  "Automated redaction is best-effort; human review is required before publication. Raw packet captures are excluded.",
+    "copied":  [
+                   {
+                       "source":  "authenticode-selftest.txt",
+                       "output":  "authenticode-selftest.txt",
+                       "outputSha256":  "0dedd9c7cf8e7d1db0a18a2e76ff7ac2e55f6c2b452b5607012db543aee3f0e6"
+                   },
+                   {
+                       "source":  "dotnet-build.txt",
+                       "output":  "dotnet-build.txt",
+                       "outputSha256":  "f1260ed451c392f02e426ec4f87265b03e1fb22f1778d09315ce0a1634146bf1"
+                   },
+                   {
+                       "source":  "package-dev-2.5.18-dev.txt",
+                       "output":  "package-dev-2.5.18-dev.txt",
+                       "outputSha256":  "d3c877f5e60ed1a8217778613f79f76b082e9610d043765c4b8ceb9cf7a329f7"
+                   },
+                   {
+                       "source":  "package-stable-2.5.17.txt",
+                       "output":  "package-stable-2.5.17.txt",
+                       "outputSha256":  "b487bdcdcc826abccdeab08b85529df75e454dd8a5b70dd0e945c2e635e22f4c"
+                   },
+                   {
+                       "source":  "powershell-syntax.txt",
+                       "output":  "powershell-syntax.txt",
+                       "outputSha256":  "c2924d6320b3f002c531a35043fb1ce60666ca1b925fdfd231ba09032c7f88f1"
+                   },
+                   {
+                       "source":  "publish-dev-2.5.18-dev.txt",
+                       "output":  "publish-dev-2.5.18-dev.txt",
+                       "outputSha256":  "dddd51685d3d33374ccbaceec613072c6706e926d1347d6d41564b8079a9b54a"
+                   },
+                   {
+                       "source":  "publish-stable-2.5.17.txt",
+                       "output":  "publish-stable-2.5.17.txt",
+                       "outputSha256":  "7840f566a66b8e0a03bb89bf27c80f4e000156c647c8dbc4a76ebce50230ff95"
+                   },
+                   {
+                       "source":  "security-unit-nonadmin.txt",
+                       "output":  "security-unit-nonadmin.txt",
+                       "outputSha256":  "7ee832721a693426c7eb99d1d6e95c4aca612bff253c65cc23a48934654ea280"
+                   },
+                   {
+                       "source":  "verify-release.txt",
+                       "output":  "verify-release.txt",
+                       "outputSha256":  "585d4f42e13225528c2479d1d8c37eb373a236b4896a73e6d489fcc6f32b989e"
+                   }
+               ],
+    "excludedBinaryOrOther":  [
+
+                              ]
+}
