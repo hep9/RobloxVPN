@@ -13,7 +13,7 @@ two test-harness fixes (`92735ba`).
 **User testing / maintainer testimony (2026-12-30):** the project owner tested the latest
 version (v2.5.15 / v2.5.16-dev) hands-on and reported it worked very well with no issues; across
 the whole project history and every update he never had to create a new account, and the program
-kept his account hidden from the Saudi internet 100% (user-reported experience — not an
+kept his account hidden from the Gulf internet 100% (user-reported experience — not an
 independently measured result and does not convert NOT TESTED items into PASS).
 **Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
 with reproducible evidence. This table never converts an untested scenario into a PASS based on
