@@ -533,7 +533,10 @@ function Invoke-TamperScenario {
         if (-not $a) { $preconditionFailed = $true; $note = 'guard did not reach Active (WFP permit run); firewall + wfp-delete sub-scenarios passed, wfp-permit NOT TESTED'; return }
         $owner = $a.Owner
         Check ($a.Status.phase -eq 'Active' -and $a.Status.filterCount -eq 18) 'Tamper(wfp-permit): guard Active with 18 filters'
-        $tamperOutput = (& $CliExe wfp-tamper 4 permit 2>&1) -join "`n"
+        # Filter index 2 is UserBlockTcpV4 (the first BLOCK spec). Index 4 is a loopback
+        # PERMIT, which wfp-tamper permit rejects ("Only block filters ..."); use a block
+        # filter so the permit replacement is a real action tamper.
+        $tamperOutput = (& $CliExe wfp-tamper 2 permit 2>&1) -join "`n"
         $tamperExit = $LASTEXITCODE
         Log ('  wfp-tamper permit output: ' + $tamperOutput)
         Check ($tamperExit -eq 0) 'Tamper(wfp-permit): wfp-tamper permit command succeeded'
@@ -583,7 +586,7 @@ function Invoke-BlackholeScenario {
     $owner = $null
     $wg = Join-Path $env:ProgramFiles 'WireGuard\wg.exe'
     $iface = [string]$settings.tunnelInterface
-    $peerKey = $null; $originalEndpoint = $null; $endpointChanged = $false
+    $peerKey = $null; $originalEndpoint = $null; $endpointChanged = $false; $rollbackRule = $null
     try {
         Log '=== Scenario 4: WireGuard peer endpoint blackhole (in-memory wg set to TEST-NET-1) while the interface stays Up ==='
         if (-not (Test-Path -LiteralPath $wg)) {
@@ -609,6 +612,11 @@ function Invoke-BlackholeScenario {
         # peer endpoint in memory instead: the on-disk config is untouched, Wintun/service stay Up,
         # and packets go to TEST-NET-1 where no WireGuard server answers.
         $dump = @(& $wg show $iface dump 2>&1)
+        $listenPort = $null
+        if ($dump.Count -gt 0) {
+            $ifaceFields = ("$($dump[0])").Trim() -split '\s+'
+            if ($ifaceFields.Count -ge 3) { $listenPort = $ifaceFields[2] }
+        }
         $peerFields = $null
         foreach ($line in $dump) {
             $f = ("$line").Trim() -split '\s+'
@@ -621,12 +629,29 @@ function Invoke-BlackholeScenario {
         $peerKey = $peerFields[0]
         $originalEndpoint = $peerFields[2]
         Log ("  active peer {0} endpoint {1}; redirecting in-memory to 192.0.2.1:51820 (TEST-NET-1)" -f $peerKey, $originalEndpoint)
+        # WireGuard 'roams' the peer endpoint back to the old server as soon as ANY
+        # authenticated packet arrives from it, which silently undoes a plain wg-set
+        # blackhole. Block inbound UDP to our listen port first so the old server's
+        # replies cannot arrive, then the peer endpoint stays at 192.0.2.1 (dead path)
+        # while the Wintun adapter and tunnel service remain Up.
+        if ($listenPort -match '^\d+$') {
+            $rollbackRule = "RobloxVPN-Retest-Blackhole-$PID"
+            try { Remove-NetFirewallRule -DisplayName $rollbackRule -ErrorAction SilentlyContinue } catch { }
+            New-NetFirewallRule -DisplayName $rollbackRule -Direction Inbound -Protocol UDP -LocalPort ([int]$listenPort) -Action Block -Profile Any | Out-Null
+            Log ("  added temporary inbound UDP block on local port {0} (rule {1}) to keep the endpoint blackholed" -f $listenPort, $rollbackRule)
+            Start-Sleep -Milliseconds 800
+        }
+        else {
+            Log '  WARNING: could not read the WireGuard listen port; endpoint roaming may undo the blackhole'
+        }
         $setOut = @(& $wg set $iface peer $peerKey endpoint '192.0.2.1:51820' 2>&1)
         Log ('  wg set exit=' + $LASTEXITCODE + ' output=' + ($setOut -join ' '))
         if ($LASTEXITCODE -ne 0) { $note = 'wg set endpoint failed'; return }
         $endpointChanged = $true
 
         Start-Sleep -Seconds 2
+        $endpointAfter = @(& $wg show $iface endpoints 2>&1) -join ' '
+        Log ("  endpoint after wg set +2s: {0}" -f $endpointAfter)
         $svc2 = Get-Service -Name $tunnelService -ErrorAction SilentlyContinue
         $adapter2 = Get-NetAdapter -Name $iface -ErrorAction SilentlyContinue
         Check ($svc2 -and $svc2.Status -eq 'Running') 'Blackhole: WireGuard tunnel service is still Running during the blackhole'
@@ -651,6 +676,10 @@ function Invoke-BlackholeScenario {
     }
     catch { $note = $_.Exception.Message; Log ('ERROR: ' + $note) }
     finally {
+        if ($rollbackRule) {
+            try { Remove-NetFirewallRule -DisplayName $rollbackRule -ErrorAction SilentlyContinue } catch { }
+            Log ("  removed temporary inbound block rule {0}" -f $rollbackRule)
+        }
         if ($endpointChanged -and $peerKey -and $originalEndpoint) {
             try {
                 $tSvc = Get-Service -Name $tunnelService -ErrorAction SilentlyContinue
