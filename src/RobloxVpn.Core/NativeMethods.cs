@@ -582,6 +582,66 @@ public static class EnvironmentProcessManager
     }
 
     /// <summary>
+    /// Every Roblox client-side process that means "Roblox is still starting or updating"
+    /// (the game client, its bootstrapper/launcher/installer and the crash handler). The
+    /// launcher-wait logic must not treat "no RobloxPlayerBeta yet" as failure while one of
+    /// these is running — a Roblox self-update can take a while and then start the real
+    /// client by itself.
+    /// </summary>
+    public static int CountRobloxActivityProcesses(AppSettings settings)
+    {
+        int count = 0;
+        foreach (var info in GetManagedProcesses(settings))
+        {
+            if (info.Name.Equals("RobloxPlayerBeta", StringComparison.OrdinalIgnoreCase) ||
+                info.Name.Equals("RobloxPlayerLauncher", StringComparison.OrdinalIgnoreCase) ||
+                info.Name.Equals("RobloxPlayerInstaller", StringComparison.OrdinalIgnoreCase) ||
+                info.Name.Equals("RobloxCrashHandler", StringComparison.OrdinalIgnoreCase))
+                count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Kills RobloxPlayerBeta / RobloxCrashHandler processes owned by the environment account
+    /// that have no visible window. A previous failed launch can leave such a zombie behind;
+    /// the next launch then hands off to it (or fails SingleInstanceGuard) and never opens a
+    /// window. Only windowless processes are touched, so a real game window is never closed.
+    /// </summary>
+    public static int StopWindowlessRobloxProcesses(AppSettings settings)
+    {
+        int killed = 0;
+        foreach (var info in GetManagedProcesses(settings))
+        {
+            bool isClient = info.Name.Equals("RobloxPlayerBeta", StringComparison.OrdinalIgnoreCase);
+            bool isCrash = info.Name.Equals("RobloxCrashHandler", StringComparison.OrdinalIgnoreCase);
+            if (!isClient && !isCrash) continue;
+            try
+            {
+                bool windowed = false;
+                if (isClient)
+                {
+                    using var process = Process.GetProcessById(info.Id);
+                    windowed = process.MainWindowHandle != IntPtr.Zero;
+                    if (!windowed)
+                        windowed = NativeMethods.HasVisibleTopLevelWindow(info.Id, 60, 40);
+                }
+                if (windowed) continue;
+                using var victim = Process.GetProcessById(info.Id);
+                victim.Kill(entireProcessTree: isCrash);
+                killed++;
+            }
+            catch
+            {
+                // Process may already be gone.
+            }
+        }
+        if (killed > 0)
+            AppLogger.Info($"Stopped {killed} windowless Roblox process(es) before retry.");
+        return killed;
+    }
+
+    /// <summary>
     /// Kills Roblox client processes owned by the environment account. Used while the setup's
     /// Roblox installer runs (the guard is stopped there, so a client the installer launches
     /// would otherwise run without the VPN isolation).

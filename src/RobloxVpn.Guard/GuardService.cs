@@ -33,6 +33,7 @@ public sealed class GuardService : ServiceBase
     private DateTime _lastOwnerCheckUtc = DateTime.MinValue;
     private DateTime _lastIdleSweepUtc = DateTime.MinValue;
     private int _probeFailures;
+    private int _handshakeFailures;
     // Roblox re-adds its own logon auto-start entry (--launch-to-tray) on every run. It must
     // not survive into an interactive logon of RobloxEnv (the default-browser step runs with
     // the guard stopped), so it is removed from the profile hive while idle.
@@ -461,6 +462,7 @@ public sealed class GuardService : ServiceBase
                 _lastVpn = null;
                 _lastError = null;
                 _probeFailures = 0;
+                _handshakeFailures = 0;
                 _ownerPid = request.OwnerPid;
                 _ownerStartUtc = ownerStart;
                 _activeSinceUtc = DateTime.UtcNow;
@@ -633,17 +635,31 @@ public sealed class GuardService : ServiceBase
                     _lastTunnelCheckUtc = now;
                     string serviceStatus = await _vpn.GetServiceStatusAsync().ConfigureAwait(false);
                     bool adapter = _vpn.IsAdapterUp();
-                    if (serviceStatus != "Running" || !adapter)
+                    ulong luid = (serviceStatus == "Running" && adapter)
+                        ? WfpIsolation.TryGetInterfaceLuid(_settings.TunnelInterface) : 0UL;
+                    if (serviceStatus != "Running" || !adapter || luid == 0 || luid != (ulong)_tunnelLuid)
                     {
-                        await DeactivateCoreAsync("tunnel-down", CancellationToken.None).ConfigureAwait(false);
-                        return;
-                    }
-
-                    ulong luid = WfpIsolation.TryGetInterfaceLuid(_settings.TunnelInterface);
-                    if (luid == 0 || luid != (ulong)_tunnelLuid)
-                    {
-                        await DeactivateCoreAsync("tunnel-interface-changed", CancellationToken.None).ConfigureAwait(false);
-                        return;
+                        // One service/adapter/LUID query can fail transiently (SCM busy, WFP/COM
+                        // hiccup, interface re-enumeration). Re-check shortly before tearing a
+                        // healthy session down and killing Roblox.
+                        AppLogger.Warn("Guard: tunnel check failed (service=" + serviceStatus +
+                                       ", adapter=" + adapter + ", luid=" + luid +
+                                       "); rechecking before teardown.");
+                        await Task.Delay(700).ConfigureAwait(false);
+                        serviceStatus = await _vpn.GetServiceStatusAsync().ConfigureAwait(false);
+                        adapter = _vpn.IsAdapterUp();
+                        if (serviceStatus != "Running" || !adapter)
+                        {
+                            await DeactivateCoreAsync("tunnel-down", CancellationToken.None).ConfigureAwait(false);
+                            return;
+                        }
+                        luid = WfpIsolation.TryGetInterfaceLuid(_settings.TunnelInterface);
+                        if (luid == 0 || luid != (ulong)_tunnelLuid)
+                        {
+                            await DeactivateCoreAsync("tunnel-interface-changed", CancellationToken.None).ConfigureAwait(false);
+                            return;
+                        }
+                        AppLogger.Info("Guard: tunnel check recovered on recheck.");
                     }
                 }
 
@@ -654,8 +670,21 @@ public sealed class GuardService : ServiceBase
                     long age = handshake > 0 ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() - handshake : long.MaxValue;
                     if (age < 0 || age > 180)
                     {
-                        await DeactivateCoreAsync("handshake-stale", CancellationToken.None).ConfigureAwait(false);
-                        return;
+                        // wg.exe queries can return nothing transiently. Require a few consecutive
+                        // stale samples (~9 seconds) before declaring the tunnel dead.
+                        _handshakeFailures++;
+                        AppLogger.Warn("Guard: handshake check failed (age=" +
+                                       (handshake > 0 ? age.ToString() : "none") +
+                                       ", consecutive=" + _handshakeFailures + ").");
+                        if (_handshakeFailures >= 3)
+                        {
+                            await DeactivateCoreAsync("handshake-stale", CancellationToken.None).ConfigureAwait(false);
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        _handshakeFailures = 0;
                     }
                 }
 
@@ -666,8 +695,15 @@ public sealed class GuardService : ServiceBase
                     try { applied = _wfp != null && _wfp.IsApplied(includeDns: true); } catch { }
                     if (!applied)
                     {
-                        await DeactivateCoreAsync("isolation-missing", CancellationToken.None).ConfigureAwait(false);
-                        return;
+                        AppLogger.Warn("Guard: isolation check failed; rechecking before teardown.");
+                        await Task.Delay(800).ConfigureAwait(false);
+                        try { applied = _wfp != null && _wfp.IsApplied(includeDns: true); } catch { }
+                        if (!applied)
+                        {
+                            await DeactivateCoreAsync("isolation-missing", CancellationToken.None).ConfigureAwait(false);
+                            return;
+                        }
+                        AppLogger.Info("Guard: isolation check recovered on recheck.");
                     }
                     var icmpCheck = IcmpEchoBlocker.AreBlocked();
                     if (!icmpCheck.Ok)
@@ -731,7 +767,12 @@ public sealed class GuardService : ServiceBase
                             ProbeOk = false,
                             Message = probe.Message
                         };
-                        if (_probeFailures >= 2)
+                        // Egress-probe failures are only one signal. Two failed HTTP probes in a
+                        // row (~4s) used to tear down the whole session and kill Roblox on a
+                        // short network blip. The per-account WFP isolation stays fail-closed
+                        // (tunnel interface only), so allow a longer grace window (~12-15s)
+                        // before treating the tunnel as unhealthy.
+                        if (_probeFailures >= 6)
                         {
                             await DeactivateCoreAsync("vpn-unhealthy", CancellationToken.None).ConfigureAwait(false);
                             return;

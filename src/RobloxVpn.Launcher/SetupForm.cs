@@ -631,7 +631,7 @@ public sealed class SetupForm : Form
             if (candidate != null)
             {
                 _updateButton.Text = "تحديث متاح";
-                _updateButton.Style = ButtonStyle.Primary;
+                _updateButton.Style = ButtonStyle.Secondary;
                 _updateButton.ShowBadge = true;
             }
             else

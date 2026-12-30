@@ -91,11 +91,21 @@ try {
         Start-Sleep -Milliseconds 800
     }
 
-    Write-UpdateLog 'Running the installer silently...'
     $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-')
-    $process = Start-Process -FilePath $InstallerPath -ArgumentList $arguments -Wait -PassThru
-    $exitCode = $process.ExitCode
-    Write-UpdateLog "Installer finished with exit code $exitCode."
+    $exitCode = -1
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        Write-UpdateLog "Running the installer silently (attempt $attempt)..."
+        $process = Start-Process -FilePath $InstallerPath -ArgumentList $arguments -Wait -PassThru
+        $exitCode = $process.ExitCode
+        Write-UpdateLog "Installer finished with exit code $exitCode."
+        if (($exitCode -eq 0) -or ($exitCode -eq 3010) -or ($exitCode -eq 1641)) {
+            break
+        }
+        if ($attempt -lt 2) {
+            Write-UpdateLog 'Installer failed; waiting 3 seconds before one retry...'
+            Start-Sleep -Seconds 3
+        }
+    }
 
     if (-not $LauncherPath) {
         $LauncherPath = Join-Path $env:ProgramFiles 'RobloxVPN\Launcher\RobloxVpn.Launcher.exe'

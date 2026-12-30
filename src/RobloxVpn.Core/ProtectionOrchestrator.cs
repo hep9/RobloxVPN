@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 
 namespace RobloxVpn.Core;
@@ -160,26 +161,32 @@ public sealed class ProtectionOrchestrator
 
             LaunchResult? result = null;
             bool windowed = false;
-            for (int attempt = 0; attempt < 2 && !windowed; attempt++)
+            const int maxAttempts = 3;
+            for (int attempt = 0; attempt < maxAttempts && !windowed; attempt++)
             {
-                if (attempt == 1)
+                if (attempt > 0)
                 {
                     // Roblox can self-update: the versioned executable that just exited may be
                     // gone and a new version-* folder may have appeared. Give the updater a
                     // moment, resolve the newest executable again and launch that one instead
                     // of asking the user to reinstall Roblox.
                     await Task.Delay(1500, ct).ConfigureAwait(false);
-                    int closed = 0;
-                    try { closed = EnvironmentProcessManager.StopIdleTrayProcesses(_settings); }
-                    catch (Exception ex) { AppLogger.Warn("Roblox tray probe failed: " + ex.Message); }
-                    if (closed > 0)
-                        AppLogger.Info($"Start Roblox: closed {closed} idle Roblox tray process(es) before retry.");
                     try
                     {
-                        if (EnvironmentProcessManager.CountRobloxProcesses(_settings) > 0)
-                            break; // a Roblox client is still running (e.g. a minimized game) — don't duplicate it
+                        if (EnvironmentProcessManager.HasRobloxWindow(_settings))
+                        {
+                            windowed = true; // the earlier launch finally opened its window
+                            break;
+                        }
+                        // A windowless leftover (hung/crashed client or crash handler) blocks a
+                        // clean relaunch. Close only windowless Roblox processes — never a real
+                        // game window.
+                        EnvironmentProcessManager.StopWindowlessRobloxProcesses(_settings);
+                        int closed = EnvironmentProcessManager.StopIdleTrayProcesses(_settings);
+                        if (closed > 0)
+                            AppLogger.Info($"Start Roblox: closed {closed} idle Roblox tray process(es) before retry.");
                     }
-                    catch (Exception ex) { AppLogger.Warn("Roblox process count probe failed: " + ex.Message); }
+                    catch (Exception ex) { AppLogger.Warn("Roblox cleanup probe failed: " + ex.Message); }
                 }
 
                 string? attemptExe = FindRobloxExe();
@@ -207,12 +214,13 @@ public sealed class ProtectionOrchestrator
                 // A launch only counts as started when Roblox actually shows a window. Hold a
                 // handle for the launched PID so its exit code can be reported if it dies.
                 using var tracker = EnvironmentProcessManager.TryGetProcess(result.ProcessId);
-                windowed = await WaitForRobloxWindowAsync(TimeSpan.FromSeconds(20), ct).ConfigureAwait(false);
+                windowed = await WaitForRobloxWindowAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
                 if (!windowed)
                 {
                     AppLogger.Warn($"Start Roblox: launch pid {result.ProcessId} did not show a window " +
                                    $"({EnvironmentProcessManager.DescribeProcessExit(tracker)}); " +
-                                   $"remaining Roblox processes: {EnvironmentProcessManager.CountRobloxProcesses(_settings)}.");
+                                   $"remaining Roblox processes: {EnvironmentProcessManager.CountRobloxProcesses(_settings)} " +
+                                   $"(activity processes: {EnvironmentProcessManager.CountRobloxActivityProcesses(_settings)}).");
                 }
             }
 
@@ -228,11 +236,13 @@ public sealed class ProtectionOrchestrator
                         protection.Vpn);
                 }
                 AppLogger.Warn("Start Roblox: no Roblox window appeared; stopping the environment.");
+                string diagnostic = WriteRobloxLaunchDiagnostics(exe, protection.Vpn);
                 await StopEnvironmentAsync(ct).ConfigureAwait(false);
                 return ActionOutcome.Fail(
                     "Roblox started but did not open a window. The environment was stopped. " +
-                    "Start Roblox again; if this repeats, open Setup and press Reinstall Roblox, " +
-                    @"then send the logs from C:\ProgramData\RobloxVPN\logs and C:\Users\RobloxEnv\AppData\Local\Roblox\logs.",
+                    "Start Roblox again; if this repeats, open Setup and press Reinstall Roblox. " +
+                    "Diagnostics: " + diagnostic + " — logs: C:\\ProgramData\\RobloxVPN\\logs and " +
+                    @"C:\Users\RobloxEnv\AppData\Local\Roblox\logs.",
                     protection.Vpn);
             }
 
@@ -263,11 +273,13 @@ public sealed class ProtectionOrchestrator
     /// </summary>
     private async Task<bool> IsSessionLiveForCurrentOwnerAsync(CancellationToken ct)
     {
-        // The guard owns tunnel/handshake health and tears the session down itself when they
-        // fail. A single status request can transiently report a missing handshake while the
-        // guard is still Active (for example during a wg.exe query hiccup); retry before
-        // concluding the protection was lost, otherwise Roblox is killed for no reason.
-        for (int attempt = 0; attempt < 3; attempt++)
+        // The guard owns tunnel/handshake/egress health and tears the session down itself when
+        // they fail. A single status request can transiently report VpnVerified=false or a
+        // missing handshake while the guard is still Active (for example during a wg.exe or
+        // egress-probe hiccup); retry before concluding protection was lost. The per-account
+        // WFP isolation is still applied (tunnel interface only), so an active guard session
+        // with isolation is a safe live state even while an egress probe is being retried.
+        for (int attempt = 0; attempt < 5; attempt++)
         {
             try
             {
@@ -275,7 +287,7 @@ public sealed class ProtectionOrchestrator
                 var s = response.Status;
                 if (response.Ok && s != null &&
                     string.Equals(s.Phase, "Active", StringComparison.OrdinalIgnoreCase) &&
-                    s.IsolationApplied && s.VpnVerified &&
+                    s.IsolationApplied &&
                     s.OwnerPid == Environment.ProcessId && s.OwnerAlive && s.HeartbeatFresh)
                     return true;
             }
@@ -283,7 +295,7 @@ public sealed class ProtectionOrchestrator
             {
                 // retry below
             }
-            if (attempt < 2)
+            if (attempt < 4)
             {
                 try { await Task.Delay(800, ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return false; }
@@ -304,7 +316,7 @@ public sealed class ProtectionOrchestrator
                 // The initial Roblox process can hand off to the real client, so only treat
                 // "no Roblox process at all after a few seconds" as a failed launch.
                 if (DateTime.UtcNow - started > TimeSpan.FromSeconds(6) &&
-                    EnvironmentProcessManager.CountRobloxProcesses(_settings) == 0)
+                    EnvironmentProcessManager.CountRobloxActivityProcesses(_settings) == 0)
                     return false;
             }
             catch (Exception ex)
@@ -317,6 +329,77 @@ public sealed class ProtectionOrchestrator
         }
         try { return EnvironmentProcessManager.HasRobloxWindow(_settings); }
         catch { return false; }
+    }
+
+    /// <summary>
+    /// Writes a small, privacy-conscious diagnostic snapshot when Roblox refuses to open a
+    /// window. It deliberately contains only local technical facts (no VPN endpoints, keys,
+    /// passwords or network identifiers): resolved executable + version, version folder
+    /// contents, Roblox process list and last known egress metadata. This makes the next
+    /// occurrence on another machine diagnosable without guessing.
+    /// </summary>
+    private string WriteRobloxLaunchDiagnostics(string? exe, VpnSnapshot? vpn)
+    {
+        string fileName = "roblox-launch-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt";
+        string path = Path.Combine(AppPaths.LogsDir, fileName);
+        try
+        {
+            Directory.CreateDirectory(AppPaths.LogsDir);
+            var sb = new StringBuilder();
+            sb.AppendLine("Roblox launch failed at " + DateTime.Now.ToString("o"));
+            sb.AppendLine("App version: " + AppInfo.Version + " (channel " + AppInfo.Channel + ")");
+            sb.AppendLine("App OS: " + Environment.OSVersion.VersionString);
+            sb.AppendLine("Environment user: " + _settings.EnvironmentUser);
+            sb.AppendLine("Resolved exe: " + (exe ?? "(none)"));
+            if (!string.IsNullOrWhiteSpace(exe) && File.Exists(exe))
+            {
+                try
+                {
+                    var vi = FileVersionInfo.GetVersionInfo(exe);
+                    sb.AppendLine("Exe product version: " + vi.ProductVersion);
+                    sb.AppendLine("Exe file version: " + vi.FileVersion);
+                    sb.AppendLine("Exe size: " + new FileInfo(exe).Length);
+                    sb.AppendLine("Exe signed by Roblox Corporation: " +
+                                  AuthenticodeVerifier.IsValidlySignedBy(exe, "Roblox Corporation"));
+                }
+                catch (Exception ex2) { sb.AppendLine("Exe info error: " + ex2.Message); }
+                try
+                {
+                    string? dir = Path.GetDirectoryName(exe);
+                    if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+                        sb.AppendLine("Version folder files: " +
+                                      string.Join(", ", Directory.GetFiles(dir).Select(Path.GetFileName)));
+                }
+                catch (Exception ex2) { sb.AppendLine("Version folder listing error: " + ex2.Message); }
+            }
+            try
+            {
+                var managed = EnvironmentProcessManager.GetManagedProcesses(_settings);
+                sb.AppendLine("Managed processes (" + managed.Count + "): " +
+                              string.Join("; ", managed.Select(p => p.Name + ":" + p.Id + ":" + p.SessionId)));
+                sb.AppendLine("Managed activity processes: " + EnvironmentProcessManager.CountRobloxActivityProcesses(_settings));
+            }
+            catch (Exception ex2) { sb.AppendLine("Process query error: " + ex2.Message); }
+            try
+            {
+                if (vpn != null)
+                    sb.AppendLine("VPN at launch: ready=" + vpn.Ready + "; tunnelUp=" + vpn.TunnelUp +
+                                  "; probeOk=" + vpn.ProbeOk +
+                                  (string.IsNullOrWhiteSpace(vpn.Location) ? "" : "; location=" + vpn.Location) +
+                                  (string.IsNullOrWhiteSpace(vpn.Colo) ? "" : "; colo=" + vpn.Colo) +
+                                  (string.IsNullOrWhiteSpace(vpn.Message) ? "" : "; message=" + vpn.Message));
+            }
+            catch { }
+            sb.AppendLine("Roblox client logs (environment account): C:\\Users\\" + _settings.EnvironmentUser +
+                          "\\AppData\\Local\\Roblox\\logs — copy them from an elevated prompt if needed.");
+            File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
+            AppLogger.Warn("Roblox launch diagnostics written to " + path);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("Could not write Roblox launch diagnostics: " + ex.Message);
+        }
+        return path;
     }
 
     public async Task<ActionOutcome> OpenBrowserAsync(string? url = null, CancellationToken ct = default)

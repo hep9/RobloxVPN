@@ -1405,7 +1405,9 @@ public sealed class MainForm : Form
         if (candidate != null)
         {
             _updateButton.Text = "تحديث متاح";
-            _updateButton.Style = ButtonStyle.Primary;
+            // Keep the sidebar button neutral even when an update is waiting: the amber
+            // notification dot + "تحديث متاح" label are the signal, never a permanent green CTA.
+            _updateButton.Style = ButtonStyle.Secondary;
             _updateButton.ShowBadge = true;
             _toolTip.SetToolTip(_updateButton,
                 $"يتوفر تحديث \u200E{candidate.Version}\u200E. اضغط للتحديث أو التأجيل.");
