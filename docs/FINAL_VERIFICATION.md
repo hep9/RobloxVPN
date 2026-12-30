@@ -5,14 +5,22 @@
 user's request and removed from the publish/verify pipeline (`-LegacyRepo` and `-MirrorRepo`
 default to empty). Release verification now checks only `hep9/RobloxVPN`. Rows below dated
 before this update mention mirror checks that ran at the time.
-**Latest release run (2026-12-30):** v2.5.17 (stable) + v2.5.18-dev (dev) — see
+**Latest release run (2026-12-30):** v2.5.18 (stable) + v2.5.19-dev (dev) — see
+[docs/security-verification/v2.5.18.md](security-verification/v2.5.18.md) and
+[docs/security-verification/v2.5.19-dev.md](security-verification/v2.5.19-dev.md). Partial:
+non-admin suite green (build, syntax, 24/0/1 security unit tests, Authenticode self-test,
+verify-release 17/17); non-elevated session and candidate not installed locally, so the
+installed-candidate check, elevated suites and a real protected Roblox launch are NOT TESTED.
+This run fixes the tester-reported "Roblox started but did not open a window" loop by waiting
+for Roblox's own updater/installer window (blue Roblox logo + Cancel) to finish instead of
+stopping the environment mid-update; it also keeps the session when only the egress probe times
+out and the WireGuard tunnel is healthy.
+**Previous release run (2026-12-30):** v2.5.17 (stable) + v2.5.18-dev (dev) — see
 [docs/security-verification/v2.5.17.md](security-verification/v2.5.17.md) and
 [docs/security-verification/v2.5.18-dev.md](security-verification/v2.5.18-dev.md). Partial:
-non-admin suite green (build, syntax, 24/0/1 security unit tests, Authenticode self-test,
-verify-release 17/17); the session was not elevated and the candidate was not installed locally,
-so the installed-candidate check, the elevated suites and a real protected Roblox launch are
-NOT TESTED. This run includes the update-button colour fix (never green without an update),
-guard/launch resilience hardening and a Roblox-launch diagnostics file.
+non-admin suite green; installed-candidate check, elevated suites and real protected Roblox
+launch NOT TESTED. This run included the update-button colour fix (never green without an
+update), guard/launch resilience hardening and a Roblox-launch diagnostics file.
 **Previous release run (2026-12-30):** v2.5.16 (stable) + v2.5.17-dev (dev) — see
 [docs/security-verification/v2.5.16.md](security-verification/v2.5.16.md) and
 [docs/security-verification/v2.5.17-dev.md](security-verification/v2.5.17-dev.md). Partial:
@@ -34,7 +42,12 @@ publication time). He then tested v2.5.17-dev hands-on and called the new UI exc
 reported the update button staying green without an update; he also reported another tester who
 repeatedly gets a Roblox launch message after updates (exact message not captured). The green
 button is fixed in v2.5.17 / v2.5.18-dev; the Roblox launch hardening in that pair is a
-code-level reliability change awaiting hands-on confirmation.
+code-level reliability change awaiting hands-on confirmation. He then sent a tester's v2.5.15
+screenshot showing the exact message "Roblox started but did not open a window… Reinstall
+Roblox" together with the blue Roblox updater/installer window open — which identified the
+real loop: the launcher treated Roblox's updater window as failure, stopped the environment
+and killed the updater mid-update. v2.5.18 / v2.5.19-dev wait for the updater to finish
+(user-reported evidence; the fix awaits hands-on confirmation).
 **Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
 with reproducible evidence. This table never converts an untested scenario into a PASS based on
 code inspection.
