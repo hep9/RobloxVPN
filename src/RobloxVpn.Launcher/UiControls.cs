@@ -8,8 +8,8 @@ internal sealed class IconBadgeView : Control
 {
     private AppIcon _icon = AppIcon.Shield;
     private Color _iconColor = UiTheme.Accent;
-    private Color _badgeColor = UiTheme.AccentDark;
-    private Color _borderColor = UiTheme.AccentBorder;
+    private Color _badgeColor = UiTheme.SurfaceRaised;
+    private Color _borderColor = UiTheme.Border;
     private bool _showBadge = true;
     private float _cornerRadius = 11f;
 
@@ -233,7 +233,7 @@ internal sealed class SetupProgressView : Control
         else
         {
             using var fill = new SolidBrush(UiTheme.SurfaceRaised);
-            using var pen = new Pen(UiTheme.AccentBorder, 1f);
+            using var pen = new Pen(UiTheme.Border, 1f);
             g.FillEllipse(fill, checkRect);
             g.DrawEllipse(pen, checkRect);
             var mark = new RectangleF(checkX + 8f, checkY + 8f, 12f, 12f);
@@ -456,6 +456,8 @@ internal enum ButtonStyle
     Ghost,
     DangerGhost,
     Donate,
+    /// <summary>Quiet amber-outline action used in the dashboard header (no bright fill).</summary>
+    DonateSubtle,
     AccentSolid,
     AccentOutline
 }
@@ -568,47 +570,50 @@ internal sealed class RoundedButton : Button
         switch (_style)
         {
             case ButtonStyle.Primary:
-                fill = _pressed ? UiTheme.Mix(UiTheme.Accent, UiTheme.Background, 0.16f)
-                     : _hover ? UiTheme.Mix(UiTheme.Accent, Color.White, 0.18f)
+                fill = _pressed ? UiTheme.Mix(UiTheme.Accent, UiTheme.Background, 0.14f)
+                     : _hover ? UiTheme.Mix(UiTheme.Accent, Color.White, 0.08f)
                      : UiTheme.Accent;
                 border = Color.FromArgb(0, UiTheme.Accent);
-                text = Color.FromArgb(5, 25, 15);
+                text = Color.FromArgb(4, 27, 18);
                 break;
             case ButtonStyle.Secondary:
-                fill = _pressed ? Color.FromArgb(15, 29, 36) : _hover ? UiTheme.SurfaceHover : UiTheme.SurfaceRaised;
+                fill = _pressed ? UiTheme.Surface : _hover ? UiTheme.SurfaceHover : UiTheme.SurfaceRaised;
                 border = Focused ? UiTheme.AccentBorder : UiTheme.Border;
                 text = UiTheme.Text;
                 break;
             case ButtonStyle.Ghost:
-                fill = _pressed ? Color.FromArgb(13, 27, 34) : _hover ? UiTheme.SurfaceHover : UiTheme.Mix(UiTheme.Background, UiTheme.Surface, 0.55f);
+                fill = _pressed ? UiTheme.Surface : _hover ? UiTheme.SurfaceHover : UiTheme.Mix(UiTheme.Background, UiTheme.Surface, 0.55f);
                 border = Focused ? UiTheme.AccentBorder : UiTheme.Border;
                 text = UiTheme.Text;
                 break;
             case ButtonStyle.DangerGhost:
-                fill = _pressed ? Color.FromArgb(39, 17, 20) : _hover ? UiTheme.DangerDark : UiTheme.Mix(UiTheme.Background, UiTheme.DangerDark, 0.62f);
-                border = Focused ? UiTheme.Danger : UiTheme.DangerBorder;
-                text = Color.FromArgb(255, 151, 143);
+                fill = _pressed ? UiTheme.Surface : _hover ? UiTheme.SurfaceHover : UiTheme.SurfaceRaised;
+                border = Focused ? UiTheme.Danger : UiTheme.Border;
+                text = Color.FromArgb(255, 160, 150);
                 break;
             case ButtonStyle.Donate:
-                fill = _pressed ? UiTheme.Mix(Color.FromArgb(246, 186, 84), UiTheme.Background, 0.16f)
-                     : _hover ? UiTheme.Mix(Color.FromArgb(246, 186, 84), Color.White, 0.20f)
-                     : Color.FromArgb(246, 186, 84);
-                border = _hover ? Color.FromArgb(255, 228, 168) : Color.FromArgb(255, 213, 137);
-                text = Color.FromArgb(48, 31, 6);
+                fill = _pressed ? UiTheme.Mix(UiTheme.Warning, UiTheme.Background, 0.12f)
+                     : _hover ? UiTheme.Mix(UiTheme.Warning, Color.White, 0.07f)
+                     : UiTheme.Warning;
+                border = Color.FromArgb(0, UiTheme.Warning);
+                text = Color.FromArgb(36, 24, 6);
+                break;
+            case ButtonStyle.DonateSubtle:
+                fill = _pressed ? UiTheme.Surface : _hover ? UiTheme.SurfaceHover : UiTheme.SurfaceRaised;
+                border = Focused ? UiTheme.Warning : UiTheme.Border;
+                text = UiTheme.Warning;
                 break;
             case ButtonStyle.AccentSolid:
-                fill = _pressed ? UiTheme.Mix(UiTheme.Accent, UiTheme.Background, 0.18f)
-                     : _hover ? UiTheme.Mix(UiTheme.Accent, Color.White, 0.16f)
+                fill = _pressed ? UiTheme.Mix(UiTheme.Accent, UiTheme.Background, 0.14f)
+                     : _hover ? UiTheme.Mix(UiTheme.Accent, Color.White, 0.08f)
                      : UiTheme.Accent;
                 border = Color.FromArgb(0, UiTheme.Accent);
-                text = Color.FromArgb(5, 25, 15);
+                text = Color.FromArgb(4, 27, 18);
                 break;
             case ButtonStyle.AccentOutline:
-                fill = _pressed ? Color.FromArgb(9, 35, 30)
-                     : _hover ? Color.FromArgb(18, 60, 51)
-                     : Color.FromArgb(13, 43, 37);
-                border = _hover ? UiTheme.Accent : Color.FromArgb(40, 132, 107);
-                text = Color.FromArgb(226, 246, 239);
+                fill = _pressed ? UiTheme.Surface : _hover ? UiTheme.SurfaceHover : UiTheme.SurfaceRaised;
+                border = Focused ? UiTheme.Accent : UiTheme.Border;
+                text = UiTheme.Text;
                 break;
             default:
                 fill = UiTheme.SurfaceRaised;
@@ -621,30 +626,24 @@ internal sealed class RoundedButton : Button
         {
             if (primary || _style == ButtonStyle.AccentSolid)
             {
-                fill = Color.FromArgb(19, 57, 43);
-                text = Color.FromArgb(92, 139, 118);
-            }
-            else if (_style == ButtonStyle.AccentOutline)
-            {
-                fill = Color.FromArgb(11, 28, 27);
-                border = UiTheme.BorderSoft;
-                text = UiTheme.TextMuted;
+                fill = Color.FromArgb(22, 50, 40);
+                text = Color.FromArgb(96, 134, 118);
             }
             else if (_style == ButtonStyle.DangerGhost)
             {
-                fill = UiTheme.Mix(UiTheme.Background, UiTheme.DangerDark, 0.35f);
-                border = UiTheme.Mix(UiTheme.DangerBorder, UiTheme.Background, 0.40f);
-                text = Color.FromArgb(132, 94, 94);
+                fill = UiTheme.Surface;
+                border = UiTheme.BorderSoft;
+                text = UiTheme.TextMuted;
             }
             else if (_style == ButtonStyle.Donate)
             {
-                fill = UiTheme.Mix(UiTheme.Background, Color.FromArgb(246, 186, 84), 0.22f);
-                border = UiTheme.Mix(UiTheme.Border, Color.FromArgb(246, 186, 84), 0.35f);
+                fill = UiTheme.Mix(UiTheme.Background, UiTheme.Warning, 0.20f);
+                border = UiTheme.Mix(UiTheme.Border, UiTheme.Warning, 0.30f);
                 text = Color.FromArgb(135, 108, 64);
             }
             else
             {
-                fill = Color.FromArgb(14, 25, 31);
+                fill = UiTheme.Surface;
                 border = UiTheme.BorderSoft;
                 text = UiTheme.TextMuted;
             }
@@ -656,6 +655,7 @@ internal sealed class RoundedButton : Button
                 : border;
         }
 
+        // Flat fills only: no gradients, halos or glow around any button.
         using (var brush = new SolidBrush(fill))
             g.FillPath(brush, path);
 
@@ -664,11 +664,12 @@ internal sealed class RoundedButton : Button
 
         Color subColor = _style switch
         {
-            ButtonStyle.Primary => Enabled ? Color.FromArgb(16, 60, 38) : Color.FromArgb(66, 106, 87),
-            ButtonStyle.AccentSolid => Enabled ? Color.FromArgb(16, 60, 38) : Color.FromArgb(66, 106, 87),
-            ButtonStyle.AccentOutline => Enabled ? Color.FromArgb(105, 193, 170) : UiTheme.TextMuted,
+            ButtonStyle.Primary => Enabled ? Color.FromArgb(12, 62, 44) : Color.FromArgb(66, 106, 87),
+            ButtonStyle.AccentSolid => Enabled ? Color.FromArgb(12, 62, 44) : Color.FromArgb(66, 106, 87),
+            ButtonStyle.AccentOutline => Enabled ? UiTheme.TextSecondary : UiTheme.TextMuted,
             ButtonStyle.DangerGhost => Enabled ? Color.FromArgb(195, 119, 114) : Color.FromArgb(108, 78, 79),
-            ButtonStyle.Donate => Enabled ? Color.FromArgb(104, 70, 20) : Color.FromArgb(120, 100, 68),
+            ButtonStyle.Donate => Enabled ? Color.FromArgb(92, 64, 20) : Color.FromArgb(120, 100, 68),
+            ButtonStyle.DonateSubtle => Enabled ? UiTheme.TextSecondary : UiTheme.TextMuted,
             _ => Enabled ? UiTheme.TextSecondary : UiTheme.TextMuted
         };
 
@@ -795,7 +796,7 @@ internal sealed class NavItem : Control
         {
             UiTheme.FillRounded(g, itemRect, 12f,
                 _selected ? UiTheme.Mix(UiTheme.Sidebar, UiTheme.ToneDark(_highlightTone), 0.82f)
-                          : Color.FromArgb(16, 31, 38));
+                          : UiTheme.SurfaceRaised);
             if (_selected)
                 UiTheme.DrawRounded(g, itemRect, 12f, UiTheme.ToneBorder(_highlightTone));
         }
@@ -847,5 +848,147 @@ internal sealed class NavItem : Control
 
         if (Focused && ShowFocusCues)
             UiTheme.DrawRounded(g, new RectangleF(2.5f, 3.5f, Width - 5f, Height - 7f), 11f, UiTheme.AccentBorder);
+    }
+}
+
+/// <summary>
+/// Amber information note used by the support dialog (icon + single line of text in a
+/// softly outlined container). Mirrors the "Ko-fi only" note in the refreshed design.
+/// </summary>
+internal sealed class NotePillView : Control
+{
+    private string _noteText = "";
+    private Color _toneColor = UiTheme.Warning;
+
+    public NotePillView()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        BackColor = UiTheme.Surface;
+        TabStop = false;
+        AccessibleRole = AccessibleRole.StaticText;
+        Height = 44;
+    }
+
+    public string NoteText
+    {
+        get => _noteText;
+        set
+        {
+            _noteText = value ?? "";
+            AccessibleName = _noteText;
+            Invalidate();
+        }
+    }
+
+    public Color ToneColor
+    {
+        get => _toneColor;
+        set { _toneColor = value; Invalidate(); }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (Width < 60 || Height < 20) return;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+
+        var rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+        using (var path = UiTheme.RoundedPath(rect, 11f))
+        using (var fill = new SolidBrush(UiTheme.SurfaceRaised))
+        using (var border = new Pen(UiTheme.Border, 1f))
+        {
+            g.FillPath(fill, path);
+            g.DrawPath(border, path);
+        }
+
+        const int iconSize = 18;
+        var iconRect = new RectangleF(14f, (Height - iconSize) / 2f, iconSize, iconSize);
+        UiTheme.DrawIcon(g, AppIcon.Info, iconRect, _toneColor);
+
+        var textRect = new Rectangle(14 + iconSize + 10, 0, Math.Max(0, Width - (14 + iconSize + 10) - 12), Height);
+        TextRenderer.DrawText(g, _noteText, UiTheme.FontNote, textRect, _toneColor,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+    }
+}
+
+/// <summary>
+/// Dashboard section heading: bold title, a small status dot at the end of the title and a
+/// secondary English line underneath. Keeps the dot attached to the text instead of floating
+/// at the far end of the header.
+/// </summary>
+internal sealed class SectionHeadingView : Control
+{
+    private string _title = "";
+    private string _subtitle = "";
+    private bool _showDot = true;
+    private bool _showSubtitle = true;
+    private Color _dotColor = UiTheme.Info;
+    private Color _titleColor = UiTheme.Text;
+
+    public SectionHeadingView()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        BackColor = UiTheme.Background;
+        TabStop = false;
+        AccessibleRole = AccessibleRole.StaticText;
+    }
+
+    public string Title
+    {
+        get => _title;
+        set { _title = value ?? ""; AccessibleName = _title; Invalidate(); }
+    }
+
+    public string Subtitle
+    {
+        get => _subtitle;
+        set { _subtitle = value ?? ""; Invalidate(); }
+    }
+
+    public bool ShowDot { get => _showDot; set { _showDot = value; Invalidate(); } }
+    public bool ShowSubtitle { get => _showSubtitle; set { _showSubtitle = value; Invalidate(); } }
+    public Color DotColor { get => _dotColor; set { _dotColor = value; Invalidate(); } }
+    public Color TitleColor { get => _titleColor; set { _titleColor = value; Invalidate(); } }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (Width <= 0 || Height <= 0) return;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+
+        int titleHeight = Math.Min(32, Height);
+        var titleRect = new Rectangle(0, 0, Width, titleHeight);
+        TextRenderer.DrawText(g, _title, UiTheme.FontHeading, titleRect, _titleColor,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+
+        if (_showDot && !string.IsNullOrEmpty(_title))
+        {
+            Size titleSize = TextRenderer.MeasureText(_title, UiTheme.FontHeading,
+                new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            const float dotSize = 8f;
+            float dotX = 8f + titleSize.Width + 9f;
+            if (dotX + dotSize <= Width - 2f)
+            {
+                float dotY = (titleHeight - dotSize) / 2f + 1f;
+                using var dotBrush = new SolidBrush(_dotColor);
+                g.FillEllipse(dotBrush, dotX, dotY, dotSize, dotSize);
+            }
+        }
+
+        if (_showSubtitle && !string.IsNullOrEmpty(_subtitle))
+        {
+            int subTop = titleHeight - 1;
+            var subRect = new Rectangle(0, subTop, Width, Math.Max(12, Height - subTop));
+            TextRenderer.DrawText(g, _subtitle, UiTheme.FontHeadingSub, subRect, UiTheme.TextSecondary,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+        }
     }
 }

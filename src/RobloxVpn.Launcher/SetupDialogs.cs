@@ -107,6 +107,12 @@ public sealed class GuideDialog : Form
         Controls.Add(layout);
         AcceptButton = ok;
     }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        UiTheme.ApplyDarkWindowChrome(Handle, UiTheme.Background);
+    }
 }
 
 /// <summary>
@@ -302,5 +308,11 @@ public sealed class AssociationGuideDialog : Form
         {
             try { Clipboard.Clear(); } catch { }
         };
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        UiTheme.ApplyDarkWindowChrome(Handle, UiTheme.Background);
     }
 }

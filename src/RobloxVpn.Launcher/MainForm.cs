@@ -11,31 +11,36 @@ public sealed class MainForm : Form
     private readonly ProtectionOrchestrator? _orchestrator;
     private readonly string? _fatal;
 
-    private readonly Label _heading = new();
-    private readonly Label _headingSub = new();
+    private readonly SectionHeadingView _header = new()
+    {
+        Dock = DockStyle.Fill,
+        ShowSubtitle = false,
+        Margin = new Padding(0)
+    };
     private readonly RoundedButton _donateButton = new()
     {
-        Style = ButtonStyle.Donate,
+        Style = ButtonStyle.DonateSubtle,
         Icon = AppIcon.Heart,
         Text = "مساهمة تقديرية إلى صاحب المشروع",
         SubText = "دعم اختياري",
         Font = UiTheme.FontButtonSmall,
         SubFont = UiTheme.FontTiny,
-        CornerRadius = 11,
-        Height = 42,
+        CornerRadius = 12,
+        Height = 44,
         Width = 274
     };
 
     private readonly RoundedButton _verifyButton = new()
     {
         Style = ButtonStyle.Secondary,
+        Icon = AppIcon.Refresh,
         Text = "تحقق من الحماية",
         SubText = "Verify Protection",
         Font = UiTheme.FontButtonSmall,
         SubFont = UiTheme.FontTiny,
-        CornerRadius = 11,
-        Height = 42,
-        Width = 168
+        CornerRadius = 12,
+        Height = 44,
+        Width = 176
     };
 
     private readonly NavItem _navProtection = new()
@@ -94,7 +99,7 @@ public sealed class MainForm : Form
     // Small, unobtrusive update button in the bottom-left corner of the dashboard.
     private readonly RoundedButton _updateButton = new()
     {
-        Style = ButtonStyle.Ghost,
+        Style = ButtonStyle.Secondary,
         Icon = AppIcon.Download,
         Text = "تحديث",
         Font = UiTheme.FontTinyBold,
@@ -302,25 +307,9 @@ public sealed class MainForm : Form
 
     private void BuildUi()
     {
-        _heading.Font = UiTheme.FontHeading;
-        _heading.ForeColor = UiTheme.Text;
-        _heading.Text = "جارٍ التحقق من الحماية";
-        _heading.AutoSize = false;
-        _heading.AutoEllipsis = true;
-        _heading.Dock = DockStyle.Fill;
-        _heading.TextAlign = ContentAlignment.MiddleLeft;
-        _heading.BackColor = UiTheme.Background;
-        _heading.Margin = new Padding(0);
-
-        _headingSub.Font = UiTheme.FontHeadingSub;
-        _headingSub.ForeColor = UiTheme.TextSecondary;
-        _headingSub.Text = "Checking protection status";
-        _headingSub.AutoSize = false;
-        _headingSub.AutoEllipsis = true;
-        _headingSub.Dock = DockStyle.Fill;
-        _headingSub.TextAlign = ContentAlignment.MiddleLeft;
-        _headingSub.BackColor = UiTheme.Background;
-        _headingSub.Margin = new Padding(0);
+        _header.Title = "جارٍ التحقق من الحماية";
+        _header.Subtitle = "Checking protection status";
+        _header.DotColor = UiTheme.Info;
 
         var body = new TableLayoutPanel
         {
@@ -363,26 +352,13 @@ public sealed class MainForm : Form
         };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 282f));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 176f));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184f));
 
-        var headingStack = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            BackColor = UiTheme.Background,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
-        headingStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        headingStack.RowStyles.Add(new RowStyle(SizeType.Absolute, 31f));
-        headingStack.RowStyles.Add(new RowStyle(SizeType.Absolute, 19f));
-        headingStack.Controls.Add(_heading, 0, 0);
-        headingStack.Controls.Add(_headingSub, 0, 1);
-        header.Controls.Add(headingStack, 0, 0);
+        _header.Margin = new Padding(0, 2, 8, 0);
+        header.Controls.Add(_header, 0, 0);
 
         _donateButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        _donateButton.Margin = new Padding(0, 2, 8, 0);
+        _donateButton.Margin = new Padding(0, 2, 6, 0);
         header.Controls.Add(_donateButton, 1, 0);
 
         _verifyButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -467,7 +443,7 @@ public sealed class MainForm : Form
         sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
         sidebar.Paint += (_, e) =>
         {
-            using var line = new Pen(Color.FromArgb(19, 34, 41), 1f);
+            using var line = new Pen(UiTheme.BorderSoft, 1f);
             e.Graphics.DrawLine(line, sidebar.Width - 1, 0, sidebar.Width - 1, sidebar.Height);
         };
 
@@ -484,8 +460,8 @@ public sealed class MainForm : Form
             Size = new Size(40, 40),
             Icon = AppIcon.Cube,
             IconColor = UiTheme.Info,
-            BadgeColor = UiTheme.InfoDark,
-            BorderColor = UiTheme.InfoBorder,
+            BadgeColor = UiTheme.SurfaceRaised,
+            BorderColor = UiTheme.Border,
             BackColor = UiTheme.Sidebar,
             CornerRadius = 12
         };
@@ -578,14 +554,13 @@ public sealed class MainForm : Form
         var header = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 1,
             RowCount = 1,
             BackColor = UiTheme.Surface,
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         var titleRow = new FlowLayoutPanel
         {
@@ -625,25 +600,14 @@ public sealed class MainForm : Form
         });
         header.Controls.Add(titleRow, 0, 0);
 
-        header.Controls.Add(new Label
-        {
-            Text = "LIVE",
-            AutoSize = true,
-            Font = UiTheme.FontTinyBold,
-            ForeColor = UiTheme.Accent,
-            BackColor = UiTheme.Surface,
-            Anchor = AnchorStyles.Right,
-            Margin = new Padding(0, 3, 2, 0)
-        }, 1, 0);
-
         layout.Controls.Add(header, 0, 0);
 
         _log.Multiline = true;
         _log.ReadOnly = true;
         _log.ScrollBars = ScrollBars.Vertical;
         _log.Dock = DockStyle.Fill;
-        _log.BackColor = Color.FromArgb(10, 20, 26);
-        _log.ForeColor = Color.FromArgb(153, 176, 179);
+        _log.BackColor = Color.FromArgb(10, 18, 27);
+        _log.ForeColor = Color.FromArgb(146, 164, 180);
         _log.Font = UiTheme.FontMono;
         _log.BorderStyle = BorderStyle.None;
         _log.WordWrap = true;
@@ -701,15 +665,16 @@ public sealed class MainForm : Form
         _toolTip.SetToolTip(_verifyButton, "Re-check per-account isolation, VPN, browser association and Roblox installation.");
         _toolTip.SetToolTip(_navSettings, "Open the setup / repair wizard (VPN config, Roblox install, browser association).");
         _toolTip.SetToolTip(_donateButton, "مساهمة تقديرية اختيارية لدعم تطوير المشروع عبر كوفي (Ko-fi).");
-        _toolTip.SetToolTip(_updateButton, "تحديث التطبيق من ملف أُرسل إليك أو من ملفات التنزيل.");
+        _toolTip.SetToolTip(_updateButton,
+            "التحقق من وجود تحديث جديد وتثبيته. إذا كانت الحماية مفعّلة نطلب موافقتك على إيقافها مؤقتاً قبل التثبيت.");
     }
 
     private void SetLoadingState()
     {
-        _heading.Text = "جارٍ التحقق من الحماية";
-        _heading.ForeColor = UiTheme.Text;
-        _headingSub.Text = "Checking protection status";
-        _headingSub.ForeColor = UiTheme.TextSecondary;
+        _header.Title = "جارٍ التحقق من الحماية";
+        _header.TitleColor = UiTheme.Text;
+        _header.Subtitle = "Checking protection status";
+        _header.DotColor = UiTheme.Info;
 
         _hero.Tone = UiTone.Info;
         _hero.Icon = AppIcon.Shield;
@@ -761,10 +726,10 @@ public sealed class MainForm : Form
     {
         if (IsDisposed) return;
 
-        _heading.Text = "جارٍ تشغيل الحماية";
-        _headingSub.Text = "Protection starting · connecting VPN and applying RobloxEnv isolation";
-        _heading.ForeColor = UiTheme.Text;
-        _headingSub.ForeColor = UiTheme.TextSecondary;
+        _header.Title = "جارٍ تشغيل الحماية";
+        _header.Subtitle = "Protection starting · connecting VPN and applying RobloxEnv isolation";
+        _header.TitleColor = UiTheme.Text;
+        _header.DotColor = UiTheme.Info;
 
         _hero.Tone = UiTone.Info;
         _hero.Icon = AppIcon.Shield;
@@ -826,10 +791,10 @@ public sealed class MainForm : Form
         }
 
         UiTone tone = vpnReady ? UiTone.Success : UiTone.Info;
-        _heading.Text = "الحماية مفعّلة — جارٍ تشغيل Roblox";
-        _headingSub.Text = "Protection active · launching Roblox";
-        _heading.ForeColor = UiTheme.Text;
-        _headingSub.ForeColor = UiTheme.TextSecondary;
+        _header.Title = "الحماية مفعّلة — جارٍ تشغيل Roblox";
+        _header.Subtitle = "Protection active · launching Roblox";
+        _header.TitleColor = UiTheme.Text;
+        _header.DotColor = UiTheme.ToneColor(tone);
 
         _hero.Tone = tone;
         _hero.Icon = vpnReady ? AppIcon.ShieldCheck : AppIcon.Shield;
@@ -882,10 +847,10 @@ public sealed class MainForm : Form
     private void ShowFatalState()
     {
         AppendLog("FATAL: " + _fatal);
-        _heading.Text = "الحماية غير متاحة";
-        _heading.ForeColor = UiTheme.Danger;
-        _headingSub.Text = "Configuration error · actions disabled";
-        _headingSub.ForeColor = UiTheme.TextSecondary;
+        _header.Title = "الحماية غير متاحة";
+        _header.TitleColor = UiTheme.Danger;
+        _header.Subtitle = "Configuration error · actions disabled";
+        _header.DotColor = UiTheme.Danger;
 
         _hero.Tone = UiTone.Danger;
         _hero.Icon = AppIcon.Alert;
@@ -945,9 +910,10 @@ public sealed class MainForm : Form
             await StopUnprotectedEnvironmentAsync();
             return;
         }
-        if (!_busy && !_refreshing && !_sessionActive && !_closingApproved &&
-            _ticks % 12 == 0 && _lastStatus is not { KillSwitchArmed: true })
-            await CheckForUpdateAsync(notify: true);
+        // Keep the update button state fresh even while protection is active (silent check);
+        // the popup notification itself is still limited to the idle state.
+        if (!_busy && !_refreshing && !_sessionActive && !_closingApproved && _ticks % 12 == 0)
+            await CheckForUpdateAsync(notify: _lastStatus is not { KillSwitchArmed: true });
     }
 
     private async Task StopUnprotectedEnvironmentAsync()
@@ -1052,21 +1018,21 @@ public sealed class MainForm : Form
         // Section heading.
         if (routeProtected)
         {
-            _heading.Text = "جاهزة وتعمل بالكامل";
-            _headingSub.Text = "Unlocked & Fully Operational · VPN and per-account isolation verified";
+            _header.Title = "جاهزة وتعمل بالكامل";
+            _header.Subtitle = "Unlocked & Fully Operational · VPN and per-account isolation verified";
         }
         else if (killSwitchArmed)
         {
-            _heading.Text = "عزل RobloxEnv مفعّل — بانتظار VPN";
-            _headingSub.Text = "Isolation active — waiting for VPN verification";
+            _header.Title = "عزل RobloxEnv مفعّل — بانتظار VPN";
+            _header.Subtitle = "Isolation active — waiting for VPN verification";
         }
         else
         {
-            _heading.Text = "الحماية غير مفعّلة";
-            _headingSub.Text = "Protection Disarmed · environment apps are not secured · host internet untouched";
+            _header.Title = "الحماية غير مفعّلة";
+            _header.Subtitle = "Protection Disarmed · environment apps are not secured · host internet untouched";
         }
-        _heading.ForeColor = UiTheme.Text;
-        _headingSub.ForeColor = UiTheme.TextSecondary;
+        _header.TitleColor = UiTheme.Text;
+        _header.DotColor = UiTheme.ToneColor(routeProtected ? UiTone.Success : killSwitchArmed ? UiTone.Warning : UiTone.Danger);
 
         // Hero protection card.
         _hero.Tone = protectionTone;
@@ -1327,7 +1293,9 @@ public sealed class MainForm : Form
         {
             var candidate = await UpdateService.FindAvailableAsync(_settings);
             UpdateUpdateButtonState(candidate);
-            using var dialog = new UpdateDialog(_settings, candidate, notification: notify && candidate != null);
+            using var dialog = new UpdateDialog(_settings, candidate,
+                notification: notify && candidate != null,
+                stopProtection: StopProtectionForUpdateAsync);
             dialog.ShowDialog(this);
             if (!dialog.UpdatedStarted && notify && candidate != null)
             {
@@ -1342,6 +1310,35 @@ public sealed class MainForm : Form
         finally
         {
             _updatePromptOpen = false;
+        }
+        if (!IsDisposed) await RefreshAsync(probe: true, checkAssociations: true);
+    }
+
+    /// <summary>
+    /// Invoked only after the user confirms (inside the update dialog) that an active protection
+    /// session may be stopped to install an update. Keeps the safety rule: the installer never
+    /// runs while Roblox/browser or the VPN session is still active.
+    /// </summary>
+    private async Task<(bool Ok, string Message)> StopProtectionForUpdateAsync()
+    {
+        if (_orchestrator == null) return (false, "المكوّنات غير متاحة.");
+        if (_busy) return (false, "هناك عملية أخرى جارية. انتظر انتهاءها ثم أعد المحاولة.");
+        SetBusy(true);
+        try
+        {
+            AppendLog("Update: stopping protection and environment apps before installing...");
+            var result = await _orchestrator.StopEnvironmentAsync();
+            AppendLog("Update: stop result: " + result.Message);
+            _sessionActive = false;
+            return (result.Ok, result.Message);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+        finally
+        {
+            SetBusy(false);
         }
     }
 
@@ -1373,7 +1370,8 @@ public sealed class MainForm : Form
             bool updated = false;
             try
             {
-                using var dialog = new UpdateDialog(_settings, candidate, notification: true);
+                using var dialog = new UpdateDialog(_settings, candidate, notification: true,
+                    stopProtection: StopProtectionForUpdateAsync);
                 dialog.ShowDialog(this);
                 updated = dialog.UpdatedStarted;
             }
@@ -1381,6 +1379,9 @@ public sealed class MainForm : Form
             {
                 _updatePromptOpen = false;
             }
+
+            if (!updated && !IsDisposed)
+                await RefreshAsync(probe: true, checkAssociations: true);
 
             if (!updated && candidate != null)
             {
@@ -1412,9 +1413,10 @@ public sealed class MainForm : Form
         else
         {
             _updateButton.Text = "تحديث";
-            _updateButton.Style = ButtonStyle.Ghost;
+            _updateButton.Style = ButtonStyle.Secondary;
             _updateButton.ShowBadge = false;
-            _toolTip.SetToolTip(_updateButton, "تحديث التطبيق.");
+            _toolTip.SetToolTip(_updateButton,
+                "أنت على أحدث إصدار. اضغط للتحقق مرة أخرى.");
         }
     }
 
@@ -1441,8 +1443,9 @@ public sealed class MainForm : Form
         // configuration is missing; they only wait while another action is running.
         _navSettings.Enabled = !_busy;
         _donateButton.Enabled = !_busy;
-        // Never let the update button start an install while protection/An app session is active.
-        _updateButton.Enabled = !_busy && !_routeProtected && !_sessionActive;
+        // The button stays clickable while protection is active: it only checks for updates,
+        // and the install step asks for confirmation before stopping protection/session apps.
+        _updateButton.Enabled = !_busy;
 
         bool unlocked = enabled && _routeProtected;
         _navRoblox.Enabled = unlocked;

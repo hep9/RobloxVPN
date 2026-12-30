@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 
 namespace RobloxVpn.Launcher;
 
@@ -30,7 +31,9 @@ internal enum AppIcon
     Download,
     Info,
     Folder,
-    Upload
+    Upload,
+    Coffee,
+    Refresh
 }
 
 internal enum UiTone
@@ -48,37 +51,40 @@ internal enum PreviewKind
     Browser
 }
 
-/// <summary>Colours, fonts and vector artwork shared by the dark dashboard theme.</summary>
+/// <summary>
+/// Colours, fonts and vector artwork shared by the dark, slate-navy theme. One palette is
+/// used by the dashboard, the setup assistant and every dialog so the app reads as one product.
+/// </summary>
 internal static class UiTheme
 {
-    public static readonly Color Background = Color.FromArgb(9, 17, 22);
-    public static readonly Color Sidebar = Color.FromArgb(9, 16, 21);
-    public static readonly Color Surface = Color.FromArgb(15, 27, 34);
-    public static readonly Color SurfaceRaised = Color.FromArgb(18, 33, 42);
-    public static readonly Color SurfaceHover = Color.FromArgb(21, 40, 49);
-    public static readonly Color Border = Color.FromArgb(29, 47, 58);
-    public static readonly Color BorderSoft = Color.FromArgb(23, 38, 47);
+    public static readonly Color Background = Color.FromArgb(12, 19, 27);
+    public static readonly Color Sidebar = Color.FromArgb(13, 21, 30);
+    public static readonly Color Surface = Color.FromArgb(17, 26, 36);
+    public static readonly Color SurfaceRaised = Color.FromArgb(23, 35, 47);
+    public static readonly Color SurfaceHover = Color.FromArgb(27, 41, 54);
+    public static readonly Color Border = Color.FromArgb(34, 48, 62);
+    public static readonly Color BorderSoft = Color.FromArgb(25, 37, 49);
 
-    public static readonly Color Text = Color.FromArgb(232, 243, 239);
-    public static readonly Color TextSecondary = Color.FromArgb(158, 178, 182);
-    public static readonly Color TextMuted = Color.FromArgb(103, 124, 130);
+    public static readonly Color Text = Color.FromArgb(232, 239, 245);
+    public static readonly Color TextSecondary = Color.FromArgb(156, 172, 187);
+    public static readonly Color TextMuted = Color.FromArgb(106, 124, 140);
 
-    public static readonly Color Accent = Color.FromArgb(46, 230, 138);
-    public static readonly Color AccentBright = Color.FromArgb(80, 247, 166);
-    public static readonly Color AccentDark = Color.FromArgb(15, 44, 34);
-    public static readonly Color AccentBorder = Color.FromArgb(29, 90, 65);
+    public static readonly Color Accent = Color.FromArgb(28, 194, 133);
+    public static readonly Color AccentBright = Color.FromArgb(72, 224, 166);
+    public static readonly Color AccentDark = Color.FromArgb(16, 52, 40);
+    public static readonly Color AccentBorder = Color.FromArgb(31, 100, 74);
 
-    public static readonly Color Danger = Color.FromArgb(255, 108, 99);
-    public static readonly Color DangerDark = Color.FromArgb(52, 22, 24);
-    public static readonly Color DangerBorder = Color.FromArgb(104, 43, 46);
+    public static readonly Color Danger = Color.FromArgb(255, 120, 108);
+    public static readonly Color DangerDark = Color.FromArgb(50, 24, 26);
+    public static readonly Color DangerBorder = Color.FromArgb(104, 46, 48);
 
-    public static readonly Color Warning = Color.FromArgb(247, 190, 92);
-    public static readonly Color WarningDark = Color.FromArgb(50, 38, 20);
-    public static readonly Color WarningBorder = Color.FromArgb(101, 75, 31);
+    public static readonly Color Warning = Color.FromArgb(233, 166, 78);
+    public static readonly Color WarningDark = Color.FromArgb(46, 36, 22);
+    public static readonly Color WarningBorder = Color.FromArgb(98, 73, 36);
 
-    public static readonly Color Info = Color.FromArgb(82, 180, 255);
-    public static readonly Color InfoDark = Color.FromArgb(18, 43, 61);
-    public static readonly Color InfoBorder = Color.FromArgb(40, 88, 122);
+    public static readonly Color Info = Color.FromArgb(96, 165, 250);
+    public static readonly Color InfoDark = Color.FromArgb(20, 40, 60);
+    public static readonly Color InfoBorder = Color.FromArgb(42, 82, 118);
 
     public static readonly Font FontBrand = new("Segoe UI", 12f, FontStyle.Bold);
     public static readonly Font FontHeading = new("Segoe UI Semibold", 16f);
@@ -99,6 +105,13 @@ internal static class UiTheme
     public static readonly Font FontButtonSmall = new("Segoe UI Semibold", 8.75f);
     public static readonly Font FontButtonSub = new("Segoe UI", 7.6f);
     public static readonly Font FontMono = new("Consolas", 8.25f);
+    // Larger type used by the support dialog (matches the proportions of the refreshed design).
+    public static readonly Font FontDialogTitle = new("Segoe UI", 16.5f, FontStyle.Bold);
+    public static readonly Font FontDialogSubtitle = new("Segoe UI", 10.25f);
+    public static readonly Font FontDialogBody = new("Segoe UI", 10.5f);
+    public static readonly Font FontDialogButton = new("Segoe UI Semibold", 11.5f);
+    public static readonly Font FontDialogButtonSub = new("Segoe UI", 8.5f);
+    public static readonly Font FontNote = new("Segoe UI Semibold", 9f);
 
     public const TextFormatFlags SingleLineFlags =
         TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
@@ -126,23 +139,11 @@ internal static class UiTheme
         _ => TextMuted
     };
 
-    public static Color ToneDark(UiTone tone) => tone switch
-    {
-        UiTone.Success => AccentDark,
-        UiTone.Warning => WarningDark,
-        UiTone.Danger => DangerDark,
-        UiTone.Info => InfoDark,
-        _ => SurfaceRaised
-    };
+    // Status colour lives in the icon/text only. Badges, pills and selected rows use the same
+    // neutral raised surface and neutral outline so nothing reads as a coloured glow.
+    public static Color ToneDark(UiTone tone) => SurfaceRaised;
 
-    public static Color ToneBorder(UiTone tone) => tone switch
-    {
-        UiTone.Success => AccentBorder,
-        UiTone.Warning => WarningBorder,
-        UiTone.Danger => DangerBorder,
-        UiTone.Info => InfoBorder,
-        _ => Border
-    };
+    public static Color ToneBorder(UiTone tone) => Border;
 
     public static UiTone ToneFromBool(bool ok, UiTone otherwise = UiTone.Danger) =>
         ok ? UiTone.Success : otherwise;
@@ -482,6 +483,53 @@ internal static class UiTheme
                 g.DrawLine(pen, P(0.18f, 0.86f), P(0.82f, 0.86f));
                 break;
             }
+            case AppIcon.Coffee:
+            {
+                // A cup with a small heart rising as steam — the Ko-fi support motif.
+                using var cup = new GraphicsPath();
+                cup.AddLine(P(0.17f, 0.45f), P(0.71f, 0.45f));
+                cup.AddLine(P(0.71f, 0.45f), P(0.65f, 0.72f));
+                cup.AddBezier(P(0.65f, 0.72f), P(0.62f, 0.80f), P(0.55f, 0.82f), P(0.44f, 0.82f));
+                cup.AddBezier(P(0.44f, 0.82f), P(0.33f, 0.82f), P(0.26f, 0.80f), P(0.23f, 0.72f));
+                cup.CloseFigure();
+                g.FillPath(softBrush, cup);
+                g.DrawPath(pen, cup);
+                g.DrawArc(pen, R(0.64f, 0.48f, 0.26f, 0.24f), -90f, 180f);
+                g.DrawLine(pen, P(0.10f, 0.88f), P(0.78f, 0.88f));
+
+                using var heart = new GraphicsPath();
+                heart.AddBezier(P(0.44f, 0.40f), P(0.28f, 0.30f), P(0.27f, 0.20f), P(0.33f, 0.15f));
+                heart.AddBezier(P(0.33f, 0.15f), P(0.38f, 0.10f), P(0.43f, 0.11f), P(0.44f, 0.17f));
+                heart.AddBezier(P(0.44f, 0.17f), P(0.45f, 0.11f), P(0.50f, 0.10f), P(0.55f, 0.15f));
+                heart.AddBezier(P(0.55f, 0.15f), P(0.61f, 0.20f), P(0.60f, 0.30f), P(0.44f, 0.40f));
+                heart.CloseFigure();
+                g.FillPath(brush, heart);
+                break;
+            }
+            case AppIcon.Refresh:
+            {
+                // Two curved arrows (sync / re-check).
+                float cx = 0.5f, cy = 0.5f, r = 0.33f;
+                for (int i = 0; i < 2; i++)
+                {
+                    float startAngle = i == 0 ? -62f : 118f;
+                    float sweep = 136f;
+                    g.DrawArc(pen,
+                        R(cx - r, cy - r, r * 2f, r * 2f), startAngle, sweep);
+                    float end = (startAngle + sweep) * MathF.PI / 180f;
+                    float ex = cx + r * MathF.Cos(end);
+                    float ey = cy + r * MathF.Sin(end);
+                    float tx = -MathF.Sin(end);
+                    float ty = MathF.Cos(end);
+                    float nx = MathF.Cos(end);
+                    float ny = MathF.Sin(end);
+                    g.FillPolygon(brush, Points(
+                        (ex + tx * 0.13f, ey + ty * 0.13f),
+                        (ex + nx * 0.085f, ey + ny * 0.085f),
+                        (ex - nx * 0.085f, ey - ny * 0.085f)));
+                }
+                break;
+            }
         }
 
         g.SmoothingMode = previousMode;
@@ -499,5 +547,28 @@ internal static class UiTheme
         path.AddBezier(P(0.88f, 0.15f), P(0.75f, 0.10f), P(0.61f, 0.06f), P(0.50f, 0.06f));
         path.CloseFigure();
         return path;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>
+    /// Gives a window the same dark caption bar as the main windows on Windows 11 (falls back
+    /// to the older attribute on earlier builds and silently does nothing elsewhere).
+    /// </summary>
+    public static void ApplyDarkWindowChrome(IntPtr handle, Color captionColor)
+    {
+        try
+        {
+            int enabled = 1;
+            if (DwmSetWindowAttribute(handle, 20, ref enabled, sizeof(int)) != 0)
+                DwmSetWindowAttribute(handle, 19, ref enabled, sizeof(int));
+            int color = ColorTranslator.ToWin32(captionColor);
+            DwmSetWindowAttribute(handle, 35, ref color, sizeof(int));
+        }
+        catch (Exception)
+        {
+            // The custom theme still works when DWM title-bar styling is unavailable.
+        }
     }
 }

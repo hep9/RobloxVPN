@@ -12,15 +12,15 @@ namespace RobloxVpn.Launcher;
 /// </summary>
 public sealed class SetupForm : Form
 {
-    // The setup window uses the slightly bluer palette of the refreshed design while the
-    // dashboard keeps its original theme.
-    private static readonly Color SetupCanvas = Color.FromArgb(10, 17, 24);
-    private static readonly Color SetupCard = Color.FromArgb(17, 31, 39);
-    private static readonly Color SetupCardBorder = Color.FromArgb(27, 50, 58);
-    private static readonly Color SetupLogCard = Color.FromArgb(16, 29, 37);
-    private static readonly Color SetupLogInner = Color.FromArgb(9, 18, 25);
-    private static readonly Color SetupLogText = Color.FromArgb(139, 209, 196);
-    private static readonly Color SetupLink = Color.FromArgb(107, 203, 188);
+    // The setup window shares the dashboard's slate-navy palette so every screen feels
+    // like the same product.
+    private static readonly Color SetupCanvas = UiTheme.Background;
+    private static readonly Color SetupCard = UiTheme.Surface;
+    private static readonly Color SetupCardBorder = UiTheme.Border;
+    private static readonly Color SetupLogCard = UiTheme.Surface;
+    private static readonly Color SetupLogInner = Color.FromArgb(10, 18, 27);
+    private static readonly Color SetupLogText = Color.FromArgb(128, 170, 164);
+    private static readonly Color SetupLink = Color.FromArgb(104, 184, 170);
 
     private sealed class StepRow
     {
@@ -64,7 +64,7 @@ public sealed class SetupForm : Form
         Text = "Roblox VPN — الإعدادات";
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96f, 96f);
-        ClientSize = new Size(1100, 840);
+        ClientSize = new Size(1108, 856);
         MinimumSize = new Size(1000, 840);
         StartPosition = FormStartPosition.CenterScreen;
         Font = UiTheme.FontBody;
@@ -149,8 +149,8 @@ public sealed class SetupForm : Form
             Margin = new Padding(0, 14, 10, 0),
             Icon = AppIcon.ShieldCheck,
             IconColor = UiTheme.Accent,
-            BadgeColor = Color.FromArgb(16, 47, 39),
-            BorderColor = Color.FromArgb(31, 90, 73),
+            BadgeColor = UiTheme.SurfaceRaised,
+            BorderColor = UiTheme.Border,
             BackColor = SetupCanvas,
             CornerRadius = 11
         };
@@ -274,7 +274,7 @@ public sealed class SetupForm : Form
             Dock = DockStyle.Fill,
             FillColor = SetupLogCard,
             BorderColor = SetupCardBorder,
-            CornerRadius = 14,
+            CornerRadius = 16,
             Padding = new Padding(14, 10, 14, 12),
             Margin = new Padding(0, 0, 0, 10)
         };
@@ -377,7 +377,7 @@ public sealed class SetupForm : Form
         updateHolder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         updateHolder.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         updateHolder.RowStyles.Add(new RowStyle(SizeType.Absolute, 30f));
-        _updateButton.Style = ButtonStyle.Ghost;
+        _updateButton.Style = ButtonStyle.Secondary;
         _updateButton.Icon = AppIcon.Download;
         _updateButton.Text = "تحديث";
         _updateButton.Font = UiTheme.FontTinyBold;
@@ -430,7 +430,7 @@ public sealed class SetupForm : Form
             Dock = DockStyle.Fill,
             FillColor = SetupCard,
             BorderColor = SetupCardBorder,
-            CornerRadius = 16,
+            CornerRadius = 18,
             Padding = new Padding(18, 8, 16, 8),
             Margin = new Padding(0, 0, 0, 10)
         };
@@ -637,7 +637,7 @@ public sealed class SetupForm : Form
             else
             {
                 _updateButton.Text = "تحديث";
-                _updateButton.Style = ButtonStyle.Ghost;
+                _updateButton.Style = ButtonStyle.Secondary;
                 _updateButton.ShowBadge = false;
             }
         }
@@ -760,7 +760,9 @@ public sealed class SetupForm : Form
         var row = _rows[index];
         row.Tone = tone;
         row.Status.Text = status;
-        row.Status.ForeColor = UiTheme.ToneColor(tone);
+        row.Status.ForeColor = tone == UiTone.Success
+            ? Color.FromArgb(104, 190, 164)
+            : UiTheme.ToneColor(tone);
         row.Badge.Tone = tone;
         row.Pill.PillText = pillText ?? tone switch
         {
@@ -772,10 +774,9 @@ public sealed class SetupForm : Form
         };
         row.Pill.Tone = tone;
         row.Pill.ShowIcon = tone != UiTone.Muted;
-        row.Panel.BorderColor = tone == UiTone.Danger ? UiTheme.DangerBorder
-            : tone == UiTone.Warning ? UiTheme.WarningBorder
-            : tone == UiTone.Success ? UiTheme.AccentBorder
-            : SetupCardBorder;
+        // Every row keeps the same neutral outline; the pill text and the status line carry
+        // the state colour, so no card is surrounded by a coloured glow.
+        row.Panel.BorderColor = SetupCardBorder;
     }
 
     // ------------------------------------------------------------------
@@ -979,9 +980,23 @@ public sealed class SetupForm : Form
         try
         {
             var settings = AppSettings.Load();
-            using var dialog = new UpdateDialog(settings);
+            using var dialog = new UpdateDialog(settings, stopProtection: async () =>
+            {
+                try
+                {
+                    string password = SecretStore.ReadEnvironmentPassword();
+                    var orchestrator = new ProtectionOrchestrator(settings, password);
+                    var outcome = await orchestrator.StopEnvironmentAsync();
+                    return (outcome.Ok, outcome.Message);
+                }
+                catch (Exception ex)
+                {
+                    return (false, ex.Message);
+                }
+            });
             dialog.ShowDialog(this);
             await RefreshUpdateBadgeAsync();
+            await RefreshAsync();
         }
         catch (Exception ex)
         {

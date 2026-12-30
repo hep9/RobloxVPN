@@ -155,13 +155,16 @@ internal sealed class AudioSettingsForm : Form
             Location = new Point(left, top),
             Size = new Size(width, 36),
             FlatStyle = FlatStyle.Flat,
-            BackColor = primary ? UiTheme.AccentDark : UiTheme.SurfaceRaised,
-            ForeColor = UiTheme.Text,
+            BackColor = primary ? UiTheme.Accent : UiTheme.SurfaceRaised,
+            ForeColor = primary ? Color.FromArgb(4, 27, 18) : UiTheme.Text,
             Font = UiTheme.FontButtonSmall,
             TabStop = true
         };
-        button.FlatAppearance.BorderColor = primary ? UiTheme.AccentBorder : UiTheme.Border;
-        button.FlatAppearance.MouseOverBackColor = primary ? UiTheme.SurfaceHover : UiTheme.SurfaceHover;
+        button.FlatAppearance.BorderSize = primary ? 0 : 1;
+        button.FlatAppearance.BorderColor = UiTheme.Border;
+        button.FlatAppearance.MouseOverBackColor = primary
+            ? UiTheme.Mix(UiTheme.Accent, Color.White, 0.07f)
+            : UiTheme.SurfaceHover;
         return button;
     }
 
@@ -255,6 +258,12 @@ internal sealed class AudioSettingsForm : Form
             "إعدادات الصوت", MessageBoxButtons.OK, MessageBoxIcon.Information);
         DialogResult = DialogResult.OK;
         Close();
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        UiTheme.ApplyDarkWindowChrome(Handle, UiTheme.Background);
     }
 
     private sealed class DeviceItem

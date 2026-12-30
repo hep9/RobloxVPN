@@ -11,6 +11,7 @@ public sealed class UpdateDialog : Form
 {
     private readonly AppSettings _settings;
     private readonly UpdateCandidate? _initialCandidate;
+    private readonly Func<Task<(bool Ok, string Message)>>? _stopProtection;
     private readonly Label _status = new();
     private readonly ProgressBar _progress = new();
     private readonly RoundedButton _installButton = new();
@@ -23,10 +24,12 @@ public sealed class UpdateDialog : Form
     /// <summary>True when the helper was started and the app is about to restart.</summary>
     public bool UpdatedStarted { get; private set; }
 
-    public UpdateDialog(AppSettings settings, UpdateCandidate? candidate = null, bool notification = false)
+    public UpdateDialog(AppSettings settings, UpdateCandidate? candidate = null, bool notification = false,
+        Func<Task<(bool Ok, string Message)>>? stopProtection = null)
     {
         _settings = settings;
         _initialCandidate = candidate;
+        _stopProtection = stopProtection;
 
         Text = notification ? "تحديث متوفر" : "تحديث البرنامج";
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -66,6 +69,12 @@ public sealed class UpdateDialog : Form
         };
     }
 
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        UiTheme.ApplyDarkWindowChrome(Handle, UiTheme.Background);
+    }
+
     private void BuildUi()
     {
         var root = new TableLayoutPanel
@@ -86,7 +95,7 @@ public sealed class UpdateDialog : Form
         {
             Dock = DockStyle.Fill,
             FillColor = UiTheme.Surface,
-            BorderColor = UiTheme.Mix(UiTheme.Border, UiTheme.InfoBorder, 0.55f),
+            BorderColor = UiTheme.Border,
             CornerRadius = 20,
             Padding = new Padding(24, 22, 24, 18),
             Margin = new Padding(0, 0, 0, 12)
@@ -127,8 +136,8 @@ public sealed class UpdateDialog : Form
             Margin = new Padding(0, 4, 0, 0),
             Icon = AppIcon.Download,
             IconColor = UiTheme.Info,
-            BadgeColor = UiTheme.InfoDark,
-            BorderColor = UiTheme.InfoBorder,
+            BadgeColor = UiTheme.SurfaceRaised,
+            BorderColor = UiTheme.Border,
             BackColor = UiTheme.Surface,
             CornerRadius = 13
         }, 0, 0);
@@ -229,13 +238,13 @@ public sealed class UpdateDialog : Form
         if (candidate == null)
         {
             _status.ForeColor = UiTheme.TextSecondary;
-            _status.Text = "لا يوجد تحديث";
+            _status.Text = $"أنت على أحدث إصدار ({AppInfo.Version})";
             _closeButton.Text = "إغلاق";
             return;
         }
 
         _status.ForeColor = UiTheme.Accent;
-        _status.Text = "يوجد تحديث جديد";
+        _status.Text = $"يوجد تحديث جديد ({candidate.Version})";
         _closeButton.Text = "لاحقاً";
     }
 
@@ -248,9 +257,61 @@ public sealed class UpdateDialog : Form
         var idle = await UpdateService.EnsureIdleForUpdateAsync(_settings);
         if (!idle.Ok)
         {
-            _status.ForeColor = UiTheme.Warning;
-            _status.Text = idle.Message;
-            return;
+            if (_stopProtection == null)
+            {
+                _status.ForeColor = UiTheme.Warning;
+                _status.Text = idle.Message;
+                return;
+            }
+
+            var confirm = MessageBox.Show(this,
+                "الحماية مفعّلة حالياً (وقد يكون Roblox أو المتصفح مفتوحاً).\n\n" +
+                "لإكمال التحديث سنوقف Roblox VPN مؤقتاً ونغلق تطبيقات البيئة المعزولة، ثم يكمل التثبيت " +
+                "ويعيد فتح التطبيق من جديد.\n\nهل تريد إيقاف الحماية والمتابعة؟",
+                "إيقاف الحماية للتحديث", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes)
+            {
+                _status.ForeColor = UiTheme.Accent;
+                _status.Text = $"يوجد تحديث جديد ({candidate.Version})";
+                return;
+            }
+
+            SetBusy(true);
+            _status.ForeColor = UiTheme.Info;
+            _status.Text = "جارٍ إيقاف الحماية...";
+            try
+            {
+                var stopped = await _stopProtection();
+                if (!stopped.Ok)
+                {
+                    _status.ForeColor = UiTheme.Warning;
+                    _status.Text = "تعذّر إيقاف الحماية: " + stopped.Message;
+                    return;
+                }
+
+                // The orchestrator waits for teardown, but give the guard/account a brief
+                // moment to report Idle before re-checking.
+                for (int attempt = 0; attempt < 6; attempt++)
+                {
+                    idle = await UpdateService.EnsureIdleForUpdateAsync(_settings);
+                    if (idle.Ok) break;
+                    await Task.Delay(800);
+                }
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+
+            if (!idle.Ok)
+            {
+                _status.ForeColor = UiTheme.Warning;
+                _status.Text = idle.Message;
+                return;
+            }
+
+            _status.ForeColor = UiTheme.Accent;
+            _status.Text = $"يوجد تحديث جديد ({candidate.Version})";
         }
 
         string? installer = candidate.FilePath;
