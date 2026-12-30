@@ -1,0 +1,26 @@
+﻿{
+    "generatedUtc":  "2026-12-30T13:<ipv6>31Z",
+    "checks":  61,
+    "failures":  4,
+    "skips":  0,
+    "scenarios":  {
+                      "EnvProcess":  {
+                                         "status":  "PASS",
+                                         "note":  ""
+                                     },
+                      "DnsExfil":  {
+                                       "status":  "PASS",
+                                       "note":  ""
+                                   },
+                      "Tamper":  {
+                                     "status":  "FAIL",
+                                     "note":  ""
+                                 },
+                      "Blackhole":  {
+                                        "status":  "FAIL",
+                                        "note":  ""
+                                    }
+                  },
+    "overall":  "FAIL"
+}
+

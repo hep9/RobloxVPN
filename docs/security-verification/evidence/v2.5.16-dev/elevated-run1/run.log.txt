@@ -1,0 +1,108 @@
+﻿[16:48:23] START elevated=True user=<host>\<user> computer=<host>
+[16:48:23] Root=<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox
+[16:48:23] Installer=<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\dev\RobloxVPN-Setup-2.5.16-dev.exe size=10885972 sha256=04379047C1963C40F22814DA1507FE0EF21D4A009141CFF2190602125FB17464
+[16:48:23] OS=Microsoft Windows 11 Pro version=10.0.26300 build=26300
+[16:48:23] == Installing candidate 2.5.16-dev ==
+[16:48:30] Installer exit code: 0
+[16:48:33] INSTALLED_CLI_VERSION={
+  "version": "2.5.16-dev",
+  "channel": "dev",
+  "development": true
+}
+[16:48:33] EXPECTED_VERSION=2.5.16-dev
+[16:48:34] Guard service: Running
+[16:48:38] GUARD_STATUS_AFTER_DISARM={   "id": "fde7dde869af4ae78b639892da3ca3d4",   "ok": true,   "message": "Guard status",   "status": {     "phase": "Idle",     "isolationApplied": false,     "tunnelServiceRunning": false,     "adapterUp": false,     "handshakeFresh": false,     "tunnelUp": false,     "vpnVerified": false,     "ownerPid": null,     "ownerAlive": false,     "heartbeatFresh": false,     "tunnelLuid": 0,     "vpnMessage": null,     "egressIp": null,     "country": null,     "provider": "Proton VPN (WireGuard)",     "activeSinceUtc": null,     "lastError": null,     "lastCleanupReason": "stop-environment",     "filterCount": 0   },   "vpn": null,   "completedUtc": "2026-12-30T13:<ipv6>.178027Z" }
+[16:48:38] == Elevated security unit tests ==
+[16:48:41] === END SecurityUnitTestsElevated exit=0 ===
+[16:48:41]     PASS  filesystem: path through junction fails handle identity
+[16:48:41]     RESULT pass=25 fail=0 skip=0
+[16:48:41] === START FinalVerification (2026-12-30 16:48:41) ===
+[16:52:35] === END FinalVerification exit=1 duration=235s log=C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\final-verification.log ===
+[16:52:35]     [16:51:52] FAIL: Blackhole: host traffic through the tunnel fails while the peer endpoint is blackholed
+[16:52:35]     [16:52:28] FAIL: Blackhole: guard detected the dead server path and deactivated
+[16:52:35]     [16:52:30] PASS: Blackhole: WFP filters removed after teardown
+[16:52:35]     [16:52:30] PASS: Blackhole: ICMP echo rules removed after teardown
+[16:52:35]     [16:52:31] PASS: Blackhole: host HTTPS restored after teardown
+[16:52:35]     [16:52:31] === final classification (selected scenarios) ===
+[16:52:35]     [16:52:31] EnvProcess: PASS 
+[16:52:35]     [16:52:31] DnsExfil: PASS 
+[16:52:35]     [16:52:31] Tamper: FAIL 
+[16:52:35]     [16:52:31] Blackhole: FAIL 
+[16:52:35]     [16:52:31] RESULT: FAIL (61 checks, 4 failures, 0 skips)
+[16:52:35]     [16:52:35] Evidence directory: C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\final\final-20261230-164841
+[16:52:35] === START NoLeak (2026-12-30 16:52:35) ===
+[16:54:42] === END NoLeak exit=0 duration=127s log=C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak.log ===
+[16:54:42]     [16:54:38] PASS  cng: TPM-backed key seals Ed25519 seed and signs a manifest (needs TPM)
+[16:54:42]     [16:54:38] PASS  updateservice: legacy manifest reader accepts signed feed
+[16:54:42]     [16:54:38] PASS  update service: signed downgrade manifest rejected
+[16:54:42]     [16:54:38] PASS  update service: unsigned manifest rejected
+[16:54:42]     [16:54:38] PASS  update service: tampered signed manifest rejected
+[16:54:42]     [16:54:38] PASS  update service: signed stable feed accepted
+[16:54:42]     [16:54:38] PASS  filesystem: pre-created directory ACL + junction (requires admin)
+[16:54:42]     [16:54:38] 
+[16:54:42]     [16:54:38] RESULT pass=25 fail=0 skip=0
+[16:54:42]     [16:54:38] PASS: security unit tests (incl. elevated pre-created directory ACL/junction test)
+[16:54:42]     [16:54:38] RESULT: PASS (41 checks, 0 failures, 0 skips)
+[16:54:42]     [16:54:42] Evidence directory: C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak\no-leak-20261230-165236
+[16:54:42] === START Isolation (2026-12-30 16:54:42) ===
+[16:58:04] === END Isolation exit=1 duration=202s log=C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\isolation-console.log ===
+[16:58:04]     [16:56:48] PASS: after-adapter-down: environment account disabled
+[16:58:04]     [16:56:48] PASS: after-adapter-down: tunnel adapter not Up
+[16:58:04]     [16:56:48] PASS: after-adapter-down: no environment processes
+[16:58:04]     [16:56:48] PASS: after-adapter-down: isolation not armed
+[16:58:04]     [16:56:48] PASS: after-adapter-down: host internet and LAN work
+[16:58:04]     [16:56:48] PASS: after-adapter-down: Windows Firewall profiles/DNS rules untouched
+[16:58:04]     [16:56:48] === 7. guard service stopped while active ===
+[16:58:04]     [16:57:51] ERROR: service-stop: guard did not become Active
+[16:58:04]     [16:57:51] RESULT: FAIL (aborted; 82 checks, 0 failures)
+[16:58:04]     [16:57:51] === cleanup ===
+[16:58:04]     [16:58:04] cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[16:58:04]     [16:58:04] === DONE ===
+[16:58:04] === START FailClosed (2026-12-30 16:58:04) ===
+[16:58:46] === END FailClosed exit=1 duration=42s log=C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\failclosed-console.log ===
+[16:58:46]     [16:58:07] guard_present=True guard_was_running=True
+[16:58:46]     [16:58:07] === precondition: no active session, stop guard, start tunnel manually ===
+[16:58:46]     [16:58:42] tunnel_started=Running handshake=0
+[16:58:46]     [16:58:42] ERROR: The WireGuard tunnel did not produce a handshake.
+[16:58:46]     [16:58:42] RESULT: FAIL
+[16:58:46]     [16:58:42] === cleanup ===
+[16:58:46]     [16:58:46] post_cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[16:58:46]     [16:58:46] === DONE ===
+[16:58:46] === START Setup (2026-12-30 16:58:46) ===
+[17:00:10] === END Setup exit=1 duration=85s log=C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\setup-console.log ===
+[17:00:10]     [17:00:06] PASS: host HTTPS direct after tests (HTTP 200)
+[17:00:10]     [17:00:07] PASS: Windows Firewall profiles remain Allow
+[17:00:10]     [17:00:07] PASS: no legacy RobloxVPN firewall rules
+[17:00:10]     [17:00:07] === Final idle state ===
+[17:00:10]     [17:00:10] PASS: final: guard phase Idle
+[17:00:10]     [17:00:10] PASS: final: isolation not applied
+[17:00:10]     [17:00:10] PASS: final: zero WFP filters
+[17:00:10]     [17:00:10] PASS: final: tunnel service stopped
+[17:00:10]     [17:00:10] PASS: final: guard service running
+[17:00:10]     [17:00:10] PASS: final: RobloxEnv disabled
+[17:00:10]     [17:00:10] PASS: final: no environment app processes
+[17:00:10]     [17:00:10] RESULT: FAIL - 30 checks, 1 failures
+[17:00:10] === START AssociationFlow (2026-12-30 17:00:10) ===
+[17:01:28] === END AssociationFlow exit=1 duration=78s log=C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\association-console.log ===
+[17:01:28]     [17:00:13] PASS: assoc-end ok: Environment account re-locked with a new random password and the guard is running.
+[17:01:28]     [17:00:14] PASS: guard running and Idle after restore
+[17:01:28]     [17:00:14] PASS: RobloxEnv disabled after restore
+[17:01:28]     [17:00:14] PASS: DPAPI secret readable after rotation
+[17:01:28]     [17:00:14] === verify association in a short protected session ===
+[17:01:28]     [17:01:28] FAIL: verify-assoc ok: Could not start the verification session: VPN is not ready: VPN tunnel did not become ready.
+[17:01:28]     [17:01:28] === final idle state ===
+[17:01:28]     [17:01:28] PASS: guard Idle at end
+[17:01:28]     [17:01:28] PASS: no WFP filters at end
+[17:01:28]     [17:01:28] PASS: tunnel stopped at end
+[17:01:28]     [17:01:28] PASS: RobloxEnv disabled at end
+[17:01:28]     [17:01:28] RESULT: FAIL - 16 checks, 1 failures
+[17:01:28] == SUMMARY ==
+[17:01:28] EXIT SecurityUnitTestsElevated=0
+[17:01:28] EXIT FinalVerification=1
+[17:01:28] EXIT NoLeak=0
+[17:01:28] EXIT Isolation=1
+[17:01:28] EXIT FailClosed=1
+[17:01:28] EXIT Setup=1
+[17:01:28] EXIT AssociationFlow=1
+[17:01:28] DONE at 2026-12-30 17:01:28
+

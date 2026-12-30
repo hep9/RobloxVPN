@@ -1,0 +1,38 @@
+﻿[17:07:50] START elevated=True user=<host>\<user>
+[17:07:51] Installer=<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\dev\RobloxVPN-Setup-2.5.16-dev.exe sha256=9421187B9A259CF35B76C1427CDFF314B010CC711AE3F696A373204BF02925D3
+[17:07:51] == installing candidate 2.5.16-dev ==
+[17:07:57] installer exit=0
+[17:08:01] installed CLI version: { "version": "2.5.16-dev", "channel": "dev", "development": true }
+[17:08:13] probe 1/30: service=Stopped handshake=0 endpoint=
+[17:09:09] probe 2/30: service=Running handshake=0 endpoint=<ipv4>:51820
+[17:10:06] probe 3/30: service=Stopped handshake=0 endpoint=
+[17:11:03] probe 4/30: service=Stopped handshake=0 endpoint=
+[17:11:59] probe 5/30: service=Stopped handshake=0 endpoint=
+[17:12:56] probe 6/30: service=Stopped handshake=0 endpoint=
+[17:13:52] probe 7/30: service=Running handshake=0 endpoint=<ipv4>:51820
+[17:14:49] probe 8/30: service=Stopped handshake=0 endpoint=
+[17:15:46] probe 9/30: service=Stopped handshake=0 endpoint=
+[17:16:42] probe 10/30: service=Stopped handshake=0 endpoint=
+[17:17:39] probe 11/30: service=Stopped handshake=0 endpoint=
+[17:18:35] probe 12/30: service=Running handshake=0 endpoint=<ipv4>:51820
+[17:19:32] probe 13/30: service=Stopped handshake=0 endpoint=
+[17:20:29] probe 14/30: service=Stopped handshake=0 endpoint=
+[17:21:25] probe 15/30: service=Running handshake=0 endpoint=<ipv4>:51820
+[17:22:22] probe 16/30: service=Stopped handshake=0 endpoint=
+[17:23:19] probe 17/30: service=Stopped handshake=0 endpoint=
+[17:24:15] probe 18/30: service=Stopped handshake=0 endpoint=
+[17:25:12] probe 19/30: service=Stopped handshake=0 endpoint=
+[17:26:09] probe 20/30: service=Running handshake=0 endpoint=<ipv4>:51820
+[17:27:05] probe 21/30: service=Stopped handshake=0 endpoint=
+[17:28:02] probe 22/30: service=Stopped handshake=0 endpoint=
+[17:28:59] probe 23/30: service=Stopped handshake=0 endpoint=
+[17:29:55] probe 24/30: service=Stopped handshake=0 endpoint=
+[17:30:52] probe 25/30: service=Stopped handshake=0 endpoint=
+[17:31:48] probe 26/30: service=Stopped handshake=0 endpoint=
+[17:32:45] probe 27/30: service=Stopped handshake=0 endpoint=
+[17:33:41] probe 28/30: service=Running handshake=0 endpoint=<ipv4>:51820
+[17:34:38] probe 29/30: service=Stopped handshake=0 endpoint=
+[17:35:35] probe 30/30: service=Stopped handshake=0 endpoint=
+[17:35:38] VPN_UNAVAILABLE: no WireGuard handshake after all probes; not running the suite.
+[17:35:38] WATCHER DONE
+

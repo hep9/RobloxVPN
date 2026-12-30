@@ -1,0 +1,100 @@
+﻿[16:52:36] Report dir: C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak\no-leak-20261230-165236
+[16:52:36] Unique HTTP probe marker: ROBLOXVPN-LEAK-PROBE-3269FF50AA1A4F3CB523750F62A7BC9B
+[16:52:36] === precondition: restore idle and record baseline ===
+[16:52:39] PASS: idle baseline: 0 WFP filters
+[16:52:40] PASS: idle baseline: no RobloxVPN ICMP echo rules
+[16:52:41] PASS: idle baseline: host HTTPS works
+[16:52:41] === A. active protected session (IPv4/IPv6/ICMP/DNS/host) ===
+[16:52:41] packet capture started: A-active (NIC components 10,11,12) -> C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak\no-leak-20261230-165236\A-active.etl
+[16:52:46] PASS: A: guard reached Active
+[16:52:46] PASS: A: 18 persistent WFP filters active (got 18)
+[16:52:46] PASS: A: ICMPv4/ICMPv6 echo block rules present
+[16:52:48] PASS: A: host IPv4 HTTPS works while active
+[16:52:50] A: host IPv6 HTTPS status=200
+[16:52:53] env[A-http4] exit=-1: C:\Windows\System32\curl.exe -4 -sS --max-time 10 -o NUL -w HTTP:%{http_code} http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-3269FF50AA1A4F3CB523750F62A7BC9B
+[16:52:53] PASS: A: RobloxEnv IPv4 HTTP works through the VPN
+[16:52:54] env[A-http6] exit=-1: C:\Windows\System32\curl.exe -6 -sS --max-time 10 --resolve example.com:80:[<ipv6>] -o NUL -w HTTP:%{http_code} http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-3269FF50AA1A4F3CB523750F62A7BC9B
+[16:52:54] PASS: A: RobloxEnv IPv6 HTTP works through the VPN
+[16:52:54] PASS: A: host ICMPv4 echo blocked while active
+[16:52:56] env[A-ping4] exit=1: C:\Windows\System32\ping.exe -4 -n 2 -w 1000 <ipv4>
+[16:52:56] PASS: A: RobloxEnv ICMPv4 echo blocked
+[16:52:56] PASS: A: host ICMPv6 echo blocked while active
+[16:52:58] env[A-ping6] exit=1: C:\Windows\System32\ping.exe -6 -n 2 -w 1000 <ipv6>
+[16:52:58] PASS: A: RobloxEnv ICMPv6 echo blocked
+[16:53:00] packet capture stopped: A-active; pcapng=True; text=True
+[16:53:00] PASS: A: plaintext probe marker absent from physical NIC capture
+[16:53:00] === B. VPN tunnel service stopped while active ===
+[16:53:00] packet capture started: B-tunnel-stop (NIC components 10,11,12) -> C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak\no-leak-20261230-165236\B-tunnel-stop.etl
+[16:53:01] PASS: B: guard Active before disconnect
+[16:53:02] PASS: B: guard auto-disarmed after tunnel stop
+[16:53:02] env[B-direct] exit=-1: C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-3269FF50AA1A4F3CB523750F62A7BC9B
+[16:53:02] PASS: B: RobloxEnv direct HTTP fails after tunnel stop
+[16:53:03] env[B-dns] exit=-1: C:\Windows\System32\nslookup.exe example.com <ipv4>
+[16:53:03] PASS: B: RobloxEnv DNS fails after tunnel stop
+[16:53:05] PASS: B: host HTTPS is restored after teardown
+[16:53:05] PASS: B: WFP filters removed only after environment processes stopped
+[16:53:06] PASS: B: ICMP echo rules removed after teardown
+[16:53:08] packet capture stopped: B-tunnel-stop; pcapng=True; text=True
+[16:53:09] PASS: B: plaintext probe marker absent from physical NIC capture
+[16:53:09] === C. guard crash persistence (failure restart disabled, tunnel stopped) ===
+[16:53:27] PASS: C: guard Active before crash test
+[16:53:27] packet capture started: C-guard-crash (NIC components 10,11,12) -> C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak\no-leak-20261230-165236\C-guard-crash.etl
+[16:53:28] PASS: C: 18 persistent WFP filters survive guard crash + tunnel stop
+[16:53:29] PASS: C: ICMP echo block rules survive guard crash
+[16:53:36] env[C-direct] exit=28: C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-3269FF50AA1A4F3CB523750F62A7BC9B
+[16:53:36] PASS: C: RobloxEnv direct HTTP still blocked while guard is dead
+[16:53:46] env[C-dns] exit=0: C:\Windows\System32\nslookup.exe example.com <ipv4>
+[16:53:47] PASS: C: RobloxEnv DNS blocked while guard is dead (persistent DNS filters)
+[16:53:48] env[C-ping4] exit=1: C:\Windows\System32\ping.exe -4 -n 2 -w 1000 <ipv4>
+[16:53:48] PASS: C: RobloxEnv ICMPv4 echo blocked while guard is dead
+[16:53:50] env[C-ping6] exit=1: C:\Windows\System32\ping.exe -6 -n 2 -w 1000 <ipv6>
+[16:53:50] PASS: C: RobloxEnv ICMPv6 echo blocked while guard is dead
+[16:53:52] packet capture stopped: C-guard-crash; pcapng=True; text=True
+[16:53:52] PASS: C: plaintext probe marker absent from physical NIC capture
+[16:53:52] C: restore guard service and verify recovery
+[16:53:53] PASS: C: guard restarted and returned to Idle after crash recovery
+[16:53:55] PASS: C: recovery removed WFP filters after environment was emptied
+[16:53:56] PASS: C: recovery removed ICMP echo rules
+[16:53:56] PASS: C: host HTTPS restored after recovery
+[16:53:56] === D. WireGuard service process killed while active ===
+[16:54:01] PASS: D: guard Active before WireGuard kill
+[16:54:03] PASS: D: guard auto-disarmed after WireGuard process death
+[16:54:03] env[D-direct] exit=-1: C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-3269FF50AA1A4F3CB523750F62A7BC9B
+[16:54:03] PASS: D: RobloxEnv direct HTTP fails after WireGuard process death
+[16:54:06] PASS: D: host HTTPS restored after WireGuard process death
+[16:54:06] === E. launch before VPN readiness (tunnel service disabled) ===
+[16:54:22] PASS: E: no RobloxPlayerBeta process was created when VPN could not start
+[16:54:33] PASS: E: guard stayed Idle when VPN readiness failed
+[16:54:33] === ProgramData / ACL / Ed25519 security unit tests (elevated) ===
+[16:54:34] RobloxVPN security unit tests (non-mutating where possible)
+[16:54:34] PASS  filesystem: normal file opens via handle identity
+[16:54:34] PASS  filesystem: directory junction is rejected
+[16:54:34] PASS  filesystem: path through junction fails handle identity
+[16:54:34] PASS  filesystem: atomic write rejects junction parent
+[16:54:34] PASS  filesystem: atomic write leaves no temp files
+[16:54:34] PASS  filesystem: handle identity mismatch against another path rejected
+[16:54:34] PASS  ed25519: valid signature accepted
+[16:54:34] PASS  ed25519: tampered manifest rejected
+[16:54:34] PASS  ed25519: expired manifest rejected
+[16:54:34] PASS  ed25519: future signedAt rejected
+[16:54:34] PASS  ed25519: unknown key id rejected
+[16:54:34] PASS  ed25519: revoked key rejected
+[16:54:34] PASS  ed25519: rotation accepts old and new key while both trusted
+[16:54:34] PASS  ed25519: overlong lifetime rejected
+[16:54:34] PASS  ed25519: key outside validity window rejected
+[16:54:34] PASS  ed25519: not-yet-valid key rejected
+[16:54:34] PASS  ed25519: repository feeds verify with pinned production key
+[16:54:34] PASS  cng: software KSP seals Ed25519 seed and signs a manifest
+[16:54:38] PASS  cng: TPM-backed key seals Ed25519 seed and signs a manifest (needs TPM)
+[16:54:38] PASS  updateservice: legacy manifest reader accepts signed feed
+[16:54:38] PASS  update service: signed downgrade manifest rejected
+[16:54:38] PASS  update service: unsigned manifest rejected
+[16:54:38] PASS  update service: tampered signed manifest rejected
+[16:54:38] PASS  update service: signed stable feed accepted
+[16:54:38] PASS  filesystem: pre-created directory ACL + junction (requires admin)
+[16:54:38] 
+[16:54:38] RESULT pass=25 fail=0 skip=0
+[16:54:38] PASS: security unit tests (incl. elevated pre-created directory ACL/junction test)
+[16:54:38] RESULT: PASS (41 checks, 0 failures, 0 skips)
+[16:54:42] Evidence directory: C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\no-leak\no-leak-20261230-165236
+

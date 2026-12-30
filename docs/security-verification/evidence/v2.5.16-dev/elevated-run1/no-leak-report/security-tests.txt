@@ -1,0 +1,29 @@
+﻿RobloxVPN security unit tests (non-mutating where possible)
+PASS  filesystem: normal file opens via handle identity
+PASS  filesystem: directory junction is rejected
+PASS  filesystem: path through junction fails handle identity
+PASS  filesystem: atomic write rejects junction parent
+PASS  filesystem: atomic write leaves no temp files
+PASS  filesystem: handle identity mismatch against another path rejected
+PASS  ed25519: valid signature accepted
+PASS  ed25519: tampered manifest rejected
+PASS  ed25519: expired manifest rejected
+PASS  ed25519: future signedAt rejected
+PASS  ed25519: unknown key id rejected
+PASS  ed25519: revoked key rejected
+PASS  ed25519: rotation accepts old and new key while both trusted
+PASS  ed25519: overlong lifetime rejected
+PASS  ed25519: key outside validity window rejected
+PASS  ed25519: not-yet-valid key rejected
+PASS  ed25519: repository feeds verify with pinned production key
+PASS  cng: software KSP seals Ed25519 seed and signs a manifest
+PASS  cng: TPM-backed key seals Ed25519 seed and signs a manifest (needs TPM)
+PASS  updateservice: legacy manifest reader accepts signed feed
+PASS  update service: signed downgrade manifest rejected
+PASS  update service: unsigned manifest rejected
+PASS  update service: tampered signed manifest rejected
+PASS  update service: signed stable feed accepted
+PASS  filesystem: pre-created directory ACL + junction (requires admin)
+
+RESULT pass=25 fail=0 skip=0
+

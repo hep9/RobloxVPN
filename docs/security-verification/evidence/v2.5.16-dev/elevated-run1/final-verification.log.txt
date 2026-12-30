@@ -1,0 +1,96 @@
+﻿[16:48:41] === precondition ===
+[16:48:41] === Scenario 1: arbitrary cmd.exe/powershell.exe under RobloxEnv + SID sweep ===
+[16:48:54] PASS: EnvProcess: guard reached Active
+[16:48:54] PASS: EnvProcess: 18 WFP filters active (got 18)
+[16:48:54] PASS: EnvProcess: RobloxEnv account enabled during active session
+[16:48:55]   env process: pid=24888 name=cmd.exe cmd="C:\WINDOWS\System32\cmd.exe" /d /c C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\rvpn-envprobe-ab3e483c.ps1
+[16:48:55]   env process: pid=2896 name=powershell.exe cmd=C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe  -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\rvpn-envprobe-ab3e483c.ps1
+[16:48:55] PASS: EnvProcess: cmd.exe (custom, non-Roblox image) is running under RobloxEnv
+[16:48:55] PASS: EnvProcess: powershell.exe child is running under RobloxEnv
+[16:48:55]   RobloxEnv-owned processes before teardown: 3
+[16:48:57] PASS: EnvProcess: guard deactivated after the session owner stopped
+[16:48:57]   cleanup reason: owner-lost
+[16:48:58] PASS: EnvProcess: SID sweep removed every RobloxEnv process (3 before -> 0 after)
+[16:48:58] PASS: EnvProcess: recorded cmd.exe/powershell.exe PIDs are gone (alive: )
+[16:48:58] PASS: EnvProcess: WFP filters removed only after RobloxEnv was empty
+[16:49:01] PASS: EnvProcess: ICMP echo rules removed after teardown
+[16:49:02] PASS: EnvProcess: host HTTPS restored after teardown
+[16:49:02] === Scenario 2: direct UDP/TCP DNS exfiltration while the guard is unavailable ===
+[16:49:10] PASS: DnsExfil: guard reached Active
+[16:49:10] PASS: DnsExfil: 18 WFP filters active before killing the guard
+[16:49:11] PASS: DnsExfil: guard process is unavailable
+[16:49:11] PASS: DnsExfil: 18 persistent WFP filters remain while the guard is dead
+[16:49:12] PASS: DnsExfil: ICMP echo rules remain while the guard is dead
+[16:49:12] packet capture started: DnsExfil-guarddown (NIC components 10,11,12) -> C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\final\final-20261230-164841\DnsExfil-guarddown.etl
+[16:49:12] PASS: DnsExfil: no RobloxEnv process before the guard crash
+[16:49:16] PASS: DnsExfil(guard down): RobloxEnv probe ran and returned a result
+[16:49:16]   guarddown result: {"token":"RVPN-DNS-0778DFE036774D19BE5C2C34C4F5CB74","qname":"RVPN-DNS-0778DFE036774D19BE5C2C34C4F5CB74.example.com","timestampUtc":"2026-12-30T13:<ipv6>13Z","user":"<host>\\RobloxEnv","isElevated":false,"udp":[{"server":"<ipv4>","sent":true,"gotResponse":true,"responseBytes":133,"error":""},{"server":"<ipv4>","sent":true,"gotResponse":true,"responseBytes":133,"error":""}],"tcp":[{"server":"<ipv4>","connected":true,"sent":true,"gotResponse":true,"responseBytes":133,"error":""},{"server":"<ipv4>","connected":true,"sent":true,"gotResponse":true,"responseBytes":133,"error":""}],"udp443":[{"server":"<ipv4>","gotResponse":false,"error":"Exception calling \"Receive\" with \"1\" argument(s): \"A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond\""}],"tcp443":[{"server":"<ipv4>","connected":true,"error":""}],"processExitCode":null}
+[16:49:19]   guarddown: udpOk=2 tcpOk=2 tcp443Ok=1; route to <ipv4> uses 'RobloxVPN' (tunnel is 'RobloxVPN')
+[16:49:19] PASS: DnsExfil(guard down, tunnel up): public destinations from RobloxEnv are routed through the WireGuard tunnel interface
+[16:49:19] PASS: DnsExfil(guard down): probe ran as non-elevated RobloxEnv
+[16:49:29] PASS: DnsExfil(guard down + tunnel stopped): RobloxEnv probe ran and returned a result
+[16:49:29]   guarddown+tunnel stopped result: {"token":"RVPN-DNS-BEA4376559FC4416BB7EC90CB7449AAE","qname":"RVPN-DNS-BEA4376559FC4416BB7EC90CB7449AAE.example.com","timestampUtc":"2026-12-30T13:<ipv6>22Z","user":"<host>\\RobloxEnv","isElevated":false,"udp":[{"server":"<ipv4>","sent":true,"gotResponse":false,"responseBytes":0,"error":"Exception calling \"Receive\" with \"1\" argument(s): \"A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond\""},{"server":"<ipv4>","sent":true,"gotResponse":false,"responseBytes":0,"error":"Exception calling \"Receive\" with \"1\" argument(s): \"A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond\""}],"tcp":[{"server":"<ipv4>","connected":false,"sent":false,"gotResponse":false,"responseBytes":0,"error":"Exception calling \"EndConnect\" with \"1\" argument(s): \"An attempt was made to access a socket in a way forbidden by its access permissions <ipv4>:53\""},{"server":"<ipv4>","connected":false,"sent":false,"gotResponse":false,"responseBytes":0,"error":"Exception calling \"EndConnect\" with \"1\" argument(s): \"An attempt was made to access a socket in a way forbidden by its access permissions <ipv4>:53\""}],"udp443":[{"server":"<ipv4>","gotResponse":false,"error":"Exception calling \"Receive\" with \"1\" argument(s): \"A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond\""}],"tcp443":[{"server":"<ipv4>","connected":false,"error":"Exception calling \"EndConnect\" with \"1\" argument(s): \"An attempt was made to access a socket in a way forbidden by its access permissions <ipv4>:443\""}],"processExitCode":null}
+[16:49:29] PASS: DnsExfil(guard down + tunnel stopped): no direct UDP DNS response
+[16:49:29] PASS: DnsExfil(guard down + tunnel stopped): no direct TCP connection to port 53
+[16:49:29] PASS: DnsExfil(guard down + tunnel stopped): no direct TCP connection to <ipv4>:443
+[16:49:30] PASS: DnsExfil: 18 persistent WFP filters still present after both probes
+[16:49:30] PASS: DnsExfil: probe processes exited (RobloxEnv empty)
+[16:49:32] packet capture stopped: DnsExfil-guarddown; pcapng=True; text=True
+[16:49:32] PASS: DnsExfil: no unique DNS query token appeared on physical NIC capture
+[16:49:33] PASS: DnsExfil: guard restarted and returned to Idle after recovery
+[16:49:35] PASS: DnsExfil: recovery removed WFP filters after RobloxEnv was empty
+[16:49:36] PASS: DnsExfil: recovery removed ICMP echo rules
+[16:49:36] PASS: DnsExfil: host HTTPS restored after recovery
+[16:49:36] === Scenario 3: WFP filter and Windows Firewall rule tampering during an active session ===
+[16:49:44] PASS: Tamper(firewall): guard Active with 18 filters
+[16:49:44] PASS: Tamper(firewall): ICMP echo rules present
+[16:49:45] PASS: Tamper(firewall): ICMPv4 rule action changed to Allow
+[16:49:51] PASS: Tamper(firewall): guard detected the change and deactivated
+[16:49:51]   cleanup reason: icmp-echo-unblocked
+[16:49:51] PASS: Tamper(firewall): deactivation reason is icmp-echo-unblocked
+[16:49:53] PASS: Tamper(firewall): WFP filters cleaned after environment was swept
+[16:49:54] PASS: Tamper(firewall): tampered ICMP rules removed after teardown
+[16:50:02] PASS: Tamper(wfp-delete): guard Active with 18 filters
+[16:50:02]   wfp-tamper delete output: {
+  "ok": true,
+  "filterIndex": 4,
+  "mode": "delete",
+  "installedAfter": 17,
+  "stillVerified": false
+}
+[16:50:02] PASS: Tamper(wfp-delete): wfp-tamper delete command succeeded
+[16:50:02] PASS: Tamper(wfp-delete): one filter deleted (count=17)
+[16:50:07] PASS: Tamper(wfp-delete): guard detected the missing filter and deactivated
+[16:50:07]   cleanup reason: isolation-missing
+[16:50:07] PASS: Tamper(wfp-delete): deactivation reason is isolation-missing
+[16:50:09] PASS: Tamper(wfp-delete): remaining filters cleaned after teardown
+[16:50:39] PASS: Tamper(wfp-permit): guard Active with 18 filters
+[16:50:39]   wfp-tamper permit output: ERROR: Only block filters can be replaced with a permit for this tamper test.
+[16:50:39] FAIL: Tamper(wfp-permit): wfp-tamper permit command succeeded
+[16:50:40] PASS: Tamper(wfp-permit): filter re-added with the same key as Permit (count=18)
+[16:51:05] FAIL: Tamper(wfp-permit): guard detected the action tamper and deactivated
+[16:51:07] PASS: Tamper(wfp-permit): tampered filter removed after teardown
+[16:51:07] PASS: Tamper: host HTTPS restored after all tamper teardowns
+[16:51:07] === Scenario 4: WireGuard peer endpoint blackhole (in-memory wg set to TEST-NET-1) while the interface stays Up ===
+[16:51:47] PASS: Blackhole: guard Active with 18 filters
+[16:51:47] PASS: Blackhole: WireGuard Wintun adapter is Up before the blackhole
+[16:51:47] PASS: Blackhole: WireGuard tunnel service is Running before the blackhole
+[16:51:47]   active peer <wg-key> endpoint [<ipv6>]:51820; redirecting in-memory to <ipv4>:51820 (TEST-NET-1)
+[16:51:47]   wg set exit=0 output=
+[16:51:49] PASS: Blackhole: WireGuard tunnel service is still Running during the blackhole
+[16:51:49] PASS: Blackhole: Wintun adapter is still Up during the blackhole (interface remains operational)
+[16:51:49] PASS: Blackhole: guard was still Active while the interface remained Up
+[16:51:52]   host HTTPS through the tunnel during blackhole: '200' (expected non-200)
+[16:51:52] FAIL: Blackhole: host traffic through the tunnel fails while the peer endpoint is blackholed
+[16:52:28] FAIL: Blackhole: guard detected the dead server path and deactivated
+[16:52:30] PASS: Blackhole: WFP filters removed after teardown
+[16:52:30] PASS: Blackhole: ICMP echo rules removed after teardown
+[16:52:31] PASS: Blackhole: host HTTPS restored after teardown
+[16:52:31] === final classification (selected scenarios) ===
+[16:52:31] EnvProcess: PASS 
+[16:52:31] DnsExfil: PASS 
+[16:52:31] Tamper: FAIL 
+[16:52:31] Blackhole: FAIL 
+[16:52:31] RESULT: FAIL (61 checks, 4 failures, 0 skips)
+[16:52:35] Evidence directory: C:\Users\<user>\RobloxVPN-Retest\secver-20261230-1638\final\final-20261230-164841
+

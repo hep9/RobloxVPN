@@ -1,0 +1,47 @@
+﻿[17:04:39] installed version: { "version": "2.5.16-dev", "channel": "dev", "development": true }
+[17:04:39] guard service: Running
+[17:04:46] t+3s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 60148 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:04:49] t+6s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 60148 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:04:52] t+9s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 60148 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:04:55] t+12s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 60148 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:04:58] t+15s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 60148 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:05:01] t+18s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 60148 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:05:04] t+21s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:05:07] t+24s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:05:10] t+27s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:05:13] t+30s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:05:16] t+33s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:05:19] t+36s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:05:22] t+39s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:05:25] t+42s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 740 | 25
+[17:05:28] t+45s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 59361 | off ; <wg-key> | (none) | <ipv4>:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 740 | 25
+[17:05:32] t+48s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:05:35] t+51s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:05:38] t+54s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:05:41] t+57s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:05:44] t+60s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:05:47] t+63s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:05:50] t+66s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56810 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:05:53] t+69s testvpn_alive=True tunnel=StopPending adapter=Up/Up wg=Unable to access interface: No such file or directory
+[17:05:56] t+72s testvpn_alive=True tunnel=Stopped adapter=none/none wg=Unable to access interface: No such file or directory
+[17:05:59] t+75s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 50792 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:06:02] t+78s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 50792 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:06:05] t+81s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 50792 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:06:08] t+84s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 50792 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:06:11] t+87s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 50792 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:06:14] t+90s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 50792 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:06:17] t+93s testvpn_alive=True tunnel=Stopped adapter=none/none wg=Unable to access interface: No such file or directory
+[17:06:20] t+96s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:06:23] t+99s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 148 | 25
+[17:06:26] t+102s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 296 | 25
+[17:06:30] t+105s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:06:33] t+108s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 444 | 25
+[17:06:36] t+111s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:06:39] t+114s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 592 | 25
+[17:06:42] t+117s testvpn_alive=True tunnel=Running adapter=Up/Up wg=<wg-key> | <wg-key> | 56095 | off ; <wg-key> | (none) | [<ipv6>]:51820 | <ipv4>/1,<ipv4>/1,::/1,8000::/1 | 0 | 0 | 740 | 25
+[17:06:45] t+120s testvpn_alive=True tunnel=StopPending adapter=Up/Up wg=Unable to access interface: No such file or directory
+[17:07:13] test-vpn exit=1
+[17:07:13] STDOUT={   "ok": false,   "message": "VPN test failed: VPN is not ready: VPN tunnel did not become ready. Check that the config is fresh, the server is reachable, and your network allows UDP. You can try a different server/config from your VPN provider.",   "vpn": null } 
+[17:07:13] STDERR=[setup] Testing VPN endpoint 1/2: <ipv4>:51820 [setup] Testing VPN endpoint 2/2: [<ipv6>]:51820 
+[17:07:13] DONE
+

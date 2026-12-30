@@ -1,0 +1,239 @@
+﻿Publishing applications (framework-dependent x64)...
+  publish Launcher -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Launcher
+  Determining projects to restore...
+  Restored <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj (in 316 ms).
+  Restored <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Launcher\RobloxVpn.Launcher.csproj (in 316 ms).
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(303,55): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(316,58): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(332,53): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(340,58): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(358,53): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(368,53): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(371,51): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(373,51): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(388,60): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(428,59): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(447,62): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\WfpIsolation.cs(475,60): warning CS9191: The 'ref' modifier for argument 2 corresponding to 'in' parameter is equivalent to 'in'. Consider using 'in' instead. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\RobloxVpn.Core.csproj]
+  RobloxVpn.Core -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\bin\Release\net10.0-windows\RobloxVpn.Core.dll
+  RobloxVpn.Launcher -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Launcher\bin\Release\net10.0-windows\win-x64\RobloxVpn.Launcher.dll
+  RobloxVpn.Launcher -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Launcher\
+  publish Cli -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Cli
+  Determining projects to restore...
+  Restored <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Cli\RobloxVpn.Cli.csproj (in 328 ms).
+  1 of 2 projects are up-to-date for restore.
+  RobloxVpn.Core -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\bin\Release\net10.0-windows\RobloxVpn.Core.dll
+  RobloxVpn.Cli -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Cli\bin\Release\net10.0-windows\win-x64\RobloxVpn.Cli.dll
+  RobloxVpn.Cli -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Cli\
+  publish Guard -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Guard
+  Determining projects to restore...
+  Restored <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Guard\RobloxVpn.Guard.csproj (in 342 ms).
+  1 of 2 projects are up-to-date for restore.
+  RobloxVpn.Core -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Core\bin\Release\net10.0-windows\RobloxVpn.Core.dll
+  RobloxVpn.Guard -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxVpn.Guard\bin\Release\net10.0-windows\win-x64\RobloxVpn.Guard.dll
+  RobloxVpn.Guard -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Guard\
+  publish Browser -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Browser
+  Determining projects to restore...
+  Restored <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj (in 320 ms).
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277: Found conflicts between different versions of "WindowsBase" that could not be resolved. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277: There was a conflict between "WindowsBase, Version=<ipv4>, Culture=neutral, PublicKeyToken=31bf3856ad364e35" and "WindowsBase, Version=<ipv4>, Culture=neutral, PublicKeyToken=31bf3856ad364e35". [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:     "WindowsBase, Version=<ipv4>, Culture=neutral, PublicKeyToken=31bf3856ad364e35" was chosen because it was primary and "WindowsBase, Version=<ipv4>, Culture=neutral, PublicKeyToken=31bf3856ad364e35" was not. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:     References which depend on "WindowsBase, Version=<ipv4>, Culture=neutral, PublicKeyToken=31bf3856ad364e35" [<userprofile>\AppData\Local\Microsoft\dotnet10\packs\Microsoft.NETCore.App.Ref\10.0.16\ref\net10.0\WindowsBase.dll]. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:         <userprofile>\AppData\Local\Microsoft\dotnet10\packs\Microsoft.NETCore.App.Ref\10.0.16\ref\net10.0\WindowsBase.dll [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:           Project file item includes which caused reference "<userprofile>\AppData\Local\Microsoft\dotnet10\packs\Microsoft.NETCore.App.Ref\10.0.16\ref\net10.0\WindowsBase.dll". [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:             <userprofile>\AppData\Local\Microsoft\dotnet10\packs\Microsoft.NETCore.App.Ref\10.0.16\ref/net10.0/WindowsBase.dll [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:     References which depend on or have been unified to "WindowsBase, Version=<ipv4>, Culture=neutral, PublicKeyToken=31bf3856ad364e35" []. [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:         <userprofile>\.nuget\packages\microsoft.web.webview2\1.0.4443.33\lib_manual\net5.0-windows10.0.17763.0\Microsoft.Web.WebView2.Wpf.dll [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:           Project file item includes which caused reference "<userprofile>\.nuget\packages\microsoft.web.webview2\1.0.4443.33\lib_manual\net5.0-windows10.0.17763.0\Microsoft.Web.WebView2.Wpf.dll". [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+<userprofile>\AppData\Local\Microsoft\dotnet10\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3277:             <userprofile>\.nuget\packages\microsoft.web.webview2\1.0.4443.33\buildTransitive\..\\lib_manual\net5.0-windows10.0.17763.0\Microsoft.Web.WebView2.Wpf.dll [<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\RobloxIsoBrowser.csproj]
+  RobloxIsoBrowser -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\src\RobloxIsoBrowser\bin\Release\net10.0-windows\win-x64\RobloxIsoBrowser.dll
+  RobloxIsoBrowser -> <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\stage\app\Browser\
+Staging scripts, audio module, notices and user guide...
+Compiling installer with C:\Program Files (x86)\Inno Setup 6\ISCC.exe (version 2.5.15, channel stable) ...
+Inno Setup 6 Command-Line Compiler
+Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
+Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
+Portions Copyright (C) 2001-2004 Alex Yackimoff. All rights reserved.
+https://www.innosetup.com
+
+Compiler engine version: Inno Setup 6.7.4
+Non-commercial use only
+
+Preprocessing
+   Reading file: C:\Program Files (x86)\Inno Setup 6\ISPPBuiltins.iss
+Parsing [Setup] section, line 25
+Parsing [Setup] section, line 26
+Parsing [Setup] section, line 27
+Parsing [Setup] section, line 28
+Parsing [Setup] section, line 29
+Parsing [Setup] section, line 30
+Parsing [Setup] section, line 31
+Parsing [Setup] section, line 32
+Parsing [Setup] section, line 33
+Parsing [Setup] section, line 34
+Parsing [Setup] section, line 35
+Parsing [Setup] section, line 36
+Parsing [Setup] section, line 37
+Parsing [Setup] section, line 38
+Parsing [Setup] section, line 39
+Parsing [Setup] section, line 40
+Parsing [Setup] section, line 41
+Parsing [Setup] section, line 42
+Parsing [Setup] section, line 43
+Parsing [Setup] section, line 44
+Parsing [Setup] section, line 45
+Parsing [Setup] section, line 46
+Parsing [Setup] section, line 47
+Parsing [Setup] section, line 48
+Parsing [Setup] section, line 49
+Parsing [Setup] section, line 50
+Parsing [Setup] section, line 51
+Parsing [Setup] section, line 52
+Reading file (LicenseFile)
+Reading file (WizardImageFile)
+Reading file (WizardSmallImageFile)
+Preparing Setup program executable
+   Verification successful
+   Updating icons (Setup.e32)
+   Updating version info (Setup.e32)
+Determining language code pages
+Parsing [Languages] section, line 55
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
+Parsing [Languages] section, line 56
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
+   Messages in script file
+Reading default messages from Default.isl
+Parsing [Languages] section, line 55
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
+Parsing [Languages] section, line 56
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl
+Parsing [LangOptions], [Messages], and [CustomMessages] sections
+   Messages in script file
+Reading [Code] section
+Parsing [Tasks] section, line 69
+Parsing [Dirs] section, line 86
+Parsing [Icons] section, line 89
+Parsing [Icons] section, line 90
+Parsing [Icons] section, line 91
+Parsing [Icons] section, line 92
+Parsing [UninstallDelete] section, line 101
+Parsing [UninstallDelete] section, line 102
+Parsing [UninstallDelete] section, line 103
+Parsing [Run] section, line 95
+Parsing [UninstallRun] section, line 98
+Parsing [Files] section, line 72
+Parsing [Files] section, line 73
+Parsing [Files] section, line 74
+Parsing [Files] section, line 75
+Parsing [Files] section, line 76
+Parsing [Files] section, line 77
+Parsing [Files] section, line 78
+Parsing [Files] section, line 79
+Parsing [Files] section, line 80
+Parsing [Files] section, line 82
+   Reading version info: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\vendor\wireguard\wireguard-amd64-1.1.1.msi
+Parsing [Files] section, line 83
+   Reading version info: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\vendor\webview2\MicrosoftEdgeWebview2Setup.exe
+Compiling [Code] section
+Deleting RobloxVPN-Setup-2.5.15.exe from output directory
+Creating setup files
+   Verification successful
+   Updating icons (Setup.exe)
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\BouncyCastle.Cryptography.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\RobloxVpn.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\RobloxVpn.Launcher.deps.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\RobloxVpn.Launcher.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\RobloxVpn.Launcher.exe
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\RobloxVpn.Launcher.runtimeconfig.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\System.ServiceProcess.ServiceController.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.PInvoke.Cryptography.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.PInvoke.FwpUClnt.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.PInvoke.Kernel32.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.PInvoke.Rpc.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.PInvoke.Security.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\Vanara.PInvoke.Ws2_32.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Launcher\fr\Vanara.Core.resources.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\BouncyCastle.Cryptography.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\RobloxVpn.Cli.deps.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\RobloxVpn.Cli.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\RobloxVpn.Cli.exe
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\RobloxVpn.Cli.runtimeconfig.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\RobloxVpn.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\System.Diagnostics.EventLog.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\System.Diagnostics.EventLog.Messages.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\System.Security.Cryptography.ProtectedData.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\System.ServiceProcess.ServiceController.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.PInvoke.Cryptography.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.PInvoke.FwpUClnt.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.PInvoke.Kernel32.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.PInvoke.Rpc.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.PInvoke.Security.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\Vanara.PInvoke.Ws2_32.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Cli\fr\Vanara.Core.resources.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\BouncyCastle.Cryptography.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\RobloxVpn.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\RobloxVpn.Guard.deps.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\RobloxVpn.Guard.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\RobloxVpn.Guard.exe
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\RobloxVpn.Guard.runtimeconfig.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\System.Diagnostics.EventLog.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\System.Diagnostics.EventLog.Messages.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\System.Security.Cryptography.ProtectedData.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\System.ServiceProcess.ServiceController.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.PInvoke.Cryptography.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.PInvoke.FwpUClnt.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.PInvoke.Kernel32.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.PInvoke.Rpc.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.PInvoke.Security.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\Vanara.PInvoke.Ws2_32.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Guard\fr\Vanara.Core.resources.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\Microsoft.Web.WebView2.Core.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\Microsoft.Web.WebView2.Core.xml
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\Microsoft.Web.WebView2.WinForms.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\Microsoft.Web.WebView2.WinForms.xml
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\Microsoft.Web.WebView2.Wpf.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\Microsoft.Web.WebView2.Wpf.xml
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\RobloxIsoBrowser.deps.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\RobloxIsoBrowser.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\RobloxIsoBrowser.exe
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\RobloxIsoBrowser.runtimeconfig.json
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\WebView2Loader.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Browser\runtimes\win-x64\native\WebView2Loader.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\EnvironmentAudio.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Install-GuardService.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Install-TunnelService.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Register-EnvironmentBrowser.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Reset-EnvironmentPassword.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Set-KillSwitch.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Uninstall-RobloxVpn.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\scripts\Update-RobloxVpn.ps1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Audio\AudioDeviceCmdlets.dll
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Audio\AudioDeviceCmdlets.psd1
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\Audio\LICENSE
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\LICENSE
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\THIRD_PARTY_NOTICES.md
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\stage\app\USER_GUIDE.md
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\vendor\wireguard\wireguard-amd64-1.1.1.msi
+   Compressing: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\packaging\..\vendor\webview2\MicrosoftEdgeWebview2Setup.exe   (1.3.331.7)
+   Compressing Setup program executable
+   Updating version info (Setup.exe)
+   Updating manifest (Setup.exe)
+
+Warning: Line 291, Column 3: [Hint] Variable 'RESULTCODE' never used
+
+Successful compile (9.969 sec). Resulting Setup program filename is:
+<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\release\RobloxVPN-Setup-2.5.15.exe
+WARNING: The installer is NOT Authenticode signed (no signing certificate supplied). Do not publish this build as a 
+production release.
+
+Channel: stable
+Installer: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\release\RobloxVPN-Setup-2.5.15.exe
+Size: 10.4 MB
+SHA256: 8FEA34635DF2546A2BCE6A9D7A00869370B6D4BE07D202CEDB11773B6EB12639
+Checksum file: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\release\RobloxVPN-Setup-2.5.15.exe.sha256
+Update manifest: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\release\update-stable.json
+Provenance: <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\release\RobloxVPN-Setup-2.5.15.exe.provenance.json (sourceCommit=92735bab72512b46202d9b48711f28d2013b1f12, dirty=False)
+

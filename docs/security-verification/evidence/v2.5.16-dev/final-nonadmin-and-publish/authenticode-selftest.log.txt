@@ -1,0 +1,13 @@
+﻿Done Adding Additional Store
+Successfully signed: <userprofile>\AppData\Local\Temp\rvpn-auth-test-88f53dd63e424704a33cef61e2801040\signed-copy.exe
+
+PASS: signtool sign exits 0
+Info: signature status=UnknownError; message=A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider
+PASS: signed file has an Authenticode signature
+PASS: signer certificate is the expected self-signed cert
+PASS: RFC3161 timestamp is embedded
+Info: tampered file status=NotSigned
+PASS: appending a byte after signing invalidates the signature
+RESULT: PASS (0 failures)
+NOTE: self-signed certificates are untrusted by design; production trust requires a CA-issued certificate.
+
