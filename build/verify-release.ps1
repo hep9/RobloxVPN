@@ -22,7 +22,7 @@
 [CmdletBinding()]
 param(
     [string]$Repo = 'hep9/RobloxVPN',
-    [string]$MirrorRepo = 'hep9/RobloxVPN-Releases',
+    [string]$MirrorRepo = '',
     [string]$CliDll = '',
     [string]$WorkDir = '',
     [string]$OutDir = '',

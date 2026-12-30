@@ -12,9 +12,10 @@
       3. Creates (or reuses) the GitHub Release for this version and uploads the installer
          and its .sha256 file.
       4. Commits the channel manifest (feed\update-stable.json or feed\update-dev.json) to the
-         default branch of the main repository, and mirrors the same manifest to the legacy
-         feed repository (LegacyRepo) so older installations keep receiving updates. Every
-         installed copy checks this raw file automatically (the URL is built into the app).
+         default branch of the main repository. Every installed copy checks this raw file
+         automatically (the URL is built into the app). The legacy mirror repository
+         (LegacyRepo) was retired on 2026-12-30 and is only written when -LegacyRepo is
+         explicitly passed.
       5. Verifies anonymously that the raw manifest and the release asset are reachable and
          match the built SHA-256.
 
@@ -34,7 +35,7 @@ param(
     [ValidateSet('release', 'dev')][string]$Channel = 'release',
     [string]$Notes = '',
     [string]$Repo = 'hep9/RobloxVPN',
-    [string]$LegacyRepo = 'hep9/RobloxVPN-Releases',
+    [string]$LegacyRepo = '',
     [string]$SigningKeyFile = '',
     [string]$SigningKeyId = 'rvpn-26b7af5c',
     [string]$CodeSigningPfx = '',

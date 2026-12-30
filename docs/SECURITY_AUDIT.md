@@ -123,10 +123,11 @@ machine; their scripts are unchanged apart from gateway auto-detection.
   Inno Setup auto-download is now hash+signature verified (§4). It has no network access
   beyond downloading Inno Setup and NuGet packages via `dotnet publish`.
 - `build/publish-github.ps1`: reads `GITHUB_TOKEN` from `-Token`/env/user env; never writes
-  it to disk or prints it. Default repo is `hep9/RobloxVPN`; it mirrors the feed to
-  `hep9/RobloxVPN-Releases` for older installations (`-LegacyRepo`). It creates/updates
-  releases and verifies the published manifest and asset anonymously. The script can
-  publish if invoked with a token; there is no CI auto-publish wired in this repository.
+  it to disk or prints it. Default repo is `hep9/RobloxVPN`; the legacy mirror repository
+  `hep9/RobloxVPN-Releases` was retired on 2026-12-30 (`-LegacyRepo` defaults to empty). It
+  creates/updates releases and verifies the published manifest and asset anonymously. The
+  script can publish if invoked with a token; there is no CI auto-publish wired in this
+  repository.
 - `scripts/Update-RobloxVpn.ps1`: single-instance mutex; requires `.exe`, version-info
   product name and (now mandatory) valid SHA-256; waits for the parent; runs the installer
   with fixed silent arguments; relaunches the launcher.

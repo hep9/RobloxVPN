@@ -218,9 +218,10 @@ stores it in the repository. The built-in update feed URL is:
 https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/
 ```
 
-The script also mirrors the manifest to the legacy `hep9/RobloxVPN-Releases` repository so
-installations built before the move keep receiving updates; the manifest in both places
-points at the installer asset in this repository.
+Only the single repository `hep9/RobloxVPN` is updated: the feed is committed on `main` and
+the installer assets live in its Releases. The old `hep9/RobloxVPN-Releases` mirror repository
+was retired on 2026-12-30 and is no longer written by the script (`-LegacyRepo` defaults to
+empty).
 
 ```powershell
 $env:GITHUB_TOKEN = "<your-token>"

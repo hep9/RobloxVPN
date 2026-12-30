@@ -1,6 +1,10 @@
 # Final Security Verification — Status Matrix
 
 **Status date:** 2026-12-29 (Asia/Riyadh)
+**Update 2026-12-30:** the legacy mirror repository `hep9/RobloxVPN-Releases` was retired at the
+user's request and removed from the publish/verify pipeline (`-LegacyRepo` and `-MirrorRepo`
+default to empty). Release verification now checks only `hep9/RobloxVPN`. Rows below dated
+before this update mention mirror checks that ran at the time.
 **Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
 with reproducible evidence. This table never converts an untested scenario into a PASS based on
 code inspection.

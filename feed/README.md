@@ -13,5 +13,5 @@ https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/
 
 Each manifest contains the version, installer asset URL (hosted in this repository's
 Releases), size, SHA-256 and release notes. Do not edit these files by hand — they are
-written by `build\publish-github.ps1`, which also mirrors them to the legacy
-`hep9/RobloxVPN-Releases` repository so older installations keep receiving updates.
+written by `build\publish-github.ps1` (single repository; the legacy mirror repository was
+retired on 2026-12-30).

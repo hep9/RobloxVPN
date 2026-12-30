@@ -29,10 +29,10 @@
 > مجلد OneDrive القديم بقي كـ fallback فقط إن كان الافتراضي فارغاً (لا يُستخدم الآن).
 >
 > **ترحيل المستودع:** النسخ المثبّتة سابقاً تحمل رابط feed القديم
-> `hep9/RobloxVPN-Releases`. لذلك `build\publish-github.ps1` يكتب نفس الـmanifest (مع رابط
-> الأصل الجديد) في `feed/` بالمستودع الجديد **وأيضاً** في `hep9/RobloxVPN-Releases`
-> (`-LegacyRepo`، افتراضياً `hep9/RobloxVPN-Releases`). لا تحذف المستودع القديم قبل أن
-> تتحدّث النسخ المثبّتة عند الجميع. لتعطيل المرآة مرّر `-LegacyRepo ''`.
+> `hep9/RobloxVPN-Releases`. `build\publish-github.ps1` كان يكتب نفس الـmanifest في
+> `feed/` بالمستودع الجديد **وأيضاً** في `hep9/RobloxVPN-Releases` (`-LegacyRepo`). بتاريخ
+> 2026-12-30 أُزيلت المرآة من مسار النشر (افتراضي `-LegacyRepo ''`) بناءً على طلب المستخدم؛
+> النشر يحدّث الآن `hep9/RobloxVPN` فقط.
 >
 > 🔏 **توقيع الـmanifest (Ed25519):** كل manifest منشور يجب أن يحتوي `keyId` و
 > `signedAtUtc` و`expiresUtc` و`signature`، ويُتحقق منه بمفتاح عام مثبّت في الشيفرة
