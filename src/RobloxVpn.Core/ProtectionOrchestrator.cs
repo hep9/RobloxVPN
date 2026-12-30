@@ -97,8 +97,14 @@ public sealed class ProtectionOrchestrator
     }
 
     public async Task<ActionOutcome> StartRobloxAsync(CancellationToken ct = default,
-        Action<ActionOutcome>? onProtectionActive = null)
+        Action<ActionOutcome>? onProtectionActive = null, Action<string>? onProgress = null)
     {
+        void Report(string message)
+        {
+            try { onProgress?.Invoke(message); }
+            catch { }
+        }
+
         var protection = await EnsureProtectedAsync(ct).ConfigureAwait(false);
         if (!protection.Ok) return protection;
 
@@ -171,12 +177,24 @@ public sealed class ProtectionOrchestrator
                     // moment, resolve the newest executable again and launch that one instead
                     // of asking the user to reinstall Roblox.
                     await Task.Delay(1500, ct).ConfigureAwait(false);
+                    Report($"Roblox did not open its window yet — retrying ({attempt + 1} of {maxAttempts})...");
                     try
                     {
                         if (EnvironmentProcessManager.HasRobloxWindow(_settings))
                         {
                             windowed = true; // the earlier launch finally opened its window
                             break;
+                        }
+                        if (EnvironmentProcessManager.AnyInstallerRunning(_settings))
+                        {
+                            // Roblox's own updater/installer is still running (the blue "Roblox"
+                            // installer window). A Roblox self-update can take minutes on a slow
+                            // connection: wait for it to finish instead of relaunching the old
+                            // client into the middle of the update (and instead of killing it).
+                            AppLogger.Info("Start Roblox: Roblox updater/installer is still running; waiting for it to finish...");
+                            Report("Roblox is updating itself (Roblox updater window is open) — waiting for it to finish. This can take a few minutes...");
+                            windowed = await WaitForRobloxUpdaterAsync(TimeSpan.FromMinutes(8), ct).ConfigureAwait(false);
+                            if (windowed) break;
                         }
                         // A windowless leftover (hung/crashed client or crash handler) blocks a
                         // clean relaunch. Close only windowless Roblox processes — never a real
@@ -214,7 +232,24 @@ public sealed class ProtectionOrchestrator
                 // A launch only counts as started when Roblox actually shows a window. Hold a
                 // handle for the launched PID so its exit code can be reported if it dies.
                 using var tracker = EnvironmentProcessManager.TryGetProcess(result.ProcessId);
-                windowed = await WaitForRobloxWindowAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+                var waitResult = await WaitForRobloxWindowAsync(TimeSpan.FromSeconds(30), ct)
+                    .ConfigureAwait(false);
+                windowed = waitResult.Windowed;
+                bool updaterRunning = waitResult.UpdaterRunning;
+                if (!windowed && updaterRunning)
+                {
+                    // The launched client handed off to Roblox's own installer/updater (shown as
+                    // the blue Roblox logo window with a Cancel button). On some machines and
+                    // connections this update needs minutes. Previously the launcher treated
+                    // that as "no window", stopped the environment and killed the updater
+                    // mid-update — so the next launch started the same update again (a loop that
+                    // survived every app update and even a Roblox reinstall). Wait for Roblox's
+                    // updater to finish, then wait for the real game window.
+                    AppLogger.Info("Start Roblox: Roblox updater/installer is running (the blue Roblox logo window); " +
+                                   "waiting for it to finish (this can take several minutes)...");
+                    Report("Roblox is updating itself (Roblox updater window is open) — waiting for it to finish. This can take a few minutes...");
+                    windowed = await WaitForRobloxUpdaterAsync(TimeSpan.FromMinutes(8), ct).ConfigureAwait(false);
+                }
                 if (!windowed)
                 {
                     AppLogger.Warn($"Start Roblox: launch pid {result.ProcessId} did not show a window " +
@@ -304,7 +339,8 @@ public sealed class ProtectionOrchestrator
         return false;
     }
 
-    private async Task<bool> WaitForRobloxWindowAsync(TimeSpan timeout, CancellationToken ct)
+    private async Task<(bool Windowed, bool UpdaterRunning)> WaitForRobloxWindowAsync(
+        TimeSpan timeout, CancellationToken ct)
     {
         var started = DateTime.UtcNow;
         while (DateTime.UtcNow - started < timeout)
@@ -312,12 +348,12 @@ public sealed class ProtectionOrchestrator
             ct.ThrowIfCancellationRequested();
             try
             {
-                if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return true;
+                if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return (true, false);
                 // The initial Roblox process can hand off to the real client, so only treat
                 // "no Roblox process at all after a few seconds" as a failed launch.
                 if (DateTime.UtcNow - started > TimeSpan.FromSeconds(6) &&
                     EnvironmentProcessManager.CountRobloxActivityProcesses(_settings) == 0)
-                    return false;
+                    return (false, false);
             }
             catch (Exception ex)
             {
@@ -327,6 +363,57 @@ public sealed class ProtectionOrchestrator
             }
             await Task.Delay(700, ct).ConfigureAwait(false);
         }
+        bool windowed = false;
+        bool updater = false;
+        try { windowed = EnvironmentProcessManager.HasRobloxWindow(_settings); } catch { }
+        try { updater = EnvironmentProcessManager.AnyInstallerRunning(_settings); } catch { }
+        return (windowed, updater);
+    }
+
+    /// <summary>
+    /// Waits while Roblox's own bootstrapper/installer or launcher is running (for example the
+    /// blue "Roblox" update window with a Cancel button), up to <paramref name="timeout"/>.
+    /// Returns true as soon as a real Roblox game window appears. When the updater exits, it
+    /// gives the freshly updated client a short moment to open its window (the installer often
+    /// starts Roblox itself). It never kills or relaunches anything while the updater runs.
+    /// </summary>
+    private async Task<bool> WaitForRobloxUpdaterAsync(TimeSpan timeout, CancellationToken ct)
+    {
+        var started = DateTime.UtcNow;
+        while (DateTime.UtcNow - started < timeout)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return true;
+                if (!EnvironmentProcessManager.AnyInstallerRunning(_settings))
+                {
+                    // Updater finished. Roblox usually starts the new client by itself; wait a
+                    // little for its window, or for the new RobloxPlayerBeta process to appear.
+                    var grace = DateTime.UtcNow.AddSeconds(20);
+                    while (DateTime.UtcNow < grace)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        if (EnvironmentProcessManager.HasRobloxWindow(_settings)) return true;
+                        if (!EnvironmentProcessManager.AnyInstallerRunning(_settings) &&
+                            EnvironmentProcessManager.CountRobloxActivityProcesses(_settings) == 0)
+                            return false;
+                        await Task.Delay(700, ct).ConfigureAwait(false);
+                    }
+                    try { return EnvironmentProcessManager.HasRobloxWindow(_settings); }
+                    catch { return false; }
+                }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                // A transient process/version query failure must not abandon a running updater.
+                AppLogger.Warn("Roblox updater wait probe failed (will retry): " + ex.Message);
+            }
+            await Task.Delay(1000, ct).ConfigureAwait(false);
+        }
+        AppLogger.Warn("Start Roblox: Roblox updater/installer is still running after " +
+                       timeout.TotalMinutes.ToString("0") + " minute(s).");
         try { return EnvironmentProcessManager.HasRobloxWindow(_settings); }
         catch { return false; }
     }

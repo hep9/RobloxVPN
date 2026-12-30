@@ -633,7 +633,8 @@ public sealed class MainForm : Form
 
         Task<ActionOutcome> StartRobloxAsync() =>
             _orchestrator!.StartRobloxAsync(onProtectionActive: protection =>
-                PostToUi(() => ShowProtectedStartingState(protection)));
+                PostToUi(() => ShowProtectedStartingState(protection)),
+                onProgress: message => PostToUi(() => AppendLog(message)));
 
         _hero.PrimaryButton.Click += async (_, _) =>
             await RunProtectedActionAsync("Start protection", StartProtectionAsync, startSession: true, vpnOnly: true);
@@ -999,18 +1000,21 @@ public sealed class MainForm : Form
 
     private void ApplyStatus(ProtectionStatus status, bool probe)
     {
+        bool killSwitchArmed = status.KillSwitchArmed;
+        // A healthy WireGuard tunnel with the guard's per-account isolation applied is a live
+        // protected state even while an egress probe is being retried (for example during a
+        // slow Roblox self-update download that saturates the link). The guard tears the
+        // session down itself when the tunnel actually fails, so never flip the whole UI to
+        // "unprotected" just because one probe timed out.
+        bool vpnReady = status.Vpn.Ready || (killSwitchArmed && status.Vpn.TunnelUp);
         if (probe)
         {
-            _lastVpnVerified = status.Vpn.Ready;
+            _lastVpnVerified = vpnReady;
             _lastColo = status.Vpn.Colo;
             _lastLocation = status.Vpn.Location;
             _lastWarp = status.Vpn.Warp;
         }
 
-        bool killSwitchArmed = status.KillSwitchArmed;
-        bool vpnReady = probe
-            ? status.Vpn.Ready
-            : status.Vpn.TunnelUp && _lastVpnVerified;
         bool routeProtected = killSwitchArmed && vpnReady;
         _routeProtected = routeProtected;
         UiTone protectionTone = routeProtected ? UiTone.Success : UiTone.Danger;

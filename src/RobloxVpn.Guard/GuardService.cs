@@ -767,15 +767,38 @@ public sealed class GuardService : ServiceBase
                             ProbeOk = false,
                             Message = probe.Message
                         };
-                        // Egress-probe failures are only one signal. Two failed HTTP probes in a
-                        // row (~4s) used to tear down the whole session and kill Roblox on a
-                        // short network blip. The per-account WFP isolation stays fail-closed
-                        // (tunnel interface only), so allow a longer grace window (~12-15s)
-                        // before treating the tunnel as unhealthy.
+                        // Egress-probe failures are only one signal. While Roblox downloads its
+                        // own update through the tunnel (the blue Roblox updater window) a 2s
+                        // HTTP probe to Cloudflare can time out many times in a row even though
+                        // WireGuard is healthy. The per-account WFP isolation stays fail-closed
+                        // (tunnel interface only), so probe failures alone must never kill the
+                        // session and the running Roblox updater. Only deactivate when the
+                        // tunnel itself is unhealthy; tunnel/handshake checks also run
+                        // independently every 0.5s / 3s and tear down on their own.
                         if (_probeFailures >= 6)
                         {
-                            await DeactivateCoreAsync("vpn-unhealthy", CancellationToken.None).ConfigureAwait(false);
-                            return;
+                            bool tunnelHealthy = false;
+                            try
+                            {
+                                string svc = await _vpn.GetServiceStatusAsync().ConfigureAwait(false);
+                                bool up = _vpn.IsAdapterUp();
+                                long hs = await _vpn.GetHandshakeUnixAsync().ConfigureAwait(false);
+                                long hsAge = hs > 0
+                                    ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() - hs
+                                    : long.MaxValue;
+                                tunnelHealthy = svc == "Running" && up && hsAge >= 0 && hsAge <= 180;
+                            }
+                            catch { }
+
+                            if (!tunnelHealthy)
+                            {
+                                await DeactivateCoreAsync("vpn-unhealthy", CancellationToken.None).ConfigureAwait(false);
+                                return;
+                            }
+
+                            if (_probeFailures % 6 == 0)
+                                AppLogger.Warn("Guard: egress probe failing (" + _probeFailures +
+                                               " consecutive) but the WireGuard tunnel is healthy; keeping the session and retrying.");
                         }
                     }
                 }
