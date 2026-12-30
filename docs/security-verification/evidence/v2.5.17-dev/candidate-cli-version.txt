@@ -1,0 +1,2 @@
+﻿assembly check (CLI exe requires elevation - cannot run non-admin)
+

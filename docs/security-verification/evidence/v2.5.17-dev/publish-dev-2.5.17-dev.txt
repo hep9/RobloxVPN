@@ -1,0 +1,21 @@
+﻿WARNING: Dev installer is not Authenticode signed (allowed for dev builds).
+Manifest signed with key rvpn-26b7af5c, expires 2027-06-28T16:<ipv6>01Z.
+Prepared 2.5.17-dev (dev): 10.4 MB, SHA256 5c5b826a54c432f18dd2c738d640c6d6091f5f54a9a5770fc8cc5569825b75e0
+Provenance signed with key rvpn-26b7af5c (sourceCommit 762b19b5eb7f9f3e69823bf26555efaf23ebe39f, dirty=False).
+Authenticated as GitHub user: hep9
+Created release v2.5.17-dev (id 504189036).
+  uploaded RobloxVPN-Setup-2.5.17-dev.exe (10.4 MB)
+  uploaded RobloxVPN-Setup-2.5.17-dev.exe.sha256 (0 MB)
+  uploaded RobloxVPN-Setup-2.5.17-dev.exe.provenance.json (0 MB)
+  uploaded RobloxVPN-Setup-2.5.17-dev.exe.provenance.json.sig.json (0 MB)
+Updated feed/update-dev.json on main (repository content verified).
+Anonymous verification passed: manifest and installer are public and match.
+
+Published Roblox VPN 2.5.17-dev (dev)
+Release page : https://github.com/hep9/RobloxVPN/releases/tag/v2.5.17-dev
+Installer    : https://github.com/hep9/RobloxVPN/releases/download/v2.5.17-dev/RobloxVPN-Setup-2.5.17-dev.exe
+Manifest     : https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-dev.json
+SHA256       : 5c5b826a54c432f18dd2c738d640c6d6091f5f54a9a5770fc8cc5569825b75e0
+Dev channel: only development builds (version ends with -dev) are notified.
+Installed apps on this channel see "ظٹظˆط¬ط¯ طھط­ط¯ظٹط« ط¬ط¯ظٹط¯" within about a minute (60s poll).
+

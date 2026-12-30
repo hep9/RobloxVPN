@@ -5,16 +5,26 @@
 user's request and removed from the publish/verify pipeline (`-LegacyRepo` and `-MirrorRepo`
 default to empty). Release verification now checks only `hep9/RobloxVPN`. Rows below dated
 before this update mention mirror checks that ran at the time.
-**Latest release run (2026-12-30):** v2.5.15 (stable) + v2.5.16-dev (dev) — see
+**Latest release run (2026-12-30):** v2.5.16 (stable) + v2.5.17-dev (dev) — see
+[docs/security-verification/v2.5.16.md](security-verification/v2.5.16.md) and
+[docs/security-verification/v2.5.17-dev.md](security-verification/v2.5.17-dev.md). Partial:
+non-admin suite green (build, syntax, 24/0/1 security unit tests, Authenticode self-test,
+verify-release 17/17); the session was not elevated and the candidate was not installed locally,
+so the installed-candidate check and the elevated suites are NOT TESTED.
+**Previous release run (2026-12-30):** v2.5.15 (stable) + v2.5.16-dev (dev) — see
 [docs/security-verification/v2.5.15.md](security-verification/v2.5.15.md) and
 [docs/security-verification/v2.5.16-dev.md](security-verification/v2.5.16-dev.md). Partial: the free
 VPN provider stopped answering WireGuard handshakes mid-run, blocking the elevated re-run after
 two test-harness fixes (`92735ba`).
-**User testing / maintainer testimony (2026-12-30):** the project owner tested the latest
-version (v2.5.15 / v2.5.16-dev) hands-on and reported it worked very well with no issues; across
-the whole project history and every update he never had to create a new account, and the program
-kept his account hidden from the Gulf internet 100% (user-reported experience — not an
-independently measured result and does not convert NOT TESTED items into PASS).
+**User testing / maintainer testimony (2026-12-30):** the project owner tested v2.5.15 /
+v2.5.16-dev hands-on and reported it worked very well with no issues; across the whole project
+history and every update he never had to create a new account, and the program kept his account
+hidden from the Gulf internet 100% (user-reported experience — not an independently measured
+result and does not convert NOT TESTED items into PASS). Later on 2026-12-30 he reported that
+the installed 2.5.16-dev still showed the old UI while the screenshots came from the updated
+source, and that the update button stayed disabled for several releases; both are addressed in
+v2.5.16 / v2.5.17-dev (user-reported; the new builds had not yet been tested hands-on at
+publication time).
 **Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
 with reproducible evidence. This table never converts an untested scenario into a PASS based on
 code inspection.
