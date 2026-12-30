@@ -10,9 +10,11 @@ before this update mention mirror checks that ran at the time.
 [docs/security-verification/v2.5.16-dev.md](security-verification/v2.5.16-dev.md). Partial: the free
 VPN provider stopped answering WireGuard handshakes mid-run, blocking the elevated re-run after
 two test-harness fixes (`92735ba`).
-**User testing (maintainer, 2026-12-30):** the project owner is testing v2.5.15 / v2.5.16-dev
-hands-on alongside the agent and reported that everything works well on their side (user-reported
-manual usage — not a scripted test and does not convert NOT TESTED items into PASS).
+**User testing / maintainer testimony (2026-12-30):** the project owner tested the latest
+version (v2.5.15 / v2.5.16-dev) hands-on and reported it worked very well with no issues; across
+the whole project history and every update he never had to create a new account, and the program
+kept his account hidden from the Saudi internet 100% (user-reported experience — not an
+independently measured result and does not convert NOT TESTED items into PASS).
 **Verdict:** **NOT FULLY VERIFIED.** Several critical P0 runtime scenarios have not been executed
 with reproducible evidence. This table never converts an untested scenario into a PASS based on
 code inspection.
