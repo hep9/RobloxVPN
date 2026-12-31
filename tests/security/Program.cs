@@ -42,6 +42,8 @@ internal static class Program
         Run("update service: unsigned manifest rejected", UpdateServiceUnsignedRejected);
         Run("update service: tampered signed manifest rejected", UpdateServiceTamperedRejected);
         Run("update service: signed stable feed accepted", UpdateServiceFeedAccepted);
+        Run("update service: installer product name accepts ROshield and legacy Roblox VPN", UpdateServiceInstallerProductNames);
+        Run("branding: protocol ids and feed URL stay compatible with 2.5.18", BrandingCompatibilityContract);
         Run("filesystem: pre-created directory ACL + junction (requires admin)", FilesystemPreCreatedAdminOnly);
 
         Console.WriteLine();
@@ -587,6 +589,55 @@ internal static class Program
         Assert(r.Manifest!.Version == currentVersion, "stable feed version mismatch: " + r.Manifest.Version);
         Assert(r.UpdateAvailable || currentVersion == AppInfo.Version,
             "signed stable feed should parse cleanly against test build " + AppInfo.Version);
+    }
+
+    private static void UpdateServiceInstallerProductNames()
+    {
+        Assert(UpdateService.IsInstallerProductName("ROshield"), "plain ROshield installer name was rejected");
+        Assert(UpdateService.IsInstallerProductName("ROshield (Roblox VPN compatible)"),
+            "compatibility installer product name was rejected");
+        Assert(UpdateService.IsInstallerProductName("Roblox VPN 2.5.18"),
+            "legacy Roblox VPN installer name was rejected");
+        Assert(!UpdateService.IsInstallerProductName("Notepad"), "unrelated product name was accepted");
+        Assert(!UpdateService.IsInstallerProductName(null), "null product name was accepted");
+        Assert(!UpdateService.IsInstallerProductName("   "), "blank product name was accepted");
+    }
+
+    private static void BrandingCompatibilityContract()
+    {
+        // The display brand is free to change, but the update protocol of installed 2.5.18
+        // copies and the location of the published feed must stay compatible.
+        Assert(AppInfo.ProductName == "ROshield", "display name changed unexpectedly: " + AppInfo.ProductName);
+        Assert(AppInfo.ManifestProduct == "RobloxVPN",
+            "update protocol product id must stay RobloxVPN for 2.5.18 clients");
+        Assert(AppInfo.DefaultUpdateFeedBaseUrl == "https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/",
+            "built-in update feed URL changed; installed 2.5.18 copies rely on it");
+        Assert(UpdateManifestSigner.PayloadDomain == "RobloxVPN-UpdateManifest-v1",
+            "manifest signature domain changed");
+        Assert(UpdateManifestSigner.ProvenanceDomain == "RobloxVPN-ReleaseProvenance-v1",
+            "provenance signature domain changed");
+
+        string iss = File.ReadAllText(RepoFile("packaging", "RobloxVPN.iss"));
+        Assert(iss.Contains("#define MyCompatProductName \"ROshield (Roblox VPN compatible)\"", StringComparison.Ordinal) &&
+               iss.Contains("VersionInfoProductName={#MyCompatProductName}", StringComparison.Ordinal),
+            "installer VersionInfo compatibility marker is missing");
+        Assert(iss.Contains("DefaultDirName={autopf}\\RobloxVPN", StringComparison.Ordinal),
+            "installer directory must stay RobloxVPN for in-place upgrade");
+        Assert(iss.Contains("OutputBaseFilename=ROshield-Setup-{#MyAppVersion}", StringComparison.Ordinal),
+            "installer output name is not ROshield-Setup");
+
+        string pkg = File.ReadAllText(RepoFile("build", "package.ps1"));
+        int productIds = System.Text.RegularExpressions.Regex.Matches(
+            pkg, "product\\s*=\\s*'RobloxVPN'").Count;
+        Assert(productIds >= 2,
+            "packaged update manifest/provenance no longer keeps the RobloxVPN protocol product id");
+
+        string helper = File.ReadAllText(RepoFile("scripts", "Update-RobloxVpn.ps1"));
+        Assert(helper.Contains("-notlike '*ROshield*'", StringComparison.Ordinal) &&
+               helper.Contains("-notlike '*Roblox VPN*'", StringComparison.Ordinal),
+            "update helper no longer accepts both installer product names");
+        Assert(helper.Contains("Get-FileHash -LiteralPath $InstallerPath -Algorithm SHA256", StringComparison.Ordinal),
+            "update helper SHA-256 verification is missing");
     }
 
     private sealed class SkipException : Exception

@@ -658,13 +658,7 @@ public static class UpdateService
                 return new InstallerPackageInfo { Ok = false, Message = "اختر ملف المثبّت ROshield-Setup بصيغة exe." };
 
             var info = FileVersionInfo.GetVersionInfo(path);
-            // The ROshield installer carries the ROshield product name. Older installers
-            // (and the compatibility VersionInfo of the first rebranded build) still say
-            // "Roblox VPN", so both are accepted.
-            bool productMatches =
-                !string.IsNullOrWhiteSpace(info.ProductName) &&
-                (info.ProductName.Contains("ROshield", StringComparison.OrdinalIgnoreCase) ||
-                 info.ProductName.Contains("Roblox VPN", StringComparison.OrdinalIgnoreCase));
+            bool productMatches = IsInstallerProductName(info.ProductName);
             if (!productMatches)
                 return new InstallerPackageInfo { Ok = false, Message = "هذا الملف ليس مثبّت ROshield." };
 
@@ -679,6 +673,20 @@ public static class UpdateService
         {
             return new InstallerPackageInfo { Ok = false, Message = "تعذر فحص ملف التحديث: " + ex.Message };
         }
+    }
+
+    /// <summary>
+    /// Installer identity check used by <see cref="InspectInstaller"/>. The rebranded
+    /// installer carries the ROshield product name; installers from the pre-rename line
+    /// (and the compatibility VersionInfo of the first rebranded build) still say
+    /// "Roblox VPN", so both are accepted. This only identifies the package — integrity is
+    /// still enforced by the signed manifest's SHA-256 before an update runs.
+    /// </summary>
+    public static bool IsInstallerProductName(string? productName)
+    {
+        return !string.IsNullOrWhiteSpace(productName) &&
+               (productName.Contains("ROshield", StringComparison.OrdinalIgnoreCase) ||
+                productName.Contains("Roblox VPN", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
