@@ -1,0 +1,7 @@
+﻿{
+  "version": "2.5.20-dev",
+  "channel": "dev",
+  "development": true
+}
+
+

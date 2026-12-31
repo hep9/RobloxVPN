@@ -1,0 +1,5 @@
+﻿stage\app\Launcher\RobloxVpn.Launcher.exe: ProductVersion=2.5.20-dev ProductName=RobloxVpn.Launcher
+stage\app\Cli\RobloxVpn.Cli.exe: ProductVersion=2.5.20-dev ProductName=RobloxVpn.Cli
+stage\app\Guard\RobloxVpn.Guard.exe: ProductVersion=2.5.20-dev ProductName=RobloxVpn.Guard
+dist\dev\ROshield-Setup-2.5.20-dev.exe: ProductVersion=2.5.20-dev                                         ProductName=ROshield (Roblox VPN compatible)                            
+

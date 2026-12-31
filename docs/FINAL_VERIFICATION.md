@@ -1,6 +1,14 @@
 # Final Security Verification — Status Matrix
 
 **Status date:** 2026-12-29 (Asia/Riyadh)
+**Latest release run (2027-01-01):** v2.5.20-dev (dev only, prerelease) — see
+[docs/security-verification/v2.5.20-dev.md](security-verification/v2.5.20-dev.md). Partial:
+non-admin suite green (build 0 errors, syntax 25/0, security unit 26/0/1 with one admin-only
+skip, Authenticode self-test, verify-release 17/17 before and after publish). This is the first
+ROshield-branded dev build: visible rename + new logo only, behaviour frozen on the v2.5.18
+baseline (`docs/BASELINE.md`); update protocol and built-in feed URL unchanged. Candidate
+install, elevated suites and real Roblox launch NOT TESTED (non-elevated session). Stable feed
+remains v2.5.18.
 **Update 2026-12-30:** the legacy mirror repository `hep9/RobloxVPN-Releases` was retired at the
 user's request and removed from the publish/verify pipeline (`-LegacyRepo` and `-MirrorRepo`
 default to empty). Release verification now checks only `hep9/RobloxVPN`. Rows below dated

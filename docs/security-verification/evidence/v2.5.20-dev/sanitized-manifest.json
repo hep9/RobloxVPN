@@ -1,0 +1,49 @@
+﻿{
+    "generatedUtc":  "2026-12-31T21:40:07Z",
+    "note":  "Automated redaction is best-effort; human review is required before publication. Raw packet captures are excluded.",
+    "copied":  [
+                   {
+                       "source":  "authenticode-selftest.txt",
+                       "output":  "authenticode-selftest.txt",
+                       "outputSha256":  "0662b215a7651e343078181f2b94f3a21bfb1f9dcf4553cce7eb31907b3cf07e"
+                   },
+                   {
+                       "source":  "build.txt",
+                       "output":  "build.txt",
+                       "outputSha256":  "2ef31d321ae5745c3d0ce5c93c3c703338025fae5a03d0e8a15b43f20328d5d3"
+                   },
+                   {
+                       "source":  "cli-version.txt",
+                       "output":  "cli-version.txt",
+                       "outputSha256":  "e56abb2a9b4707afe4d551be8105f98fe8cd68776216cf320c2829f27f53d5be"
+                   },
+                   {
+                       "source":  "fileversions.txt",
+                       "output":  "fileversions.txt",
+                       "outputSha256":  "04060c602f35f6b952334e9ce0bf58ab680c8571be62cbf297df33aa319a06d4"
+                   },
+                   {
+                       "source":  "security-unit-nonadmin.txt",
+                       "output":  "security-unit-nonadmin.txt",
+                       "outputSha256":  "ab63ae905efc066332d05d7f75f4f7558e54a26e6bf645d48310b31688984539"
+                   },
+                   {
+                       "source":  "syntax.txt",
+                       "output":  "syntax.txt",
+                       "outputSha256":  "b3268e34cbe680965e66a8e8a96186a3302dec66dd9b300c2f71da0c327611c3"
+                   },
+                   {
+                       "source":  "verify-release-post-publish.txt",
+                       "output":  "verify-release-post-publish.txt",
+                       "outputSha256":  "04d49dc9466ddf8b7c1595be7df4daa2956fb88f1cecdef6d5c8534b9d5a5e31"
+                   },
+                   {
+                       "source":  "verify-release-pre-publish.txt",
+                       "output":  "verify-release-pre-publish.txt",
+                       "outputSha256":  "13339be59e378682e48602f9c8ef056619dfae7466cf0da0247ba98419e562fc"
+                   }
+               ],
+    "excludedBinaryOrOther":  [
+
+                              ]
+}
