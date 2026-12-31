@@ -65,3 +65,20 @@ would alter it needs an explicit new instruction from the owner.
   its name until the rebrand is released; the About text is updated to describe ROshield.
 - Release feed files (`feed/*.json`) are only changed by the release process. No release,
   tag, feed update, or installer upload happens without an explicit release instruction.
+
+## Compatibility checks (added 2027-01-01)
+
+- The security unit suite now includes `update service: installer product name accepts
+  ROshield and legacy Roblox VPN` and `branding: protocol ids and feed URL stay compatible
+  with 2.5.18` (`tests/security/Program.cs`). They fail if the display rebrand changes the
+  manifest product id, the pinned signature domains, the built-in feed URL, the installer
+  compatibility marker, the install directory, or removes the updater's SHA-256 check.
+- With the two tests added the non-admin suite reports **pass=26 fail=0 skip=1**.
+- Cross-version check: code built from the frozen 2.5.18 source (`7683f44`) was run against
+  the locally packaged `ROshield-Setup-2.5.20-dev.exe` and a manifest signed with the
+  production key `rvpn-26b7af5c`. The old `UpdateService.InspectInstaller` returned
+  `Ok=True Version=2.5.20-dev`, and the old `UpdateService.CheckAsync` returned
+  `Ok=True UpdateAvailable=True`. The old update-helper product-name rule
+  (`ProductName -like '*Roblox VPN*'`) also accepts the new installer's compatibility marker.
+- Read-only `build\verify-release.ps1` against the currently published feed: PASS (17 checks,
+  0 failures, 0 notes).
