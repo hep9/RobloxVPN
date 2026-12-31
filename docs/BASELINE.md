@@ -82,3 +82,15 @@ would alter it needs an explicit new instruction from the owner.
   (`ProductName -like '*Roblox VPN*'`) also accepts the new installer's compatibility marker.
 - Read-only `build\verify-release.ps1` against the currently published feed: PASS (17 checks,
   0 failures, 0 notes).
+
+## Logo / icon rule (owner decision, 2027-01-01)
+
+- The owner rejected the new yellow-character/hexagon logo introduced in v2.5.20-dev
+  ("مرة سيئة، ما عجبني"). That logo idea is **cancelled**.
+- The **original application icon** (the `src\RobloxVpn.Launcher\Assets\app.ico` that
+  existed before commit `18a9a87`; blob `5ce2ccfb5015f63f84bb85e2673ad03177d6d4fe`) is the
+  one to keep. Do **not** change the app icon, installer icon, window icons, or README
+  logo in future updates. The `docs/assets/roshield-logo-*.png` files and the README logo
+  image were removed.
+- This rule is frozen like the rest of the baseline: a future logo change needs an explicit
+  new instruction from the owner.
