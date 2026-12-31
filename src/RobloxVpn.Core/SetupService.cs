@@ -34,7 +34,7 @@ public sealed class SetupSnapshot
 }
 
 /// <summary>
-/// First-run provisioning and repair for Roblox VPN. This is what makes a fresh machine
+    /// First-run provisioning and repair for ROshield. This is what makes a fresh machine
 /// usable without manual PowerShell: it creates the isolated Windows account, stores the
 /// DPAPI secret, installs/starts the guard service, imports/normalizes a WireGuard config,
 /// creates the tunnel service, downloads/installs Roblox into the environment account and
@@ -857,7 +857,7 @@ public static class SetupService
             };
             using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(10) };
             using var request = new HttpRequestMessage(HttpMethod.Get, "https://www.roblox.com/download/client");
-            request.Headers.UserAgent.ParseAdd("RobloxVPN-Setup/1.0");
+            request.Headers.UserAgent.ParseAdd("ROshield-Setup/1.0");
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             long total = response.Content.Headers.ContentLength ?? -1;

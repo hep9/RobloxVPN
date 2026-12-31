@@ -45,7 +45,7 @@ if ($existing) {
 Write-Output "Creating service $ServiceName ..."
 $binPath = '"' + $GuardExe + '"'
 $service = New-Service -Name $ServiceName -BinaryPathName $binPath `
-    -DisplayName 'Roblox VPN Guard' `
+    -DisplayName 'ROshield Guard' `
     -Description 'Owns short-lived RobloxEnv per-account WFP isolation and self-heals stale sessions. Never blocks host networking.' `
     -StartupType Automatic
 

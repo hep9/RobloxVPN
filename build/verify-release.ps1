@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Verifies published RobloxVPN feeds/releases against the pinned Ed25519 key.
+    Verifies published ROshield feeds/releases against the pinned Ed25519 key.
 
 .DESCRIPTION
     Read-only verification (downloads to a temporary/work folder). It does NOT publish anything.
@@ -74,15 +74,15 @@ function Note([string]$name) {
     $script:Items.Add([pscustomobject]@{ name = $name; pass = $null })
 }
 function Invoke-GitHub([string]$Path) {
-    $headers = @{ 'User-Agent' = 'RobloxVPN-Verifier/1.0'; 'Accept' = 'application/vnd.github+json' }
+    $headers = @{ 'User-Agent' = 'ROshield-Verifier/1.0'; 'Accept' = 'application/vnd.github+json' }
     if ($Token) { $headers['Authorization'] = "Bearer $Token" }
     return Invoke-RestMethod -Uri ("https://api.github.com" + $Path) -Headers $headers -Method Get
 }
 function Get-Raw([string]$Url, [string]$Path) {
-    Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing -Headers @{ 'User-Agent' = 'RobloxVPN-Verifier/1.0' } | Out-Null
+    Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing -Headers @{ 'User-Agent' = 'ROshield-Verifier/1.0' } | Out-Null
 }
 function Get-RawText([string]$Url) {
-    $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -Headers @{ 'User-Agent' = 'RobloxVPN-Verifier/1.0' }
+    $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -Headers @{ 'User-Agent' = 'ROshield-Verifier/1.0' }
     $content = $response.Content
     if ($content -is [byte[]]) { return [Text.Encoding]::UTF8.GetString($content) }
     return [string]$content
@@ -183,7 +183,8 @@ try {
         foreach ($release in $releases) {
             if ($release.draft) { continue }
             $tag = [string]$release.tag_name
-            $installers = @($release.assets | Where-Object { $_.name -match '^RobloxVPN-Setup-.+\.exe$' })
+            # Historic releases use RobloxVPN-Setup-*; ROshield releases use ROshield-Setup-*.
+            $installers = @($release.assets | Where-Object { $_.name -match '^(RobloxVPN|ROshield)-Setup-.+\.exe$' })
             if ($installers.Count -eq 0) {
                 Note ("release {0}: no installer asset" -f $tag)
                 continue

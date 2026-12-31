@@ -91,7 +91,7 @@ internal static class Program
             }
             catch (Exception ex)
             {
-                MessageBox.Show("تعذر فتح نافذة التحديث: " + ex.Message, "Roblox VPN",
+                MessageBox.Show("تعذر فتح نافذة التحديث: " + ex.Message, "ROshield",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             return;

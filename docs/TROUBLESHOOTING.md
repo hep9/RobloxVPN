@@ -258,10 +258,10 @@ will probe; do not confuse it with the normal status.
 
 ## Setup assistant / installer (v2.1)
 
-- **SmartScreen warning when running RobloxVPN-Setup-*.exe:** the installer is not code-signed.
+- **SmartScreen warning when running ROshield-Setup-*.exe:** the installer is not code-signed.
   Choose *More info → Run anyway*. Verify the SHA-256 printed by `build\package.ps1` if you
   received the file from someone else.
-- **Setup window lists missing steps:** open **Roblox VPN → Settings** (same wizard). The
+- **Setup window lists missing steps:** open **ROshield → Settings** (same wizard). The
   checklist shows each step and the automatic actions are idempotent.
 - **"A protected session is running" when clicking a setup action:** close Roblox and the
   internal browser (or press *Stop Environment*) first; the guard must be Idle.
@@ -283,7 +283,7 @@ will probe; do not confuse it with the normal status.
   the internal browser, use Settings → *Setup default browser*, switch user (not sign out)
   to `RobloxEnv` with the temporary password shown, set *Roblox Isolated Browser* as default,
   switch back and click *Finish*. The window re-locks the account and restarts the guard.
-- **After the default-browser step guard is stopped/account enabled:** reopen Roblox VPN or
+- **After the default-browser step guard is stopped/account enabled:** reopen ROshield or
   reboot; the launcher/guard startup recovery disables `RobloxEnv`. Or run
   `RobloxVpn.Cli.exe setup-apply` (elevated) / `Restart-Service RobloxVpnGuard`.
 - **Uninstall keeps `RobloxEnv` and Roblox data:** intentional (so a reinstall keeps the

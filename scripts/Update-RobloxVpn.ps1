@@ -1,12 +1,12 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Universal in-place updater helper for Roblox VPN.
+    Universal in-place updater helper for ROshield (protocol/install name kept for 2.x).
 
 .DESCRIPTION
     Started by the launcher/CLI (or manually) with an installer path. It waits for the
     current application process to exit, verifies the optional SHA-256, runs the normal
-    RobloxVPN-Setup installer silently, then opens the updated launcher. The installer keeps
+    ROshield-Setup installer silently, then opens the updated launcher. The installer keeps
     C:\ProgramData\RobloxVPN, the WireGuard config, the RobloxEnv account and Roblox data.
 #>
 param(
@@ -64,8 +64,11 @@ try {
     }
 
     $versionInfo = (Get-Item -LiteralPath $InstallerPath).VersionInfo
-    if (-not $versionInfo.ProductName -or $versionInfo.ProductName -notlike '*Roblox VPN*') {
-        Write-UpdateLog ('Refusing to run a file that is not a Roblox VPN installer: ' + $versionInfo.ProductName)
+    # Accept the ROshield installer and installers from the pre-rename line ("Roblox VPN")
+    # so a 2.5.18 installation can upgrade to the rebranded installer in place.
+    if (-not $versionInfo.ProductName -or
+        (($versionInfo.ProductName -notlike '*ROshield*') -and ($versionInfo.ProductName -notlike '*Roblox VPN*'))) {
+        Write-UpdateLog ('Refusing to run a file that is not an ROshield installer: ' + $versionInfo.ProductName)
         exit 3
     }
 

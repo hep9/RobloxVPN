@@ -64,7 +64,7 @@ public sealed class UpdateDialog : Form
             {
                 e.Cancel = true;
                 MessageBox.Show(this, "هناك عملية تحديث جارية. انتظر انتهاءها أولاً.",
-                    "Roblox VPN", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "ROshield", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         };
     }
@@ -143,7 +143,7 @@ public sealed class UpdateDialog : Form
         }, 0, 0);
         header.Controls.Add(new Label
         {
-            Text = "تحديث Roblox VPN",
+            Text = "تحديث ROshield",
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             Font = UiTheme.FontBrand,
@@ -266,7 +266,7 @@ public sealed class UpdateDialog : Form
 
             var confirm = MessageBox.Show(this,
                 "الحماية مفعّلة حالياً (وقد يكون Roblox أو المتصفح مفتوحاً).\n\n" +
-                "لإكمال التحديث سنوقف Roblox VPN مؤقتاً ونغلق تطبيقات البيئة المعزولة، ثم يكمل التثبيت " +
+                "لإكمال التحديث سنوقف ROshield مؤقتاً ونغلق تطبيقات البيئة المعزولة، ثم يكمل التثبيت " +
                 "ويعيد فتح التطبيق من جديد.\n\nهل تريد إيقاف الحماية والمتابعة؟",
                 "إيقاف الحماية للتحديث", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes)

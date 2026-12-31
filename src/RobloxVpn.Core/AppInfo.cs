@@ -9,7 +9,12 @@ namespace RobloxVpn.Core;
 /// </summary>
 public static class AppInfo
 {
-    public const string ProductName = "Roblox VPN";
+    public const string ProductName = "ROshield";
+    /// <summary>
+    /// Update-protocol product id. It intentionally keeps the original value: installed
+    /// copies of 2.5.18 only accept a signed manifest whose product is "RobloxVPN", so the
+    /// wire identifier must not change when the display brand does.
+    /// </summary>
     public const string ManifestProduct = "RobloxVPN";
     public const string StableChannel = "stable";
     public const string DevelopmentChannel = "dev";

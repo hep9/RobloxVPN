@@ -210,7 +210,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = $"Roblox VPN {AppInfo.Version} — Isolated Sandbox";
+        Text = $"{AppInfo.ProductName} {AppInfo.Version} — Isolated Sandbox";
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96f, 96f);
         ClientSize = new Size(1264, 760);
@@ -467,7 +467,7 @@ public sealed class MainForm : Form
         };
         var brandTitle = new Label
         {
-            Text = "Roblox VPN",
+            Text = AppInfo.ProductName,
             AutoSize = true,
             Font = UiTheme.FontBrand,
             ForeColor = UiTheme.Text,
@@ -1269,7 +1269,7 @@ public sealed class MainForm : Form
         _setupOpen = true;
         try
         {
-            using (var setup = new SetupForm(standalone: false) { Text = "Roblox VPN — الإعدادات" })
+            using (var setup = new SetupForm(standalone: false) { Text = AppInfo.ProductName + " — الإعدادات" })
             {
                 setup.ShowDialog(this);
             }
@@ -1494,7 +1494,7 @@ public sealed class MainForm : Form
         {
             e.Cancel = true;
             MessageBox.Show(this, "An operation is still running. Wait for it to finish before closing.",
-                "Roblox VPN", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                AppInfo.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (_settings != null)

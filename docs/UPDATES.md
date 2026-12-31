@@ -13,7 +13,7 @@
   - stable: `https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-stable.json`
   - dev: `https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-dev.json`
 - المثبّت ينزّل من أصول GitHub Releases:
-  `https://github.com/hep9/RobloxVPN/releases/download/v<version>/RobloxVPN-Setup-<version>.exe`.
+  `https://github.com/hep9/RobloxVPN/releases/download/v<version>/ROshield-Setup-<version>.exe`.
 - **المستخدم لا يضبط شيئاً:** لا رابط، لا مجلد OneDrive، لا إعداد. يثبّت مرة واحدة من صفحة
   الإصدارات ثم تصل التحديثات تلقائياً.
 - المستودع **عام** (لازم ليتم التنزيل بدون توكن) ويحتوي على الكود المصدري (رخصة MIT)

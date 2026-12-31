@@ -1,6 +1,6 @@
 # ✅ VERIFYING_RELEASES — check what you download
 
-The currently published Roblox VPN installers are **not Authenticode code-signed yet**, so
+The currently published ROshield installers are **not Authenticode code-signed yet**, so
 Windows SmartScreen may warn. Do not rely on the warning alone: verify the file's SHA-256
 against the signed manifest, or build from source. `build\package.ps1` now supports
 Authenticode signing (`-CodeSigningPfx` / `-CodeSigningCertThumbprint`). Stable publishing is
@@ -15,7 +15,7 @@ SHA-256 and signed provenance only; SmartScreen will warn.
 - All releases (stable + dev pre-releases): <https://github.com/hep9/RobloxVPN/releases>
 - The source is in the same repository: <https://github.com/hep9/RobloxVPN>
 
-Only install a file named `RobloxVPN-Setup-<version>.exe` that you downloaded from this
+Only install a file named `ROshield-Setup-<version>.exe` that you downloaded from this
 GitHub repository's Releases page. The release page also has a `.sha256` asset.
 
 ## 2. 🔢 Verify the SHA-256
@@ -23,7 +23,7 @@ GitHub repository's Releases page. The release page also has a `.sha256` asset.
 On Windows PowerShell:
 
 ```powershell
-$file = '.\RobloxVPN-Setup-2.5.9.exe'   # the installer you downloaded
+$file = '.\ROshield-Setup-2.5.9.exe'   # the installer you downloaded
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 Get-Content "$file.sha256"
 ```

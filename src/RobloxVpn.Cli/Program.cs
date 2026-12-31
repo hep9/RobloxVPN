@@ -937,7 +937,7 @@ internal static class Program
         {
             ok = envClear,
             message = envClear
-                ? "Emergency cleanup completed. Host internet and LAN are not filtered by RobloxVPN."
+                ? "Emergency cleanup completed. Host internet and LAN are not filtered by ROshield."
                 : "Emergency cleanup could not stop every RobloxEnv process; protective filters were kept (fail-closed).",
             guard = guardResponse?.Message,
             details = messages
@@ -1037,7 +1037,7 @@ internal static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("RobloxVPN CLI (must run elevated)");
+        Console.WriteLine("ROshield CLI (must run elevated)");
         Console.WriteLine("  version         Print the installed app version and update channel");
         Console.WriteLine("  update-check [manifest-url-or-file]  Check the configured update feed (or the supplied manifest)");
         Console.WriteLine("  update-scan     Query the configured feed / OneDrive release channel for an available update");
@@ -1074,7 +1074,7 @@ internal static class Program
         Console.WriteLine("  audio-list      List playback/recording audio devices and current defaults");
         Console.WriteLine("  run-env <exe>   Run a diagnostic command as the environment account");
         Console.WriteLine("  wfp-hold <n>    Diagnostic: hold direct WFP isolation for n seconds (--no-dns optional)");
-        Console.WriteLine("  wfp-count       Diagnostic: print the number of installed RobloxVPN WFP filters");
+        Console.WriteLine("  wfp-count       Diagnostic: print the number of installed ROshield WFP filters");
         Console.WriteLine("  icmp-check      Diagnostic: inspect the two RobloxVPN ICMP echo firewall rules");
         Console.WriteLine("  wfp-tamper <0..17> [delete|permit]  Diagnostic: tamper one own WFP filter (tamper-detection tests only)");
     }

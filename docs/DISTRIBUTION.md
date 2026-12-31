@@ -9,8 +9,8 @@
 
 | النسخة | المجلد | مثال | لمن؟ |
 |---|---|---|---|
-| نشر (stable) | `dist\release\` | `RobloxVPN-Setup-2.5.6.exe` | يُرسَل للناس |
-| تطوير (dev) | `dist\dev\` | `RobloxVPN-Setup-2.5.7-dev.exe` | جهاز المطوّر فقط |
+| نشر (stable) | `dist\release\` | `ROshield-Setup-2.5.6.exe` | يُرسَل للناس |
+| تطوير (dev) | `dist\dev\` | `ROshield-Setup-2.5.7-dev.exe` | جهاز المطوّر فقط |
 
 - النسخة المطوّرة تحمل لاحقة `-dev` وقناة تحديث `dev`؛ نسخة النشر بلا لاحقة وقناتها
   `stable`. الفحص التلقائي لا يخلط بينهما.
@@ -34,7 +34,7 @@
 ## نسخة النشر (مثال)
 
 ```
-dist\release\RobloxVPN-Setup-2.4.1.exe
+dist\release\ROshield-Setup-2.4.1.exe
 ```
 
 - ملف واحد (Inno Setup)، حجمه ~8–10 MB.
@@ -145,7 +145,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build\publish-github.ps1 -
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version 2.5.1 -Channel dev
 ```
 
-الناتج: `dist\release\RobloxVPN-Setup-2.5.0.exe` و`dist\dev\RobloxVPN-Setup-2.5.1-dev.exe`
+الناتج: `dist\release\ROshield-Setup-2.5.0.exe` و`dist\dev\ROshield-Setup-2.5.1-dev.exe`
 مع `.sha256` وmanifest للقناة. `publish-github.ps1` ينشئ/يستخدم GitHub Release ويرفع
 المثبّت و`.sha256` ويثبّت الـmanifest في `feed/` على فرع `main` ثم يتحقق من الوصول
 العام. يحتاج توكن GitHub في `GITHUB_TOKEN` (أو `-Token`) ولا يخزّنه في المشروع.

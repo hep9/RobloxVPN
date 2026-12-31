@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds one Roblox VPN version and publishes it to the public GitHub repository.
+    Builds one ROshield version and publishes it to the public GitHub repository.
 
 .DESCRIPTION
     One command does everything a release needs:
@@ -34,6 +34,9 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [ValidateSet('release', 'dev')][string]$Channel = 'release',
     [string]$Notes = '',
+    # Repository rename to ROshield is deferred to release time: installed 2.5.18 copies
+    # fetch the feed from raw.githubusercontent.com/hep9/RobloxVPN, so the name stays until
+    # a ROshield release can carry the new built-in feed URL.
     [string]$Repo = 'hep9/RobloxVPN',
     [string]$LegacyRepo = '',
     [string]$SigningKeyFile = '',
@@ -68,7 +71,7 @@ if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
 $owner, $repoName = $Repo -split '/', 2
 $tag = "v$displayVersion"
 $outputDir = Join-Path $root $(if ($Channel -eq 'dev') { 'dist\dev' } else { 'dist\release' })
-$installer = Join-Path $outputDir "RobloxVPN-Setup-$displayVersion.exe"
+$installer = Join-Path $outputDir "ROshield-Setup-$displayVersion.exe"
 $manifestName = if ($Channel -eq 'dev') { 'update-dev.json' } else { 'update-stable.json' }
 $manifestPath = Join-Path $outputDir $manifestName
 $feedRepoPath = "feed/$manifestName"
@@ -129,12 +132,12 @@ unsigned.
 
 $script:github = [System.Net.Http.HttpClient]::new()
 $script:github.Timeout = [TimeSpan]::FromMinutes(10)
-$script:github.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxVPN-Publisher/1.0')
+$script:github.DefaultRequestHeaders.UserAgent.ParseAdd('ROshield-Publisher/1.0')
 $script:github.DefaultRequestHeaders.Authorization =
     [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $Token)
 $script:anonymous = [System.Net.Http.HttpClient]::new()
 $script:anonymous.Timeout = [TimeSpan]::FromMinutes(5)
-$script:anonymous.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxVPN-Publisher/1.0')
+$script:anonymous.DefaultRequestHeaders.UserAgent.ParseAdd('ROshield-Publisher/1.0')
 
 function Invoke-GitHub {
     param(
@@ -310,7 +313,7 @@ if (-not $repoInfo) {
     }
     $repoInfo = Invoke-GitHub -Method POST -Path '/user/repos' -Body @{
         name        = $repoName
-        description = 'Open-source (MIT) Roblox VPN for Windows: WireGuard + per-account WFP isolation. Source code, releases and update feed.'
+        description = 'ROshield — open-source (MIT) Windows sandbox for Roblox: WireGuard + per-account WFP isolation. Source code, releases and update feed.'
         private     = $false
         auto_init   = $true
         has_issues  = $true
@@ -330,13 +333,13 @@ if ($defaultBranch -ne 'main') {
 }
 
 # --- 3. Release + assets -------------------------------------------------------------------
-$releaseBody = if ([string]::IsNullOrWhiteSpace($Notes)) { "Roblox VPN $displayVersion" } else { $Notes }
+$releaseBody = if ([string]::IsNullOrWhiteSpace($Notes)) { "ROshield $displayVersion" } else { $Notes }
 $release = Invoke-GitHub -Method GET -Path "/repos/$Repo/releases/tags/$tag" -AllowNotFound
 if (-not $release) {
     $release = Invoke-GitHub -Method POST -Path "/repos/$Repo/releases" -Body @{
         tag_name         = $tag
         target_commitish = $defaultBranch
-        name             = "Roblox VPN $displayVersion"
+        name             = "ROshield $displayVersion"
         body             = $releaseBody
         draft            = $false
         prerelease       = ($Channel -eq 'dev')
@@ -385,7 +388,7 @@ Send-ReleaseAsset -ReleaseId $release.id -FilePath $provenanceSigPath
 
 # --- 4. Publish the channel manifest feed --------------------------------------------------
 Set-RepoFile -RepoPath $feedRepoPath -Text $manifestText -Branch $defaultBranch `
-    -Message "Publish Roblox VPN $displayVersion ($Channel)"
+    -Message "Publish ROshield $displayVersion ($Channel)"
 # The file in the repository is the source of truth; verify it before waiting on the CDN.
 $committedFile = Invoke-GitHub -Method GET -Path "/repos/$Repo/contents/$feedRepoPath`?ref=$defaultBranch"
 $committedText = [System.Text.Encoding]::UTF8.GetString(
@@ -472,7 +475,7 @@ if (-not $SkipVerify) {
 }
 
 Write-Output ''
-Write-Output "Published Roblox VPN $displayVersion ($Channel)"
+Write-Output "Published ROshield $displayVersion ($Channel)"
 Write-Output "Release page : https://github.com/$Repo/releases/tag/$tag"
 Write-Output "Installer    : $expectedUrl"
 Write-Output "Manifest     : $rawUrl"

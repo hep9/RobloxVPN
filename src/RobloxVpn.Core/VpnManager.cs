@@ -44,7 +44,7 @@ public sealed class VpnManager
             PooledConnectionLifetime = TimeSpan.FromMinutes(2)
         };
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("RobloxVPN-Verifier/1.0");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("ROshield-Verifier/1.0");
     }
 
     public string ServiceName => _settings.TunnelService;

@@ -1,6 +1,6 @@
-# 🔐 SECURITY — Roblox VPN (per-account WFP isolation)
+# 🔐 SECURITY — ROshield (per-account WFP isolation)
 
-> **Short version:** Roblox VPN is an account + WFP + WireGuard isolation layer for the
+> **Short version:** ROshield is an account + WFP + WireGuard isolation layer for the
 > official Roblox client. It is **not a VM**, the installer is **not code-signed yet**, and
 > the guard service runs as **LocalSystem** because it must manage WFP, Windows services and
 > a separate account. The source is MIT-licensed and public; this document describes the

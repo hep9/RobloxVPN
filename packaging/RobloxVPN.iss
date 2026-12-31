@@ -1,4 +1,4 @@
-﻿; Roblox VPN installer (Inno Setup 6.3+). Build with build\package.ps1.
+﻿; ROshield installer (Inno Setup 6.3+). Build with build\package.ps1.
 ; One installer: app files, automatic prerequisites (.NET 10 Desktop Runtime, VC++ x64,
 ; WireGuard, WebView2) and a post-install setup assistant.
 #ifndef MyAppVersion
@@ -10,10 +10,15 @@
 #ifndef MyOutputDir
   #define MyOutputDir "..\dist\release"
 #endif
-#define MyAppName "Roblox VPN"
-#define MyAppPublisher "Roblox VPN"
+#define MyAppName "ROshield"
+#define MyAppPublisher "ROshield"
 #define MyAppExeName "Launcher\RobloxVpn.Launcher.exe"
+; The display brand is ROshield. The AppId, install directory, service names and the
+; VersionInfoProductName below intentionally keep the old Roblox VPN identity so that
+; existing 2.5.18 installations upgrade in place and their already-installed update helper
+; (which checks for "Roblox VPN" in ProductName) accepts this installer.
 #define MyAppId "{{B6C8B7E2-7D0A-4A3E-9B7F-6A1C5D2E4F80}"
+#define MyCompatProductName "ROshield (Roblox VPN compatible)"
 #define DotnetUrl "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.exe"
 #define DotnetFile "windowsdesktop-runtime-10.0.16-win-x64.exe"
 #define DotnetSha "CB64D47D25E65B95D9A33ACACABC8742BF432DB2CC687E0642765566FC3A3FD3"
@@ -29,12 +34,13 @@ AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 VersionInfoVersion={#MyAppVersionInfo}
 VersionInfoTextVersion={#MyAppVersion}
+VersionInfoProductName={#MyCompatProductName}
 DefaultDirName={autopf}\RobloxVPN
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 OutputDir={#MyOutputDir}
-OutputBaseFilename=RobloxVPN-Setup-{#MyAppVersion}
+OutputBaseFilename=ROshield-Setup-{#MyAppVersion}
 SetupIconFile=..\src\RobloxVpn.Launcher\Assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
@@ -49,21 +55,21 @@ LicenseFile=..\LICENSE
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
-AppComments=Isolates Roblox in a dedicated Windows account with per-account WFP network isolation and a WireGuard VPN. Host internet and LAN are never blocked.
+AppComments=ROshield isolates Roblox in a dedicated Windows account with per-account WFP network isolation and a WireGuard VPN. Host internet and LAN are never blocked.
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [CustomMessages]
-english.LaunchSetup=Open the Roblox VPN Setup Assistant
-arabic.LaunchSetup=تشغيل معالج إعداد Roblox VPN
-english.SetupShortcut=Roblox VPN - Setup and Repair
-arabic.SetupShortcut=Roblox VPN - إعداد وإصلاح
+english.LaunchSetup=Open the ROshield Setup Assistant
+arabic.LaunchSetup=تشغيل معالج إعداد ROshield
+english.SetupShortcut=ROshield - Setup and Repair
+arabic.SetupShortcut=ROshield - إعداد وإصلاح
 english.DesktopIcon=Create a desktop shortcut
 arabic.DesktopIcon=إنشاء اختصار على سطح المكتب
-english.UninstallShortcut=Uninstall Roblox VPN
-arabic.UninstallShortcut=إزالة تثبيت Roblox VPN
+english.UninstallShortcut=Uninstall ROshield
+arabic.UninstallShortcut=إزالة تثبيت ROshield
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -214,11 +220,11 @@ begin
 
   if FileExists(ExpandConstant('{commonappdata}\RobloxVPN\state\session.json')) then
   begin
-    if MsgBox('Roblox VPN appears to be running a protected session (Roblox or the browser may be open).' + #13#10#13#10 +
+    if MsgBox('ROshield appears to be running a protected session (Roblox or the browser may be open).' + #13#10#13#10 +
               'Setup will stop that session and close Roblox before updating. Continue?',
               mbConfirmation, MB_YESNO) <> IDYES then
     begin
-      Result := 'Installation cancelled. Close Roblox VPN and run setup again.';
+      Result := 'Installation cancelled. Close ROshield and run setup again.';
       exit;
     end;
   end;
@@ -270,7 +276,7 @@ begin
     Sleep(800);
   end;
 
-  WizardForm.StatusLabel.Caption := 'Stopping Roblox VPN services...';
+  WizardForm.StatusLabel.Caption := 'Stopping ROshield services...';
   ResultCode := QuietExec('net.exe', 'stop RobloxVpnGuard');
   QuietExec('taskkill.exe', '/F /IM RobloxVpn.Launcher.exe');
   QuietExec('taskkill.exe', '/F /IM RobloxVpn.Cli.exe');
@@ -282,7 +288,7 @@ function InitializeUninstall(): Boolean;
 begin
   Result := True;
   if FileExists(ExpandConstant('{commonappdata}\RobloxVPN\state\session.json')) then
-    Result := MsgBox('Roblox VPN is currently running a protected session. Uninstall will stop Roblox and remove the VPN isolation. Continue?',
+    Result := MsgBox('ROshield is currently running a protected session. Uninstall will stop Roblox and remove the VPN isolation. Continue?',
                      mbConfirmation, MB_YESNO) = IDYES;
 end;
 

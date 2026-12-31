@@ -1,10 +1,12 @@
-# Roblox VPN — عزل حساب روبلوكس على ويندوز
+# ROshield — عزل حساب Roblox على ويندوز
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/hep9/RobloxVPN?label=download&color=blue)](https://github.com/hep9/RobloxVPN/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6.svg)](https://github.com/hep9/RobloxVPN/releases/latest)
 
-برنامج مفتوح المصدر (MIT) يشغّل Roblox الرسمي — ومعه متصفح داخلي اختياري — داخل حساب ويندوز محلي مستقل اسمه `RobloxEnv`. اتصال هذا الحساب يطلع عن طريق نفق WireGuard فقط، وفلاتر Windows Filtering Platform (WFP) تقفل عليه أي اتصال ثاني. إنترنت جهازك العادي وشبكتك المحلية ما تنحجب بقفل عام.
+**ROshield** برنامج مفتوح المصدر (MIT) يشغّل Roblox الرسمي — ومعه متصفح داخلي اختياري — داخل حساب ويندوز محلي مستقل اسمه `RobloxEnv`. اتصال هذا الحساب يطلع عن طريق نفق WireGuard فقط، وفلاتر Windows Filtering Platform (WFP) تقفل عليه أي اتصال ثاني. إنترنت جهازك العادي وشبكتك المحلية ما تنحجب بقفل عام.
+
+ROshield هو الاسم الظاهر الجديد للأداة (سابقًا Roblox VPN). أسماء التشغيل الداخلية — مجلد `RobloxVPN`، الخدمة `RobloxVpnGuard`، النفق `WireGuardTunnel$RobloxVPN`، وبروتوكول التحديث — بقيت كما هي عمداً حتى ترقّي النسخ المثبّتة القديمة مكانها بدون ما تفقد إعداداتها.
 
 الكود المصدري والإصدارات وقناة التحديث كلها في هذا المستودع، وما فيه مستودع تحميل ثاني.
 
@@ -17,7 +19,7 @@
 | stable | الكل | [أحدث إصدار](https://github.com/hep9/RobloxVPN/releases/latest) — رقم نسخة بدون لاحقة |
 | dev | للمجربين | [كل الإصدارات](https://github.com/hep9/RobloxVPN/releases) — نسخة تجريبية تنتهي بـ `-dev` |
 
-1. حمّل `RobloxVPN-Setup-<version>.exe` وشغّله بصلاحيات المسؤول.
+1. حمّل `ROshield-Setup-<version>.exe` وشغّله بصلاحيات المسؤول.
 2. المثبّت غير موقّع، فـSmartScreen ممكن يحذّرك. اضغط **More info** ثم **Run anyway**. تقدر تتأكد من SHA-256 المنشور.
 3. امشِ على معالج الإعداد: حساب `RobloxEnv` → استيراد إعداد WireGuard → تثبيت Roblox → متصفح افتراضي اختياري.
 4. اضغط الزر الأخضر **Start protection** يشغّل VPN ويعزل `RobloxEnv`، وبعدها زر **Start Roblox** من البطاقة أو القائمة الجانبية. إغلاق البرنامج أو المشغّل ينهي الجلسة.
@@ -72,20 +74,19 @@ RobloxVpnGuard (خدمة ويندوز، LocalSystem، تشغيل مؤجل للا
 - **مراجعة الكود من المشرف منشورة:** [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — فلاتر WFP، خدمة الحارس، التحقق من VPN، المحدّث، وسكربتات التغليف PowerShell، مع اللي انصلح واللي باقي.
 - **توقيع التحديثات:** manifests موقّعة بـEd25519 بمفتاح عام مثبّت، مع صلاحية ومنع downgrade وإلغاء وتدوير مفاتيح. المفتاح الخاص محمي بمفتاح Windows CNG (TPM على جهاز المشرف). [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md).
 - **تحصينات في الكود الحالي:** فحص Authenticode لمثبّت Roblox وملف Roblox التنفيذي و`wg.exe`، SHA-256 إلزامي لتحديثات البرنامج، بصمات/توقيعات مثبّتة لأدوات البناء، ملكية وACL آمنة لـProgramData مع حماية reparse/TOCTOU، تحقق صارم من IPC الحارس، منع ICMP echo على مستوى الجهاز، فلاتر DNS دائمة، مسح عمليات الحساب بالـSID قبل شيل الحماية، كشف تلاعب WFP/ICMP يتحقق من الإجراء والوزن والشروط مو بس الاسم، هوك توقيع Authenticode للمثبّت (لسه يحتاج شهادة CA)، بناء deterministic مع provenance موقّع، و.NET 10 LTS.
-- **تقرير آخر فحص أمان:** [docs/security-verification/v2.5.16-dev.md](docs/security-verification/v2.5.16-dev.md) (ونفس النتائج لـ[v2.5.15.md](docs/security-verification/v2.5.15.md)) — مع الأدلة المنقّحة.
+- **تقرير آخر فحص أمان:** [docs/security-verification/v2.5.18.md](docs/security-verification/v2.5.18.md) و[v2.5.19-dev.md](docs/security-verification/v2.5.19-dev.md) — مع الأدلة المنقّحة.
 
-آخر نتائج معروفة (2026-12-30، نسخة 2.5.16-dev):
+آخر نتائج معروفة على النسخة المنشورة (2026-12-30، stable v2.5.18 — ومصدر dev v2.5.19-dev هو نفسه):
 
 | الاختبار | النتيجة |
 |---|---|
 | Build + PowerShell syntax | PASS |
-| Security unit tests | 25 PASS / 0 FAIL / 0 SKIP مع صلاحيات Admin (non-admin: 24 PASS، 1 SKIP) |
-| Test-NoLeak (pktmon) | PASS — 41 فحص، 0 فشل |
-| FinalVerification: EnvProcess, DnsExfil, Tamper (firewall + WFP delete) | PASS |
-| FinalVerification: Tamper (WFP permit), Blackhole | الفشل كان في أداة الاختبار نفسها وانصلح في commit `92735ba`؛ إعادة الفحص توقفت بسبب انقطاع مزوّد VPN |
-| Isolation / FailClosed / Setup / AssociationFlow | ما كمّلت بعد ما وقف مزوّد VPN المجاني يرد على handshake |
+| Security unit tests (non-admin) | 24 PASS / 0 FAIL / 1 SKIP (الـskip يحتاج Admin) |
+| Authenticode self-test | PASS (شهادة تجريبية self-signed — ليست شهادة CA موثوقة) |
+| verify-release | PASS — 17 فحصاً، 0 فشل، 0 ملاحظات |
+| تثبيت المرشح + إطلاق Roblox الحقيقي + الاختبارات المرتفعة (NoLeak / FinalVerification / Isolation / FailClosed / Setup / AssociationFlow) | NOT TESTED على هذه النسخة |
 
-المشروع **مش مُتحقق بالكامل**. فيه بنود لسه NOT TESTED: إعادة تشغيل حقيقية، قطع الطاقة (ملغى بقرار المستخدم)، تثبيت على جهاز نظيف، شهادة CA موثوقة، مثبّت reproducible، مراجعة أمنية خارجية، وتسجيل دخول/لعب/voice Roblox في اختبار آلي. المصفوفة الكاملة في [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
+المشروع **مش مُتحقق بالكامل**. فيه بنود لسه NOT TESTED: تثبيت المرشح محلياً، إطلاق Roblox الحقيقي مع نافذة المحدّث، الاختبارات المرتفعة، إعادة تشغيل حقيقية، قطع الطاقة (ملغى بقرار المستخدم)، تثبيت على جهاز نظيف، شهادة CA موثوقة، مثبّت reproducible، مراجعة أمنية خارجية، وتسجيل دخول/لعب/voice Roblox في اختبار آلي. المصفوفة الكاملة في [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
 
 ### حدود لازم تعرفها
 
@@ -139,13 +140,13 @@ dotnet build src\RobloxVPN.sln -c Release
 
 ```powershell
 # نسخة dev محلية
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version 2.5.16-dev -Channel dev
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version 2.5.19-dev -Channel dev
 
 # نسخة stable محلية
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version 2.5.15 -Channel release
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\package.ps1 -Version 2.5.18 -Channel release
 ```
 
-المخرجات في `dist\dev\` أو `dist\release\` بصيغة `RobloxVPN-Setup-<version>.exe` مع `.sha256` وmanifest القناة (`update-dev.json` / `update-stable.json`). مجلدات `stage\` و`dist\` مخرجات بناء وما تُرفع للمستودع.
+المخرجات في `dist\dev\` أو `dist\release\` بصيغة `ROshield-Setup-<version>.exe` مع `.sha256` وmanifest القناة (`update-dev.json` / `update-stable.json`). مجلدات `stage\` و`dist\` مخرجات بناء وما تُرفع للمستودع.
 
 ### نشر إصدار (للمشرفين)
 
@@ -159,7 +160,7 @@ https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/
 
 ```powershell
 $env:GITHUB_TOKEN = "<your-token>"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build\publish-github.ps1 -Version 2.5.15 -Channel release
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build\publish-github.ps1 -Version 2.5.18 -Channel release
 ```
 
 > النشر قرار مقصود. لا تنشر إصدار أو feed من CI أو بالغلط؛ الـfeed هو قناة تحديث كل النسخ المثبّتة.
@@ -237,7 +238,7 @@ Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue # empty
 - [docs/SECURITY.md](docs/SECURITY.md) — نموذج التهديد، الضمانات، المقايضات، المخاطر المتبقية.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — الأصول، حدود الثقة، المهاجمون داخل/خارج النطاق، المخاطر المتبقية.
 - [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md) — مصفوفة PASS / FAIL / NOT TESTED لـP0/P1/P2.
-- [docs/security-verification/v2.5.16-dev.md](docs/security-verification/v2.5.16-dev.md) و[v2.5.15.md](docs/security-verification/v2.5.15.md) — تقارير آخر فحص أمان وأدلتها.
+- [docs/security-verification/v2.5.18.md](docs/security-verification/v2.5.18.md) و[v2.5.19-dev.md](docs/security-verification/v2.5.19-dev.md) — تقارير آخر فحص أمان وأدلتها.
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — مراجعة كود المشرف: WFP، الحارس، VPN، المحدّث، التغليف.
 - [docs/VULNERABILITY_REPORT.md](docs/VULNERABILITY_REPORT.md) — حالة التحصين (FIXED / PARTIALLY FIXED / UNRESOLVED) وأدلتها.
 - [docs/NO_LEAK_TESTING.md](docs/NO_LEAK_TESTING.md) — فحص "Proof of No Leak" بالتقاط الحزم وسيناريوهاته.
@@ -260,19 +261,19 @@ Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue # empty
 
 MIT — شوف [LICENSE](LICENSE). مكوّنات الطرف الثالث في [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-**غير تابع لـRoblox Corporation ولا معتمد منها ولا مدعوم منها.** "Roblox" علامة تجارية لـRoblox Corporation. استخدام Roblox يخضع لشروط Roblox، واستخدام أي مزوّد VPN يخضع لشروط المزوّد.
+**ROshield مشروع مستقل وغير تابع لـRoblox Corporation ولا معتمد منها ولا مدعوم منها.** "Roblox" علامة تجارية لـRoblox Corporation. استخدام Roblox يخضع لشروط Roblox، واستخدام أي مزوّد VPN يخضع لشروط المزوّد.
 
 ---
 
 ## English summary
 
-An open-source (MIT) Windows tool that runs the official Roblox Player (and an optional built-in WebView2 browser) inside a separate local Windows account, `RobloxEnv`. Traffic from that account is allowed out only through a WireGuard tunnel, with per-account Windows Filtering Platform (WFP) filters. Your normal host internet and LAN are not blocked by a global firewall kill switch. Source, releases and the update feed all live in this repository.
+**ROshield** is an open-source (MIT) Windows tool that runs the official Roblox Player (and an optional built-in WebView2 browser) inside a separate local Windows account, `RobloxEnv`. Traffic from that account is allowed out only through a WireGuard tunnel, with per-account Windows Filtering Platform (WFP) filters. Your normal host internet and LAN are not blocked by a global firewall kill switch. Source, releases and the update feed all live in this repository. ROshield is the new public name (formerly Roblox VPN); internal runtime names — the `RobloxVPN` folders, the `RobloxVpnGuard` service, the tunnel and the update protocol — stay unchanged so existing installations upgrade in place.
 
 **Download:** <https://github.com/hep9/RobloxVPN/releases/latest> — stable releases have a plain version number; pre-releases end in `-dev`. No VPN keys are bundled: import your own WireGuard `.conf` (for example from Proton VPN's free plan). The installer is not Authenticode-signed, so SmartScreen may warn.
 
 **What it does:** creates and manages `RobloxEnv`; launches Roblox under it; starts the tunnel (the tunnel service stays Manual and never autostarts); verifies handshake and exit country; installs WFP filters that allow `RobloxEnv` TCP/UDP only via the tunnel interface plus loopback; keeps DNS tunnel-only. DNS filters and ICMPv4/ICMPv6 echo blocks are persistent and fail-closed while protected. If the session ends, the tunnel fails, or the guard stops/crashes, the guard sweeps `RobloxEnv` processes by SID before removing protections, disables the account and stops the tunnel.
 
-**Security status (2026-12-30, v2.5.16-dev):** security unit tests 25/25 PASS (elevated; 24 + 1 skip as non-admin), Test-NoLeak 41 checks PASS, and FinalVerification EnvProcess, DnsExfil, Tamper (firewall + WFP delete) PASS. Two harness defects found in Tamper (WFP permit) and Blackhole were fixed in commit `92735ba`; re-running them and the remaining Isolation/FailClosed/Setup/AssociationFlow scenarios was blocked by the free VPN provider going down (no WireGuard handshake) and UAC being declined. The project is **not fully verified**: clean-machine install, trusted-CA Authenticode, reproducible installer, real reboot/power-cut, scripted Roblox login/gameplay/voice, and independent external review remain NOT TESTED. Full reports and sanitized evidence: [docs/security-verification/v2.5.16-dev.md](docs/security-verification/v2.5.16-dev.md), [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
+**Security status (2026-12-30, v2.5.18):** build and PowerShell syntax PASS; security unit tests as non-admin 24 PASS / 0 FAIL / 1 SKIP; Authenticode self-test PASS (self-signed, not a trusted CA); `verify-release` PASS (17 checks, 0 failures). On this release the candidate install, the real Roblox launch with an updater window, and the elevated suites (NoLeak, FinalVerification, Isolation, FailClosed, Setup, AssociationFlow) are NOT TESTED. The project is **not fully verified**: clean-machine install, trusted-CA Authenticode, reproducible installer, real reboot/power-cut, scripted Roblox login/gameplay/voice, and independent external review remain NOT TESTED. Reports and sanitized evidence: [docs/security-verification/v2.5.18.md](docs/security-verification/v2.5.18.md), [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
 
 **Maintainer's hands-on report (2026-12-30, user-reported):** the project owner tested the latest build and reports no problems; across the project's whole history and every update they never had to create a new account, and the program kept their account hidden from the Gulf internet.
 

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds and publishes a Roblox VPN release to the shared update channel.
+    Builds and publishes an ROshield release to the shared update channel.
 
 .DESCRIPTION
     The app checks a published manifest, not arbitrary user-chosen files. By default the
@@ -59,7 +59,7 @@ if (-not $SkipBuild) {
 }
 
 $outputDir = Join-Path $root $(if ($Channel -eq 'dev') { 'dist\dev' } else { 'dist\release' })
-$installer = Join-Path $outputDir "RobloxVPN-Setup-$displayVersion.exe"
+$installer = Join-Path $outputDir "ROshield-Setup-$displayVersion.exe"
 $manifestName = if ($Channel -eq 'dev') { 'update-dev.json' } else { 'update-stable.json' }
 $manifest = Join-Path $outputDir $manifestName
 

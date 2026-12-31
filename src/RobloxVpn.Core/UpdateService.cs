@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace RobloxVpn.Core;
 
-/// <summary>JSON description of one published Roblox VPN update.</summary>
+    /// <summary>JSON description of one published ROshield update.</summary>
 public sealed class UpdateManifest
 {
     public int Schema { get; set; } = 1;
@@ -108,7 +108,7 @@ public static class UpdateService
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("RobloxVPN-Updater/" + AppInfo.Version);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ROshield-Updater/" + AppInfo.Version);
         return client;
     }
 
@@ -261,7 +261,7 @@ public static class UpdateService
             return Fail("إصدار ملف التحديث غير مدعوم.", location);
 
         if (!string.Equals(manifest.Product, AppInfo.ManifestProduct, StringComparison.OrdinalIgnoreCase))
-            return Fail("هذا الملف ليس تحديثاً لبرنامج Roblox VPN.", location);
+            return Fail("هذا الملف ليس تحديثاً لبرنامج ROshield.", location);
 
         string channel = (manifest.Channel ?? "").Trim().ToLowerInvariant();
         if (channel != AppInfo.StableChannel && channel != AppInfo.DevelopmentChannel)
@@ -300,7 +300,7 @@ public static class UpdateService
             ? downloadUri.AbsolutePath
             : downloadUrl;
         if (!pathForExtension.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            return Fail("ملف التحديث يجب أن يكون مثبّت RobloxVPN-Setup بصيغة exe.", location);
+            return Fail("ملف التحديث يجب أن يكون مثبّت ROshield-Setup بصيغة exe.", location);
 
         if (!string.IsNullOrWhiteSpace(manifest.MinVersion) &&
             !SemanticVersion.TryParse(manifest.MinVersion, out _))
@@ -541,7 +541,7 @@ public static class UpdateService
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
             !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
-            name = $"RobloxVPN-Setup-{version}.exe";
+            name = $"ROshield-Setup-{version}.exe";
         }
         return name;
     }
@@ -655,14 +655,18 @@ public static class UpdateService
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
                 return new InstallerPackageInfo { Ok = false, Message = "ملف التحديث غير موجود." };
             if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                return new InstallerPackageInfo { Ok = false, Message = "اختر ملف المثبّت RobloxVPN-Setup بصيغة exe." };
+                return new InstallerPackageInfo { Ok = false, Message = "اختر ملف المثبّت ROshield-Setup بصيغة exe." };
 
             var info = FileVersionInfo.GetVersionInfo(path);
+            // The ROshield installer carries the ROshield product name. Older installers
+            // (and the compatibility VersionInfo of the first rebranded build) still say
+            // "Roblox VPN", so both are accepted.
             bool productMatches =
                 !string.IsNullOrWhiteSpace(info.ProductName) &&
-                info.ProductName.Contains("Roblox VPN", StringComparison.OrdinalIgnoreCase);
+                (info.ProductName.Contains("ROshield", StringComparison.OrdinalIgnoreCase) ||
+                 info.ProductName.Contains("Roblox VPN", StringComparison.OrdinalIgnoreCase));
             if (!productMatches)
-                return new InstallerPackageInfo { Ok = false, Message = "هذا الملف ليس مثبّت Roblox VPN." };
+                return new InstallerPackageInfo { Ok = false, Message = "هذا الملف ليس مثبّت ROshield." };
 
             return new InstallerPackageInfo
             {

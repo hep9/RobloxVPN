@@ -62,6 +62,6 @@ if (-not $KeepData -and (Test-Path -LiteralPath $DataRoot)) {
     Remove-Item -LiteralPath $DataRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Output 'Roblox VPN cleanup finished. The RobloxEnv account and its Roblox data were kept (account disabled).'
-Write-Output 'Host internet and LAN were never blocked by Roblox VPN.'
+Write-Output 'ROshield cleanup finished. The RobloxEnv account and its Roblox data were kept (account disabled).'
+Write-Output 'Host internet and LAN were never blocked by ROshield.'
 exit 0

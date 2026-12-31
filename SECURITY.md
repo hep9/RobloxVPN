@@ -32,7 +32,7 @@ SLA is offered.
 
 ## ⚠️ Honest scope note
 
-Roblox VPN is an account + Windows Filtering Platform (WFP) + WireGuard isolation layer for
+ROshield is an account + Windows Filtering Platform (WFP) + WireGuard isolation layer for
 the official Roblox client. It is **not a virtual machine**, the guard service runs as
 LocalSystem, the installer is not code-signed yet, and the project has **not** had an
 independent third-party security audit. See [docs/SECURITY.md](docs/SECURITY.md) before

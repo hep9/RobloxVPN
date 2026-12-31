@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds the distributable Roblox VPN installer (single RobloxVPN-Setup-<version>.exe).
+    Builds the distributable ROshield installer (single ROshield-Setup-<version>.exe).
 
 .DESCRIPTION
     Publishes Launcher/Cli/Guard/Browser as framework-dependent x64 apps (the installer
@@ -214,7 +214,7 @@ Write-Output "Compiling installer with $iscc (version $displayVersion, channel $
 & $iscc "/DMyAppVersion=$displayVersion" "/DMyAppVersionInfo=$versionInfoVersion" "/DMyOutputDir=$outputDir" $iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed (ISCC exit code $LASTEXITCODE)." }
 
-$output = Join-Path $outputDir "RobloxVPN-Setup-$displayVersion.exe"
+$output = Join-Path $outputDir "ROshield-Setup-$displayVersion.exe"
 if (-not (Test-Path -LiteralPath $output)) { throw "Installer was not produced: $output" }
 $size = [math]::Round((Get-Item -LiteralPath $output).Length / 1MB, 1)
 
@@ -302,8 +302,11 @@ Set-Content -LiteralPath $provenancePath -Value $provenance -Encoding UTF8
 
 # The update manifest sits next to the installer. Its url is relative, so the pair can be
 # copied to any folder, network share, USB drive or HTTPS host without edits.
+# Protocol note: the manifest "product" field and the provenance "product" field stay
+# "RobloxVPN" on purpose. Installed 2.5.18 copies only accept that id, and the signed
+# provenance format is pinned to it. The display name in notes is ROshield.
 $manifestName = if ($Channel -eq 'dev') { 'update-dev.json' } else { 'update-stable.json' }
-$manifestNotes = if ([string]::IsNullOrWhiteSpace($Notes)) { "Roblox VPN $displayVersion" } else { $Notes }
+$manifestNotes = if ([string]::IsNullOrWhiteSpace($Notes)) { "ROshield $displayVersion" } else { $Notes }
 $installerUrl = (Split-Path -Leaf $output)
 if (-not [string]::IsNullOrWhiteSpace($FeedBaseUrl)) {
     $installerUrl = $FeedBaseUrl.TrimEnd('/') + '/' + $installerUrl

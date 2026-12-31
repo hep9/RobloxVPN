@@ -267,7 +267,7 @@ startup recovery removes stale objects and stops the tunnel.
 ## 11. Distribution and setup assistant (v2.1)
 
 ```
-RobloxVPN-Setup-<version>.exe  (Inno Setup, sendable single file)
+ROshield-Setup-<version>.exe  (Inno Setup, sendable single file)
    ├─ installs .NET 10 Desktop Runtime / VC++ x64 only when missing (downloaded, SHA-256 pinned)
    ├─ bundles + installs WireGuard MSI (when missing) and WebView2 bootstrapper (when missing)
    ├─ stops old guard/tunnel/launcher, copies app to C:\Program Files\RobloxVPN

@@ -9,7 +9,7 @@
 ## v2.1 — clean installs use the installer (recommended)
 
 For another PC (or to send to someone), use the single distributable installer:
-`dist\RobloxVPN-Setup-2.1.0.exe`. It installs .NET/VC++/WireGuard/WebView2 automatically
+`dist\ROshield-Setup-2.1.0.exe`. It installs .NET/VC++/WireGuard/WebView2 automatically
 when missing, copies the app, and opens the Setup assistant (`Launcher.exe --setup`),
 which provisions the account/secret/settings/guard/tunnel service, imports+normalizes+tests
 the WireGuard config, downloads/installs Roblox into `RobloxEnv`, and guides the one-time

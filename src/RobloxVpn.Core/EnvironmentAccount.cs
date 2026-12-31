@@ -112,7 +112,7 @@ public static class EnvironmentAccount
             passwordAge = 0,
             privilege = USER_PRIV_USER,
             homeDir = null,
-            comment = "Isolated Roblox environment (managed by Roblox VPN)",
+            comment = "Isolated Roblox environment (managed by ROshield)",
             flags = UF_SCRIPT | UF_DONT_EXPIRE_PASSWD | UF_PASSWD_CANT_CHANGE,
             scriptPath = null,
             reserved = 0

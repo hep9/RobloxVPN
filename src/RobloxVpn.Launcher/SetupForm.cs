@@ -61,7 +61,7 @@ public sealed class SetupForm : Form
     {
         _standalone = standalone;
         _uiProgress = new UiProgress(this);
-        Text = "Roblox VPN — الإعدادات";
+        Text = "ROshield — الإعدادات";
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96f, 96f);
         ClientSize = new Size(1108, 856);
@@ -156,7 +156,7 @@ public sealed class SetupForm : Form
         };
         header.Controls.Add(badge, 0, 0);
 
-        _headline.Text = "إعداد Roblox VPN";
+        _headline.Text = "إعداد ROshield";
         _headline.Font = UiTheme.FontHeading;
         _headline.ForeColor = UiTheme.Text;
         _headline.Dock = DockStyle.Fill;
@@ -409,7 +409,7 @@ public sealed class SetupForm : Form
         _runButton.Style = ButtonStyle.AccentSolid;
         _runButton.Icon = AppIcon.ArrowRight;
         _runButton.IconOnRight = true;
-        _runButton.Text = _standalone ? "تشغيل Roblox VPN" : "حسناً — رجوع";
+        _runButton.Text = _standalone ? "تشغيل ROshield" : "حسناً — رجوع";
         _runButton.SubText = _standalone ? "Open dashboard" : "Back";
         _runButton.Font = UiTheme.FontButton;
         _runButton.SubFont = UiTheme.FontTiny;
@@ -939,7 +939,7 @@ public sealed class SetupForm : Form
             "1) سجّل الدخول ثم افتح صفحة WireGuard configuration\n" +
             "   account.protonvpn.com  →  Downloads  →  WireGuard configuration\n\n" +
             "2) \"Give a name to the config to be generated\"\n" +
-            "   اكتب اسماً واضحاً للملف، مثال: RobloxVPN\n\n" +
+            "   اكتب اسماً واضحاً للملف، مثال: ROshield\n\n" +
             "3) \"Select platform\"\n" +
             "   اختر: Windows\n\n" +
             "4) \"Select VPN options\"\n" +
@@ -949,7 +949,7 @@ public sealed class SetupForm : Form
             "   من قسم \"Free server configs\" (وليس تلقائياً حسب موقعك)\n" +
             "   ثم اضغط: Create\n\n" +
             "6) نزّل ملف .conf الناتج\n" +
-            "   مثال: RobloxVPN-US-FREE-79.conf\n\n" +
+            "   مثال: ROshield-US-FREE-79.conf\n\n" +
             "7) ارجع إلى هذه النافذة واضغط \"استيراد ملف WireGuard\"\n" +
             "   واختر الملف الذي نزّلته.\n\n" +
             "ملاحظة: إن فشل اختبار الاتصال، أنشئ ملفاً جديداً من خادم آخر وأعد الاستيراد.\n" +
@@ -1035,7 +1035,7 @@ public sealed class SetupForm : Form
         catch (Exception ex)
         {
             AppendLog("Error: " + ex.Message);
-            ShowInfo("Roblox VPN", ex.Message, MessageBoxIcon.Error);
+            ShowInfo("ROshield", ex.Message, MessageBoxIcon.Error);
             return null;
         }
         finally
@@ -1094,7 +1094,7 @@ public sealed class SetupForm : Form
         {
             e.Cancel = true;
             MessageBox.Show(this, "هناك عملية جارية. انتظر انتهاءها قبل إغلاق النافذة.",
-                "Roblox VPN Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                "ROshield Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 
