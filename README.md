@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/roshield-logo-256.png" width="140" height="140" alt="ROshield logo">
+</p>
+
 # ROshield — عزل حساب Roblox على ويندوز
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -219,6 +223,7 @@ Get-NetFirewallRule -Group 'RobloxVPN' -ErrorAction SilentlyContinue # empty
 | `scripts/` | تثبيت/إصلاح/إزالة الخدمة، إعداد البيئة، مساعد التحديث |
 | `tests/` | اختبارات PowerShell المرتفعة واختبارات WFP |
 | `docs/` | المعمارية، الأمان، الإعداد، الاختبار، التشخيص، التحديثات، دليل المستخدم |
+| `docs/assets/` | شعار ROshield بأحجام 128 / 256 / 512 / 1024 (والأيقونة متعددة الأحجام في `src/RobloxVpn.Launcher/Assets/app.ico`) |
 | `feed/` | manifests التحديث (`update-stable.json`, `update-dev.json`) |
 | `third_party/` | وحدة AudioDeviceCmdlets (MIT) ورخصتها |
 | `vendor/` | redistributables أصلية للتغليف: WireGuard MSI، wgcf، WebView2 bootstrapper |
