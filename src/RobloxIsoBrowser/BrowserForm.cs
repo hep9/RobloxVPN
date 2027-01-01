@@ -42,6 +42,7 @@ internal sealed class BrowserForm : Form
         _isFirstWindow = formIsFirst;
 
         Text = "Roblox Isolated Browser";
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         Width = 1120;
         Height = 760;
         StartPosition = FormStartPosition.CenterScreen;

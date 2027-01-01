@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -7,6 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
       <ApplicationManifest>RobloxIsoBrowser.manifest</ApplicationManifest>
+    <ApplicationIcon>..\RobloxVpn.Launcher\Assets\app.ico</ApplicationIcon>
     <AssemblyName>RobloxIsoBrowser</AssemblyName>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\RobloxVpn.Core\RobloxVpn.Core.csproj" />
@@ -10,10 +10,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
       <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\RobloxVpn.Launcher\Assets\app.ico</ApplicationIcon>
     <AssemblyName>RobloxVpn.Cli</AssemblyName>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
 </Project>
-

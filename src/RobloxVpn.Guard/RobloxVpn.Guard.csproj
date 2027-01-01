@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>RobloxVpn.Guard</AssemblyName>
     <RootNamespace>RobloxVpn.Guard</RootNamespace>
+    <ApplicationIcon>..\RobloxVpn.Launcher\Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

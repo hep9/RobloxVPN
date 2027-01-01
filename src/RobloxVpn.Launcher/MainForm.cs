@@ -454,17 +454,35 @@ public sealed class MainForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
-        var brandBadge = new IconBadgeView
+        // Brand mark: the owner-approved ROshield logo. Keeps the old cube badge only as a
+        // fallback if the embedded icon resource cannot be read.
+        Control brandBadge;
+        Bitmap? brandLogo = LoadEmbeddedAppIcon(40);
+        if (brandLogo != null)
         {
-            Location = new Point(15, 18),
-            Size = new Size(40, 40),
-            Icon = AppIcon.Cube,
-            IconColor = UiTheme.Info,
-            BadgeColor = UiTheme.SurfaceRaised,
-            BorderColor = UiTheme.Border,
-            BackColor = UiTheme.Sidebar,
-            CornerRadius = 12
-        };
+            brandBadge = new PictureBox
+            {
+                Location = new Point(15, 18),
+                Size = new Size(40, 40),
+                BackColor = UiTheme.Sidebar,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Image = brandLogo
+            };
+        }
+        else
+        {
+            brandBadge = new IconBadgeView
+            {
+                Location = new Point(15, 18),
+                Size = new Size(40, 40),
+                Icon = AppIcon.Cube,
+                IconColor = UiTheme.Info,
+                BadgeColor = UiTheme.SurfaceRaised,
+                BorderColor = UiTheme.Border,
+                BackColor = UiTheme.Sidebar,
+                CornerRadius = 12
+            };
+        }
         var brandTitle = new Label
         {
             Text = AppInfo.ProductName,
@@ -1282,11 +1300,32 @@ public sealed class MainForm : Form
         await CheckForUpdateAsync(notify: true);
     }
 
+    private static Bitmap? LoadEmbeddedAppIcon(int size)
+    {
+        try
+        {
+            using var stream = typeof(MainForm).Assembly.GetManifestResourceStream("RobloxVpn.Launcher.app.ico");
+            if (stream == null) return null;
+            using var icon = new Icon(stream, new Size(size, size));
+            return icon.ToBitmap();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private void ShowSupportDialog()
     {
-        if (_busy) return;
+        if (_busy)
+        {
+            try { AppLogger.Info("Support dialog skipped: launcher busy."); } catch { }
+            return;
+        }
+        try { AppLogger.Info("Support dialog opening."); } catch { }
         using var dialog = new SupportDialog(_settings?.DonationUrl);
         dialog.ShowDialog(this);
+        try { AppLogger.Info("Support dialog closed."); } catch { }
     }
 
     private async Task ShowUpdateDialogAsync(bool notify)
