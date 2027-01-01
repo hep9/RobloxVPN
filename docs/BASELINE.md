@@ -93,6 +93,8 @@ would alter it needs an explicit new instruction from the owner.
   slightly rotated purple rounded square. At the owner's instruction the previous
   "do not change the icon" rule is cancelled for this approved logo:
   `docs/assets/roshield-logo-{128,256,512,1024}.png`, the multi-size `app.ico`
-  (16–256 px) derived from the 1024 PNG, and the README logo image all use it now.
+  (16–256 px) derived from the 1024 PNG, and the README logo image all use it now. The same
+  logo is also the icon of the internal browser / CLI / guard executables, the sidebar brand
+  badge in the launcher, and (after a Windows icon-cache refresh) the taskbar/desktop icon.
 - Any later logo change still needs an explicit instruction from the owner. The rejected
   hexagon-character logo must not be used.
