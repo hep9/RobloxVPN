@@ -83,14 +83,16 @@ would alter it needs an explicit new instruction from the owner.
 - Read-only `build\verify-release.ps1` against the currently published feed: PASS (17 checks,
   0 failures, 0 notes).
 
-## Logo / icon rule (owner decision, 2027-01-01)
+## Logo / icon rule (owner decisions, 2027-01-01)
 
-- The owner rejected the new yellow-character/hexagon logo introduced in v2.5.20-dev
-  ("مرة سيئة، ما عجبني"). That logo idea is **cancelled**.
-- The **original application icon** (the `src\RobloxVpn.Launcher\Assets\app.ico` that
-  existed before commit `18a9a87`; blob `5ce2ccfb5015f63f84bb85e2673ad03177d6d4fe`) is the
-  one to keep. Do **not** change the app icon, installer icon, window icons, or README
-  logo in future updates. The `docs/assets/roshield-logo-*.png` files and the README logo
-  image were removed.
-- This rule is frozen like the rest of the baseline: a future logo change needs an explicit
-  new instruction from the owner.
+- Earlier on 2027-01-01 the owner rejected the yellow-character/hexagon logo introduced in
+  v2.5.20-dev ("مرة سيئة، ما عجبني") and the original icon was restored (commits `d2ec563`,
+  `33b8cf0`).
+- **Later the same day the owner approved a new logo** and sent it as 128/256/512/1024 PNG:
+  a warm-yellow smiling square face with navy outline, inside a cream rounded square, on a
+  slightly rotated purple rounded square. At the owner's instruction the previous
+  "do not change the icon" rule is cancelled for this approved logo:
+  `docs/assets/roshield-logo-{128,256,512,1024}.png`, the multi-size `app.ico`
+  (16–256 px) derived from the 1024 PNG, and the README logo image all use it now.
+- Any later logo change still needs an explicit instruction from the owner. The rejected
+  hexagon-character logo must not be used.
