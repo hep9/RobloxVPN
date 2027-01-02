@@ -1,5 +1,5 @@
 ﻿{
-    "generatedUtc":  "2027-01-02T13:56:07Z",
+    "generatedUtc":  "2027-01-02T14:34:34Z",
     "note":  "Automated redaction is best-effort; human review is required before publication. Raw packet captures are excluded.",
     "copied":  [
                    {
@@ -68,6 +68,46 @@
                        "outputSha256":  "90e1262ece92492bdc9f2a96cb42651ee456a9d7ea18d9f2378a055041e21468"
                    },
                    {
+                       "source":  "elevated-retest\\association-console.log.txt",
+                       "output":  "elevated-retest\\association-console.log.txt",
+                       "outputSha256":  "e43fb339a2f5c831d6bc188fefdacdad33e6a005dc7be9afbbeabe97a6dbaa5a"
+                   },
+                   {
+                       "source":  "elevated-retest\\failclosed-console.log.txt",
+                       "output":  "elevated-retest\\failclosed-console.log.txt",
+                       "outputSha256":  "545ca51a559c9b2cd438ed5a32a26b04bd8d31d1ef610f4dd618cb45e36d640b"
+                   },
+                   {
+                       "source":  "elevated-retest\\isolation-console.log.txt",
+                       "output":  "elevated-retest\\isolation-console.log.txt",
+                       "outputSha256":  "3c505b248f9b6a282ac5ec150b213b5fc30b50d1aea342289938203a94920109"
+                   },
+                   {
+                       "source":  "elevated-retest\\isolation-second-run.log.txt",
+                       "output":  "elevated-retest\\isolation-second-run.log.txt",
+                       "outputSha256":  "dc313f577b141c3409412becdfd54dd7a211d14fa573ec66cb37e132fde8341d"
+                   },
+                   {
+                       "source":  "elevated-retest\\isolation-second-run-runner.log.txt",
+                       "output":  "elevated-retest\\isolation-second-run-runner.log.txt",
+                       "outputSha256":  "868ab32c928abef023151ce45c590d98afd8ab32625738ffdc8b719b1576f857"
+                   },
+                   {
+                       "source":  "elevated-retest\\retest.log.txt",
+                       "output":  "elevated-retest\\retest.log.txt",
+                       "outputSha256":  "bbe962b6e37adbe71a01f66babc07c016425087702d48d3bef1a31c4121e0d8b"
+                   },
+                   {
+                       "source":  "elevated-retest\\setup-console.log.txt",
+                       "output":  "elevated-retest\\setup-console.log.txt",
+                       "outputSha256":  "b5870db0abf572340ffecbb7c02b970ff3705525ca1243eaed88300570722840"
+                   },
+                   {
+                       "source":  "elevated-retest\\wfp-crash-diag.log.txt",
+                       "output":  "elevated-retest\\wfp-crash-diag.log.txt",
+                       "outputSha256":  "cf4d203d07c05faa0392c4f97d258bba7d22097c6354353c2cc104999476df71"
+                   },
+                   {
                        "source":  "nonadmin\\authenticode-selftest.txt",
                        "output":  "nonadmin\\authenticode-selftest.txt",
                        "outputSha256":  "0e827f2f10c5f09c4c1d519e3bf138061431a5cf2d0e3090c47f19a0d1e76d48"
@@ -121,6 +161,11 @@
                        "source":  "ui\\buttons-test-idle-run.log.txt",
                        "output":  "ui\\buttons-test-idle-run.log.txt",
                        "outputSha256":  "67f60c33faa0132dfa2ef6adf8bda7cb57d6a76ac10494ab62700175de6fb729"
+                   },
+                   {
+                       "source":  "ui-run3\\buttons-test.log.txt",
+                       "output":  "ui-run3\\buttons-test.log.txt",
+                       "outputSha256":  "822c554c71a9de3f9a4efe3dd7db5202ca4dcc800c2a761e524d32f8b9926869"
                    },
                    {
                        "source":  "update-e2e\\buttons-after-update-runner.log.txt",

@@ -7,13 +7,18 @@ same application code as the owner-tested 2.5.21-dev (commit `ae91aaf`, clean), 
 approved ROshield logo/images present. PASS: build 0 errors, PowerShell syntax 25/0, security unit
 26/0/1 non-admin and 27/0/0 elevated, Authenticode self-test, installed candidate version,
 FinalVerification EnvProcess / DnsExfil / Tamper, update button real-GitHub dev-feed E2E from
-2.5.21-dev to 2.5.22-dev, no-update path, idle UI buttons, verify-release 17/17 before and after
-publish. BLOCKED by the free VPN provider outage at ~16:22: Isolation remaining steps, FailClosed,
-Setup/AssociationFlow `verify-assoc`, and the start-protection/verify-protected/browser/Roblox UI
-run. FinalVerification Blackhole still fails its harness precondition (WireGuard endpoint roaming)
-and NoLeak scenario E fails its harness precondition (guard re-enabled the manually disabled
-tunnel and reached Active US egress before launching Roblox — 39/41 checks pass). Stable feed
-remains v2.5.18; release id `507662349`; feed commit `f09b839`.
+2.5.21-dev to 2.5.22-dev, no-update path, **full UI button walkthrough 10/10** (start protection,
+verify protected, internal browser, Roblox visible window, stop environment), verify-release 17/17
+before and after publish. The free VPN provider went down at ~16:22 and recovered at ~17:22; the
+blocked checks were rerun on the same installed build: **FailClosed PASS, Setup 30/30 PASS,
+AssociationFlow 16/16 PASS, Isolation 140/141** — the single Isolation failure is a confirmed
+test-harness count bug (netsh count=3 while the WFP API `wfp-count` reports 18 persistent filters
+before and after guard death, then 0 after recovery). FinalVerification Blackhole still fails its
+harness precondition (WireGuard endpoint roaming) and NoLeak scenario E fails its harness
+precondition (guard re-enabled the manually disabled tunnel and reached Active US egress before
+launching Roblox — 39/41 checks pass). Real Roblox login/gameplay/voice, trusted-CA, clean install,
+reproducible installer, reboot and external review remain NOT TESTED. Stable feed remains v2.5.18;
+release id `507662349`; feed commit `f09b839`.
 **Previous release run (2027-01-01):** v2.5.20-dev (dev only, prerelease) — see
 [docs/security-verification/v2.5.20-dev.md](security-verification/v2.5.20-dev.md). Partial:
 non-admin suite green (build 0 errors, syntax 25/0, security unit 26/0/1 with one admin-only

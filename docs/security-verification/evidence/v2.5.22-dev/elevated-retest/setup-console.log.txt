@@ -1,0 +1,39 @@
+﻿[17:29:30] === Setup snapshot (setup-info) ===
+[17:29:30] PASS: setup-info returns JSON
+[17:29:30] PASS: settings present
+[17:29:30] PASS: RobloxEnv account exists
+[17:29:30] PASS: DPAPI environment secret readable by this admin
+[17:29:30] PASS: guard service installed and running
+[17:29:30] PASS: WireGuard installed
+[17:29:30] PASS: VPN config present and valid
+[17:29:30] PASS: tunnel service installed
+[17:29:30] PASS: official Roblox installed for RobloxEnv
+[17:29:30] PASS: internal browser installed
+[17:29:30] PASS: snapshot readyToPlay
+[17:29:30] === Idempotent provisioning (setup-apply) ===
+[17:29:30] PASS: setup-apply ok: Automatic setup is complete. The guard is running and idle.
+[17:29:30] === WireGuard config normalization preview (vpn-normalize) ===
+[17:29:31] PASS: vpn-normalize ok
+[17:29:31] PASS: normalized AllowedIPs is split
+[17:29:31] PASS: normalized AllowedIPs has no literal /0
+[17:29:31] PASS: endpoint candidates: [<ipv6>]:51820, <ipv4>:51820
+[17:29:31] PASS: primary endpoint reported
+[17:29:31] === Roblox installer download (download-roblox) ===
+[17:29:32] PASS: RobloxPlayerInstaller.exe downloaded to cache
+[17:29:32] PASS: downloaded file is a PE and large enough
+[17:29:32] === Short protected session + association probe (verify-assoc) ===
+[17:29:37] PASS: verify-assoc ok: Browser association verified: HTTP and HTTPS are bound to RobloxIsoBrowser.
+[17:29:37] === Host connectivity ===
+[17:29:38] PASS: host HTTPS direct after tests (HTTP 200)
+[17:29:39] PASS: Windows Firewall profiles remain Allow
+[17:29:39] PASS: no legacy RobloxVPN firewall rules
+[17:29:39] === Final idle state ===
+[17:29:42] PASS: final: guard phase Idle
+[17:29:42] PASS: final: isolation not applied
+[17:29:42] PASS: final: zero WFP filters
+[17:29:42] PASS: final: tunnel service stopped
+[17:29:42] PASS: final: guard service running
+[17:29:42] PASS: final: RobloxEnv disabled
+[17:29:42] PASS: final: no environment app processes
+[17:29:42] RESULT: PASS - 30 checks, 0 failures
+

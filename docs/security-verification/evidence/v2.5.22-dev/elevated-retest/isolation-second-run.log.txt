@@ -1,0 +1,197 @@
+﻿[17:30:46] === install/guard precondition ===
+[17:30:47] === 1. idle baseline ===
+[17:30:49] idle-baseline-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:30:51] idle-baseline-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:30:51] PASS: idle-baseline: guard phase Idle
+[17:30:51] PASS: idle-baseline: tunnel service Stopped
+[17:30:51] PASS: idle-baseline: environment account disabled
+[17:30:51] PASS: idle-baseline: tunnel adapter not Up
+[17:30:51] PASS: idle-baseline: no environment processes
+[17:30:51] PASS: idle-baseline: isolation not armed
+[17:30:51] PASS: idle-baseline: host internet and LAN work
+[17:30:51] PASS: idle-baseline: Windows Firewall profiles/DNS rules untouched
+[17:30:52] PASS: idle-baseline: no RobloxVPN WFP artifacts (found 0)
+[17:30:52] === 2. protected session (normal operation) ===
+[17:30:56] PASS: normal-session: isolation applied
+[17:30:56] PASS: normal-session: 18 WFP filters active
+[17:30:56] PASS: normal-session: egress country outside forbidden list (US)
+[17:30:56] PASS: normal-session: session owner is the tracked process
+[17:30:56] PASS: normal-session: tunnel service, adapter and handshake are up
+[17:30:56] PASS: normal-session: environment account enabled while active
+[17:30:56] ICMP echo block rules present: 2
+[17:30:56] PASS: normal-session: ICMPv4/ICMPv6 echo block rules active
+[17:30:59] normal-session-env: env curl exit=0 loc=US allowed=True
+[17:30:59] PASS: normal-session: RobloxEnv egress works through VPN
+[17:31:00] normal-session-host: gateway_ping=False internet_ping=False expect_icmp_blocked=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:00] PASS: normal-session: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)
+[17:31:01] normal-session: env loopback connect=True (OK)
+[17:31:01] PASS: normal-session: RobloxEnv loopback IPC works
+[17:31:01] === 3. normal stop (disarm) ===
+[17:31:02] PASS: normal-stop: disarm accepted
+[17:31:05] after-normal-stop-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:06] after-normal-stop-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:31:06] PASS: after-normal-stop: guard phase Idle
+[17:31:06] PASS: after-normal-stop: tunnel service Stopped
+[17:31:06] PASS: after-normal-stop: environment account disabled
+[17:31:06] PASS: after-normal-stop: tunnel adapter not Up
+[17:31:06] PASS: after-normal-stop: no environment processes
+[17:31:06] PASS: after-normal-stop: isolation not armed
+[17:31:06] PASS: after-normal-stop: host internet and LAN work
+[17:31:06] PASS: after-normal-stop: Windows Firewall profiles/DNS rules untouched
+[17:31:06] === 4. session owner killed ===
+[17:31:10] PASS: owner-kill: isolation applied
+[17:31:10] PASS: owner-kill: 18 WFP filters active
+[17:31:10] PASS: owner-kill: egress country outside forbidden list (US)
+[17:31:10] PASS: owner-kill: session owner is the tracked process
+[17:31:10] PASS: owner-kill: tunnel service, adapter and handshake are up
+[17:31:10] PASS: owner-kill: environment account enabled while active
+[17:31:10] ICMP echo block rules present: 2
+[17:31:10] PASS: owner-kill: ICMPv4/ICMPv6 echo block rules active
+[17:31:14] owner-kill-env: env curl exit=0 loc=US allowed=True
+[17:31:14] PASS: owner-kill: RobloxEnv egress works through VPN
+[17:31:16] owner-kill-host: gateway_ping=False internet_ping=False expect_icmp_blocked=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:16] PASS: owner-kill: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)
+[17:31:17] PASS: owner-kill: guard auto-disarmed after owner died
+[17:31:18] after-owner-kill-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:20] after-owner-kill-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:31:20] PASS: after-owner-kill: guard phase Idle
+[17:31:20] PASS: after-owner-kill: tunnel service Stopped
+[17:31:20] PASS: after-owner-kill: environment account disabled
+[17:31:20] PASS: after-owner-kill: tunnel adapter not Up
+[17:31:20] PASS: after-owner-kill: no environment processes
+[17:31:20] PASS: after-owner-kill: isolation not armed
+[17:31:20] PASS: after-owner-kill: host internet and LAN work
+[17:31:20] PASS: after-owner-kill: Windows Firewall profiles/DNS rules untouched
+[17:31:20] === 5. tunnel service stopped while active ===
+[17:31:24] PASS: tunnel-down: isolation applied
+[17:31:24] PASS: tunnel-down: 18 WFP filters active
+[17:31:24] PASS: tunnel-down: egress country outside forbidden list (US)
+[17:31:24] PASS: tunnel-down: session owner is the tracked process
+[17:31:24] PASS: tunnel-down: tunnel service, adapter and handshake are up
+[17:31:24] PASS: tunnel-down: environment account enabled while active
+[17:31:24] ICMP echo block rules present: 2
+[17:31:24] PASS: tunnel-down: ICMPv4/ICMPv6 echo block rules active
+[17:31:27] tunnel-down-env: env curl exit=0 loc=US allowed=True
+[17:31:27] PASS: tunnel-down: RobloxEnv egress works through VPN
+[17:31:29] tunnel-down-host: gateway_ping=False internet_ping=False expect_icmp_blocked=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:29] PASS: tunnel-down: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)
+[17:31:31] PASS: tunnel-down: guard auto-disarmed
+[17:31:33] after-tunnel-down-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:34] after-tunnel-down-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:31:34] PASS: after-tunnel-down: guard phase Idle
+[17:31:34] PASS: after-tunnel-down: tunnel service Stopped
+[17:31:34] PASS: after-tunnel-down: environment account disabled
+[17:31:34] PASS: after-tunnel-down: tunnel adapter not Up
+[17:31:34] PASS: after-tunnel-down: no environment processes
+[17:31:34] PASS: after-tunnel-down: isolation not armed
+[17:31:34] PASS: after-tunnel-down: host internet and LAN work
+[17:31:34] PASS: after-tunnel-down: Windows Firewall profiles/DNS rules untouched
+[17:31:34] === 6. tunnel adapter disabled while active ===
+[17:31:38] PASS: adapter-down: isolation applied
+[17:31:38] PASS: adapter-down: 18 WFP filters active
+[17:31:38] PASS: adapter-down: egress country outside forbidden list (US)
+[17:31:38] PASS: adapter-down: session owner is the tracked process
+[17:31:38] PASS: adapter-down: tunnel service, adapter and handshake are up
+[17:31:38] PASS: adapter-down: environment account enabled while active
+[17:31:38] ICMP echo block rules present: 2
+[17:31:38] PASS: adapter-down: ICMPv4/ICMPv6 echo block rules active
+[17:31:42] adapter-down-env: env curl exit=0 loc=US allowed=True
+[17:31:42] PASS: adapter-down: RobloxEnv egress works through VPN
+[17:31:43] adapter-down-host: gateway_ping=False internet_ping=False expect_icmp_blocked=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:43] PASS: adapter-down: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)
+[17:31:49] PASS: adapter-down: guard auto-disarmed
+[17:31:51] after-adapter-down-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:31:52] after-adapter-down-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:31:52] PASS: after-adapter-down: guard phase Idle
+[17:31:52] PASS: after-adapter-down: tunnel service Stopped
+[17:31:52] PASS: after-adapter-down: environment account disabled
+[17:31:52] PASS: after-adapter-down: tunnel adapter not Up
+[17:31:52] PASS: after-adapter-down: no environment processes
+[17:31:52] PASS: after-adapter-down: isolation not armed
+[17:31:52] PASS: after-adapter-down: host internet and LAN work
+[17:31:52] PASS: after-adapter-down: Windows Firewall profiles/DNS rules untouched
+[17:31:52] === 7. guard service stopped while active ===
+[17:31:56] PASS: service-stop: isolation applied
+[17:31:56] PASS: service-stop: 18 WFP filters active
+[17:31:56] PASS: service-stop: egress country outside forbidden list (US)
+[17:31:56] PASS: service-stop: session owner is the tracked process
+[17:31:56] PASS: service-stop: tunnel service, adapter and handshake are up
+[17:31:56] PASS: service-stop: environment account enabled while active
+[17:31:57] ICMP echo block rules present: 2
+[17:31:57] PASS: service-stop: ICMPv4/ICMPv6 echo block rules active
+[17:32:00] service-stop-env: env curl exit=0 loc=US allowed=True
+[17:32:00] PASS: service-stop: RobloxEnv egress works through VPN
+[17:32:01] service-stop-host: gateway_ping=False internet_ping=False expect_icmp_blocked=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:01] PASS: service-stop: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)
+[17:32:02] PASS: service-stop: guard service stopped
+[17:32:02] PASS: service-stop: tunnel stopped
+[17:32:02] PASS: service-stop: environment account disabled
+[17:32:03] guard-service-stopped-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:03] PASS: service-stop: host internet/LAN still work
+[17:32:03] PASS: service-stop: no WFP artifacts (found 0)
+[17:32:05] after-service-stop-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:06] after-service-stop-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:32:06] PASS: after-service-stop: guard phase Idle
+[17:32:06] PASS: after-service-stop: tunnel service Stopped
+[17:32:06] PASS: after-service-stop: environment account disabled
+[17:32:06] PASS: after-service-stop: tunnel adapter not Up
+[17:32:06] PASS: after-service-stop: no environment processes
+[17:32:06] PASS: after-service-stop: isolation not armed
+[17:32:07] PASS: after-service-stop: host internet and LAN work
+[17:32:07] PASS: after-service-stop: Windows Firewall profiles/DNS rules untouched
+[17:32:07] === 8. guard process killed (SCM restart + startup recovery) ===
+[17:32:11] PASS: guard-crash: isolation applied
+[17:32:11] PASS: guard-crash: 18 WFP filters active
+[17:32:11] PASS: guard-crash: egress country outside forbidden list (US)
+[17:32:11] PASS: guard-crash: session owner is the tracked process
+[17:32:11] PASS: guard-crash: tunnel service, adapter and handshake are up
+[17:32:11] PASS: guard-crash: environment account enabled while active
+[17:32:12] ICMP echo block rules present: 2
+[17:32:12] PASS: guard-crash: ICMPv4/ICMPv6 echo block rules active
+[17:32:15] guard-crash-env: env curl exit=0 loc=US allowed=True
+[17:32:15] PASS: guard-crash: RobloxEnv egress works through VPN
+[17:32:17] guard-crash-host: gateway_ping=False internet_ping=False expect_icmp_blocked=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:17] PASS: guard-crash: host DNS/HTTPS/LAN work while ICMP echo is blocked (fail-closed)
+[17:32:17] FAIL: guard-crash: persistent WFP filters survive guard death (found 3)
+[17:32:18] ICMP echo block rules present: 2
+[17:32:18] PASS: guard-crash: ICMP echo rules survive guard death
+[17:32:32] PASS: guard-crash: SCM restarted the guard service
+[17:32:33] PASS: guard-crash: startup recovery returned to Idle
+[17:32:33] PASS: guard-crash: startup recovery was logged
+[17:32:33] guard-crash-after-recovery-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:33] PASS: guard-crash: host internet/LAN/DNS restored after guard recovery
+[17:32:35] after-guard-crash-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:36] after-guard-crash-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:32:36] PASS: after-guard-crash: guard phase Idle
+[17:32:36] PASS: after-guard-crash: tunnel service Stopped
+[17:32:36] PASS: after-guard-crash: environment account disabled
+[17:32:36] PASS: after-guard-crash: tunnel adapter not Up
+[17:32:36] PASS: after-guard-crash: no environment processes
+[17:32:36] PASS: after-guard-crash: isolation not armed
+[17:32:36] PASS: after-guard-crash: host internet and LAN work
+[17:32:36] PASS: after-guard-crash: Windows Firewall profiles/DNS rules untouched
+[17:32:36] === 9. launcher opened without a tunnel ===
+[17:32:44] PASS: launcher: process is alive
+[17:32:44] launcher-idle-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:44] PASS: launcher: host internet/LAN work without a tunnel
+[17:32:45] PASS: launcher: guard stays Idle
+[17:32:45] PASS: launcher: no WFP artifacts (found 0)
+[17:32:46] launcher-closed-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:46] PASS: launcher: host internet/LAN work after close
+[17:32:46] === final state ===
+[17:32:47] final-host: gateway_ping=True internet_ping=True expect_icmp_blocked=False dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:32:48] final-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:32:48] PASS: final: guard phase Idle
+[17:32:48] PASS: final: tunnel service Stopped
+[17:32:48] PASS: final: environment account disabled
+[17:32:48] PASS: final: tunnel adapter not Up
+[17:32:48] PASS: final: no environment processes
+[17:32:48] PASS: final: isolation not armed
+[17:32:48] PASS: final: host internet and LAN work
+[17:32:48] PASS: final: Windows Firewall profiles/DNS rules untouched
+[17:32:49] PASS: final: no RobloxVPN WFP artifacts (found 0)
+[17:32:49] RESULT: FAIL (141 checks, 1 failures)
+[17:32:49] === cleanup ===
+[17:32:51] cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[17:32:51] === DONE ===
+

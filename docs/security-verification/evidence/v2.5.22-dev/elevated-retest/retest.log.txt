@@ -1,0 +1,73 @@
+﻿[17:25:03] START elevated=True user=<host>\<user>
+[17:25:03] INSTALLED_CLI_VERSION={   "version": "2.5.22-dev",   "channel": "dev",   "development": true }
+[17:25:07] === START Isolation (2027-01-02 17:25:07) ===
+[17:29:06] === END Isolation exit=0 duration=238s log=C:\Users\<user>\ROshield-Retest\secver-2522-retest\isolation-console.log ===
+[17:29:06]     [17:29:03] final-firewall: profiles=Domain=Allow,Private=Allow,Public=Allow groupRules=0 CoreNet-DNS-Out-UDP=True legacyState=False
+[17:29:06]     [17:29:03] PASS: final: guard phase Idle
+[17:29:06]     [17:29:03] PASS: final: tunnel service Stopped
+[17:29:06]     [17:29:03] PASS: final: environment account disabled
+[17:29:06]     [17:29:03] PASS: final: tunnel adapter not Up
+[17:29:06]     [17:29:03] PASS: final: no environment processes
+[17:29:06]     [17:29:03] PASS: final: isolation not armed
+[17:29:06]     [17:29:03] PASS: final: host internet and LAN work
+[17:29:06]     [17:29:03] PASS: final: Windows Firewall profiles/DNS rules untouched
+[17:29:06]     [17:29:03] PASS: final: no RobloxVPN WFP artifacts (found 0)
+[17:29:06]     [17:29:03] RESULT: FAIL (141 checks, 1 failures)
+[17:29:06]     [17:29:03] === cleanup ===
+[17:29:06]     [17:29:06] cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[17:29:06]     [17:29:06] === DONE ===
+[17:29:06] === START FailClosed (2027-01-02 17:29:06) ===
+[17:29:29] === END FailClosed exit=0 duration=23s log=C:\Users\<user>\ROshield-Retest\secver-2522-retest\failclosed-console.log ===
+[17:29:29]     [17:29:09] === precondition: no active session, stop guard, start tunnel manually ===
+[17:29:29]     [17:29:14] tunnel_started=Running handshake=1798900153
+[17:29:29]     [17:29:15] wfp_hold_started=True pid=25240
+[17:29:29]     [17:29:15] === enable environment account for the duration of the low-level test ===
+[17:29:29]     [17:29:15] === phase 1: WFP isolation active, tunnel up ===
+[17:29:29]     [17:29:18] wfp_env_up.txt: env curl exit=0 loc=US ip=<ipv4> result=PASS
+[17:29:29]     [17:29:21] WFP-UP: gateway_ping=True internet_ping=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:29:29]     [17:29:21] === phase 2: stop the tunnel while per-account WFP isolation remains ===
+[17:29:29]     [17:29:25] wfp_env_down.txt: env curl exit=7 loc='' trace_present=False result=PASS
+[17:29:29]     [17:29:25] WFP-DOWN: gateway_ping=True internet_ping=True dns=True https=True (HTTP 200) lan_http=True (ip <ipv4>)
+[17:29:29]     [17:29:25] RESULT: PASS (RobloxEnv is fail-closed off the tunnel; host internet/LAN remained available)
+[17:29:29]     [17:29:25] === cleanup ===
+[17:29:29]     [17:29:29] post_cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[17:29:29]     [17:29:29] === DONE ===
+[17:29:29] === START Setup (2027-01-02 17:29:29) ===
+[17:29:42] === END Setup exit=0 duration=13s log=C:\Users\<user>\ROshield-Retest\secver-2522-retest\setup-console.log ===
+[17:29:42]     [17:29:37] PASS: verify-assoc ok: Browser association verified: HTTP and HTTPS are bound to RobloxIsoBrowser.
+[17:29:42]     [17:29:37] === Host connectivity ===
+[17:29:42]     [17:29:38] PASS: host HTTPS direct after tests (HTTP 200)
+[17:29:42]     [17:29:39] PASS: Windows Firewall profiles remain Allow
+[17:29:42]     [17:29:39] PASS: no legacy RobloxVPN firewall rules
+[17:29:42]     [17:29:39] === Final idle state ===
+[17:29:42]     [17:29:42] PASS: final: guard phase Idle
+[17:29:42]     [17:29:42] PASS: final: isolation not applied
+[17:29:42]     [17:29:42] PASS: final: zero WFP filters
+[17:29:42]     [17:29:42] PASS: final: tunnel service stopped
+[17:29:42]     [17:29:42] PASS: final: guard service running
+[17:29:42]     [17:29:42] PASS: final: RobloxEnv disabled
+[17:29:42]     [17:29:42] PASS: final: no environment app processes
+[17:29:42]     [17:29:42] RESULT: PASS - 30 checks, 0 failures
+[17:29:42] === START AssociationFlow (2027-01-02 17:29:42) ===
+[17:29:51] === END AssociationFlow exit=0 duration=9s log=C:\Users\<user>\ROshield-Retest\secver-2522-retest\association-console.log ===
+[17:29:51]     [17:29:44] PASS: ProgId display name present
+[17:29:51]     [17:29:44] === assoc-end (restore) ===
+[17:29:51]     [17:29:45] PASS: assoc-end ok: Environment account re-locked with a new random password and the guard is running.
+[17:29:51]     [17:29:46] PASS: guard running and Idle after restore
+[17:29:51]     [17:29:46] PASS: RobloxEnv disabled after restore
+[17:29:51]     [17:29:46] PASS: DPAPI secret readable after rotation
+[17:29:51]     [17:29:46] === verify association in a short protected session ===
+[17:29:51]     [17:29:51] PASS: verify-assoc ok: Browser association verified: HTTP and HTTPS are bound to RobloxIsoBrowser.
+[17:29:51]     [17:29:51] === final idle state ===
+[17:29:51]     [17:29:51] PASS: guard Idle at end
+[17:29:51]     [17:29:51] PASS: no WFP filters at end
+[17:29:51]     [17:29:51] PASS: tunnel stopped at end
+[17:29:51]     [17:29:51] PASS: RobloxEnv disabled at end
+[17:29:51]     [17:29:51] RESULT: PASS - 16 checks, 0 failures
+[17:29:51] == SUMMARY ==
+[17:29:51] EXIT Isolation=0
+[17:29:51] EXIT FailClosed=0
+[17:29:51] EXIT Setup=0
+[17:29:51] EXIT AssociationFlow=0
+[17:29:51] DONE at 2027-01-02 17:29:51
+

@@ -1,0 +1,73 @@
+﻿=== buttons test start === startedByTest=True pid=7888 title=[ROshield 2.5.22-dev — Isolated Sandbox]
+MAIN_ELEMENTS: ControlType.Text|ROshield || ControlType.Text|ISOLATED SANDBOX || ControlType.Text|2.5.22-dev || ControlType.Button|تحديث || ControlType.Button|مساهمة تقديرية إلى صاحب المشروع — دعم اختياري || ControlType.Button|تحقق من الحماية — Verify Protection || ControlType.Button|تشغيل الحماية — Start protection || ControlType.Text|سجل النشاط || ControlType.Text|Activity log || ControlType.Edit|Activity log
+UPDATE_BUTTON_FOUND: [تحديث]
+UPDATE_BUTTON: invoked [تحديث]
+UPDATE_DIALOG: ControlType.Text|تحديث ROshield || ControlType.Text|أنت على أحدث إصدار (2.5.22-dev) || ControlType.Pane|أنت على أحدث إصدار (2.5.22-dev) || ControlType.Button|إغلاق
+UPDATE_DIALOG_STATE: latest=True updateOffered=False
+UPDATE_CLOSE: button [إغلاق]
+UPDATE_GONE: True
+TEST update PASS
+SUPPORT_BUTTON: invoked [مساهمة تقديرية إلى صاحب المشروع — دعم اختياري]
+SUPPORT_OPEN_LOGGED: True windowFound=False
+SUPPORT_WINDOW: hwnd=1181714 title=[ROshield 2.5.22-dev — Isolated Sandbox]
+SUPPORT_LOG_AFTER: 2027-01-02 17:21:38 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:22:47 [INFO] Guard: activation requested by process 11852. / 2027-01-02 17:22:55 [INFO] Guard: isolation active (RobloxEnv only); tunnel LUID 14918723538255872; egress <ipv6> (US). / 2027-01-02 17:22:55 [INFO] Setup: VPN test succeeded via <ipv4>:51820: Protected. Egress <ipv6> (US). / 2027-01-02 17:22:55 [INFO] Guard: stopping session (setup-vpn-test). / 2027-01-02 17:22:56 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:23:20 [INFO] Support dialog opening. / 2027-01-02 17:23:48 [INFO] Support dialog closed.
+TEST support PASS (opened=True, closed=True)
+VERIFY_BUTTON: invoked [تحقق من الحماية — Verify Protection]
+VERIFY_DIALOG: ControlType.Pane|OK || ControlType.Pane|Verification found problems:
+
+ - Per-account WFP isolation for RobloxEnv is not active. (Start protection with the main button first.)
+ - VPN is not verified: no egress verification
+VERIFY_CLOSE: WM_CLOSE
+VERIFY_GONE: True
+LOG_AFTER_VERIFY: [17:23:12] Launcher ready. Checking guard, VPN, per-account isolation and environment state... / [17:24:02] Verifying current protection state... / [17:24:02] Verify: FAIL: Per-account WFP isolation for RobloxEnv is not active. (Start protection with the main button first.); VPN is not verified: no egress verification
+TEST verify-idle PASS
+clicked base=134,707 scale=1 rel=134,707 screen=454,823 window=1280x799
+SETTINGS_DIALOG: ControlType.Text|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Text|التهيئة التلقائية || ControlType.Text|الحساب المعزول، السر المشفّر، الإعدادات، وخدمة الحارس || ControlType.Text|جاهزة · الحساب والسر والإعدادات والحارس تعمل || ControlType.Pane|جاهزة · الحساب والسر والإعدادات والحارس تعمل || ControlType.Button|تهيئة تلقائية — Run setup || ControlType.Text|اتصال VPN (WireGuard) || ControlType.Text|استيراد ملف .conf من Proton أو أي مزوّد، ثم اختبار النفق || ControlType.Text|جاهز · ملف WireGuard مستورد وخدمة النفق موجودة || ControlType.Pane|جاهز · ملف WireGuard مستورد وخدمة النفق موجودة || ControlType.Button|اختبار الاتصال — Test VPN || ControlType.Pane|كيف أحصل على ملف VPN؟ || ControlType.Pane|استيراد ملف WireGuard || ControlType.Text|تثبيت Roblox || ControlType.Text|تنزيل مثبّت Roblox الرسمي وتثبيته داخل حساب RobloxEnv || ControlType.Text|مثبّت لحساب RobloxEnv || ControlType.Pane|مثبّت لحساب RobloxEnv || ControlType.Button|إعادة تثبيت Roblox — Reinstall || ControlType.Pane|تثبيت من ملف محلي... || ControlType.Text|المتصفح الافتراضي لحساب RobloxEnv (اختياري) || ControlType.Text|تحديد المتصفح الذي يفتح منه تسجيل دخول Roblox || ControlType.Text|المتصفح الداخلي هو الافتراضي لحساب RobloxEnv || ControlType.Pane|المتصفح الداخلي هو الافتراضي لحساب RobloxEnv || ControlType.Button|إعداد المتصفح — Guided step || ControlType.Pane|لماذا هذه الخطوة اختيارية؟ || ControlType.Text|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 17:24:04 || ControlType.Pane|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 17:24:04 || ControlType.Pane|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 17:24:04 || ControlType.Pane|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 17:24:04 || ControlType.Text|سجل خطوات الإعداد || ControlType.Text|Setup log || ControlType.Edit|Setup log || ControlType.Pane|Setup log || ControlType.Pane|Setup log || ControlType.Button|تحديث || ControlType.Button|إعادة الفحص — Check again || ControlType.Button|إغلاق || ControlType.Button|حسناً — رجوع — Back
+SETTINGS_REFRESH: invoked [إعادة الفحص — Check again]
+SETTINGS_CLOSE: invoked [إغلاق]
+SETTINGS_GONE: True
+TEST settings PASS
+clicked base=134,333 scale=1 rel=134,333 screen=454,449 window=1280x799
+STOP_APPS_TAIL: 2027-01-02 17:22:55 [INFO] Guard: stopping session (setup-vpn-test). / 2027-01-02 17:22:56 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:23:20 [INFO] Support dialog opening. / 2027-01-02 17:23:48 [INFO] Support dialog closed. / 2027-01-02 17:24:10 [INFO] Guard: stopping session (stop-environment). / 2027-01-02 17:24:10 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty.
+TEST stop-apps PASS
+START_PROTECTION: invoked [تشغيل الحماية — Start protection]
+TEST start-protection PASS (hero shows Protection active)
+PROTECTED_MAIN: ControlType.Text|ROshield || ControlType.Text|ISOLATED SANDBOX || ControlType.Text|2.5.22-dev || ControlType.Button|تحديث || ControlType.Button|مساهمة تقديرية إلى صاحب المشروع — دعم اختياري || ControlType.Button|تحقق من الحماية — Verify Protection || ControlType.Button|الحماية مفعّلة — Protection active || ControlType.Text|سجل النشاط || ControlType.Text|Activity log || ControlType.Edit|Activity log
+LOG_PROTECTED: 2027-01-02 17:22:55 [INFO] Guard: stopping session (setup-vpn-test). / 2027-01-02 17:22:56 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:23:20 [INFO] Support dialog opening. / 2027-01-02 17:23:48 [INFO] Support dialog closed. / 2027-01-02 17:24:10 [INFO] Guard: stopping session (stop-environment). / 2027-01-02 17:24:10 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:24:13 [INFO] Guard: activation requested by process 7888. / 2027-01-02 17:24:16 [INFO] Guard: isolation active (RobloxEnv only); tunnel LUID 14918723538255872; egress <ipv6> (US).
+SERVICE|RobloxVpnGuard|Running|Automatic
+SERVICE|WireGuardTunnel$RobloxVPN|Running|Manual
+VERIFY_PROTECTED_BUTTON: invoked [تحقق من الحماية — Verify Protection]
+VERIFY_PROTECTED_DIALOG: ControlType.Pane|OK || ControlType.Pane|Protection verified: per-account WFP isolation active for RobloxEnv only, WireGuard handshake fresh, egress through VPN (<ipv6>, exit US).
+
+Windows Firewall profile defaults were not changed; host internet and LAN are unaffected.
+VERIFY_PROTECTED_CLOSE: WM_CLOSE
+VERIFY_PROTECTED_GONE: True
+TEST verify-protected PASS
+clicked base=134,273 scale=1 rel=134,273 screen=454,389 window=1280x799
+TEST browser PASS (RobloxIsoBrowser running=True)
+LOG_AFTER_BROWSER: 2027-01-02 17:24:10 [INFO] Guard: stopping session (stop-environment). / 2027-01-02 17:24:10 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:24:13 [INFO] Guard: activation requested by process 7888. / 2027-01-02 17:24:16 [INFO] Guard: isolation active (RobloxEnv only); tunnel LUID 14918723538255872; egress <ipv6> (US).
+clicked base=134,213 scale=1 rel=134,213 screen=454,329 window=1280x799
+ROBLOX_OBSERVED: RobloxPlayerBeta:12320
+ROBLOX_OBSERVED: RobloxCrashHandler:23864
+ROBLOX_WINDOW: RobloxPlayerBeta [Roblox]
+ROBLOX_OBSERVED_TOTAL: 2
+TEST roblox PASS (process running and visible window appeared after 11s)
+LOG_AFTER_ROBLOX: 2027-01-02 17:23:48 [INFO] Support dialog closed. / 2027-01-02 17:24:10 [INFO] Guard: stopping session (stop-environment). / 2027-01-02 17:24:10 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:24:13 [INFO] Guard: activation requested by process 7888. / 2027-01-02 17:24:16 [INFO] Guard: isolation active (RobloxEnv only); tunnel LUID 14918723538255872; egress <ipv6> (US). / 2027-01-02 17:24:25 [INFO] Roblox launched as RobloxEnv, pid 12320.
+clicked base=134,333 scale=1 rel=134,333 screen=454,449 window=1280x799
+AFTER_STOP procs=0 tunnel=Stopped waited=1s
+LOG_AFTER_STOP: 2027-01-02 17:23:48 [INFO] Support dialog closed. / 2027-01-02 17:24:10 [INFO] Guard: stopping session (stop-environment). / 2027-01-02 17:24:10 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 17:24:13 [INFO] Guard: activation requested by process 7888. / 2027-01-02 17:24:16 [INFO] Guard: isolation active (RobloxEnv only); tunnel LUID 14918723538255872; egress <ipv6> (US). / 2027-01-02 17:24:25 [INFO] Roblox launched as RobloxEnv, pid 12320. / 2027-01-02 17:24:37 [INFO] Stopped 2 environment process(es). / 2027-01-02 17:24:37 [INFO] Guard: stopping session (stop-environment).
+TEST stop-after PASS
+=== RESULTS ===
+RESULT update=PASS
+RESULT support=PASS
+RESULT verify-idle=PASS
+RESULT settings=PASS
+RESULT stop-idle=PASS
+RESULT start-protection=PASS
+RESULT verify-protected=PASS
+RESULT browser=PASS
+RESULT roblox=PASS
+RESULT stop-after=PASS
+SUMMARY pass=10 fail=0 total=10
+=== DONE ===
+
