@@ -1,0 +1,21 @@
+﻿WARNING: Dev installer is not Authenticode signed (allowed for dev builds).
+Manifest signed with key rvpn-26b7af5c, expires 2027-07-01T13:<ipv6>58Z.
+Prepared 2.5.22-dev (dev): 10.1 MB, SHA256 c5997c4f47fa9cfde7559ab4b13e2c722f7087102b116d11c1330eedef0079b0
+Provenance signed with key rvpn-26b7af5c (sourceCommit ae91aaf02f85dcd7616598b502b3597d7c7e027f, dirty=False).
+Authenticated as GitHub user: hep9
+Created release v2.5.22-dev (id 507662349).
+  uploaded ROshield-Setup-2.5.22-dev.exe (10.1 MB)
+  uploaded ROshield-Setup-2.5.22-dev.exe.sha256 (0 MB)
+  uploaded ROshield-Setup-2.5.22-dev.exe.provenance.json (0 MB)
+  uploaded ROshield-Setup-2.5.22-dev.exe.provenance.json.sig.json (0 MB)
+Updated feed/update-dev.json on main (repository content verified).
+Anonymous verification passed: manifest and installer are public and match.
+
+Published ROshield 2.5.22-dev (dev)
+Release page : https://github.com/hep9/RobloxVPN/releases/tag/v2.5.22-dev
+Installer    : https://github.com/hep9/RobloxVPN/releases/download/v2.5.22-dev/ROshield-Setup-2.5.22-dev.exe
+Manifest     : https://raw.githubusercontent.com/hep9/RobloxVPN/main/feed/update-dev.json
+SHA256       : c5997c4f47fa9cfde7559ab4b13e2c722f7087102b116d11c1330eedef0079b0
+Dev channel: only development builds (version ends with -dev) are notified.
+Installed apps on this channel see "ظٹظˆط¬ط¯ طھط­ط¯ظٹط« ط¬ط¯ظٹط¯" within about a minute (60s poll).
+

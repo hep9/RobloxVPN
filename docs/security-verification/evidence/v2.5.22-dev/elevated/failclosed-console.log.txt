@@ -1,0 +1,9 @@
+﻿[16:23:23] guard_present=True guard_was_running=True
+[16:23:23] === precondition: no active session, stop guard, start tunnel manually ===
+[16:23:58] tunnel_started=Running handshake=0
+[16:23:58] ERROR: The WireGuard tunnel did not produce a handshake.
+[16:23:58] RESULT: FAIL
+[16:23:58] === cleanup ===
+[16:24:02] post_cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[16:24:02] === DONE ===
+

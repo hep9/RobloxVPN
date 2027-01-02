@@ -1,0 +1,154 @@
+﻿[16:16:01] START elevated=True user=<host>\<user> computer=<host>
+[16:16:01] Root=<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox
+[16:16:01] Installer=<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\dev\ROshield-Setup-2.5.22-dev.exe size=10642132 sha256=C5997C4F47FA9CFDE7559AB4B13E2C722F7087102B116D11C1330EEDEF0079B0
+[16:16:01] OS=Microsoft Windows 11 Pro version=10.0.26300 build=26300
+[16:16:01] == Disarm before install ==
+[16:16:04] == Backup config/secrets before in-place install ==
+[16:16:04] backup config files=2
+[16:16:04] backup secrets files=1
+[16:16:04] == Installing candidate 2.5.22-dev ==
+[16:16:11] Installer exit code: 0
+[16:16:15] INSTALLED_CLI_VERSION={   "version": "2.5.22-dev",   "channel": "dev",   "development": true }
+[16:16:15] EXPECTED_VERSION=2.5.22-dev
+[16:16:15] after install config exists=True
+[16:16:15] after install secrets exists=True
+[16:16:15] settings.json after install exists=True
+[16:16:15] Guard service: Running
+[16:16:18] GUARD_STATUS_AFTER_DISARM={   "id": "bf05536d720040879639a1837f7348bc",   "ok": true,   "message": "Guard status",   "status": {     "phase": "Idle",     "isolationApplied": false,     "tunnelServiceRunning": false,     "adapterUp": false,     "handshakeFresh": false,     "tunnelUp": false,     "vpnVerified": false,     "ownerPid": null,     "ownerAlive": false,     "heartbeatFresh": false,     "tunnelLuid": 0,     "vpnMessage": null,     "egressIp": null,     "country": null,     "provider": "WireGuard VPN",     "activeSinceUtc": null,     "lastError": null,     "lastCleanupReason": "stop-environment",     "filterCount": 0   },   "vpn": null,   "completedUtc": "2027-01-02T13:<ipv6>.8475138Z" }
+[16:16:18] == Elevated security unit tests ==
+[16:16:21] === END SecurityUnitTestsElevated exit=0 ===
+[16:16:21]     PASS  filesystem: path through junction fails handle identity
+[16:16:21]     RESULT pass=27 fail=0 skip=0
+[16:16:21] === START FinalVerification (2027-01-02 16:16:21) ===
+[16:19:25] === END FinalVerification exit=1 duration=184s log=C:\Users\<user>\ROshield-Retest\secver-2522\final-verification.log ===
+[16:19:25]     [16:18:42]   host HTTPS through the tunnel during blackhole: '200' (expected non-200)
+[16:19:25]     [16:18:42] FAIL: Blackhole: host traffic through the tunnel fails while the peer endpoint is blackholed
+[16:19:25]     [16:19:17] FAIL: Blackhole: guard detected the dead server path and deactivated
+[16:19:25]     [16:19:19] PASS: Blackhole: WFP filters removed after teardown
+[16:19:25]     [16:19:20] PASS: Blackhole: ICMP echo rules removed after teardown
+[16:19:25]     [16:19:20] PASS: Blackhole: host HTTPS restored after teardown
+[16:19:25]     [16:19:21]   removed temporary inbound block rule RobloxVPN-Retest-Blackhole-4152
+[16:19:25]     [16:19:21] === final classification (selected scenarios) ===
+[16:19:25]     [16:19:21] EnvProcess: PASS 
+[16:19:25]     [16:19:21] DnsExfil: PASS 
+[16:19:25]     [16:19:21] Tamper: PASS 
+[16:19:25]     [16:19:21] Blackhole: FAIL 
+[16:19:25]     [16:19:21] RESULT: FAIL (62 checks, 2 failures, 0 skips)
+[16:19:25]     [16:19:25] Evidence directory: C:\Users\<user>\ROshield-Retest\secver-2522\final\final-20270102-161622
+[16:19:25] === START NoLeak (2027-01-02 16:19:25) ===
+[16:21:22] === END NoLeak exit=1 duration=117s log=C:\Users\<user>\ROshield-Retest\secver-2522\no-leak.log ===
+[16:21:22]     [16:21:17] PASS  cng: TPM-backed key seals Ed25519 seed and signs a manifest (needs TPM)
+[16:21:22]     [16:21:17] PASS  updateservice: legacy manifest reader accepts signed feed
+[16:21:22]     [16:21:17] PASS  update service: signed downgrade manifest rejected
+[16:21:22]     [16:21:17] PASS  update service: unsigned manifest rejected
+[16:21:22]     [16:21:17] PASS  update service: tampered signed manifest rejected
+[16:21:22]     [16:21:17] PASS  update service: signed stable feed accepted
+[16:21:22]     [16:21:17] PASS  update service: installer product name accepts ROshield and legacy Roblox VPN
+[16:21:22]     [16:21:17] PASS  branding: protocol ids and feed URL stay compatible with 2.5.18
+[16:21:22]     [16:21:17] PASS  filesystem: pre-created directory ACL + junction (requires admin)
+[16:21:22]     [16:21:17] 
+[16:21:22]     [16:21:17] RESULT pass=27 fail=0 skip=0
+[16:21:22]     [16:21:17] PASS: security unit tests (incl. elevated pre-created directory ACL/junction test)
+[16:21:22]     [16:21:17] RESULT: FAIL (41 checks, 2 failures, 0 skips)
+[16:21:22]     [16:21:22] Evidence directory: C:\Users\<user>\ROshield-Retest\secver-2522\no-leak\no-leak-20270102-161925
+[16:21:22] === START Isolation (2027-01-02 16:21:22) ===
+[16:23:20] === END Isolation exit=1 duration=119s log=C:\Users\<user>\ROshield-Retest\secver-2522\isolation-console.log ===
+[16:23:20]     [16:22:00] PASS: after-owner-kill: guard phase Idle
+[16:23:20]     [16:22:00] PASS: after-owner-kill: tunnel service Stopped
+[16:23:20]     [16:22:00] PASS: after-owner-kill: environment account disabled
+[16:23:20]     [16:22:00] PASS: after-owner-kill: tunnel adapter not Up
+[16:23:20]     [16:22:00] PASS: after-owner-kill: no environment processes
+[16:23:20]     [16:22:00] PASS: after-owner-kill: isolation not armed
+[16:23:20]     [16:22:00] PASS: after-owner-kill: host internet and LAN work
+[16:23:20]     [16:22:00] PASS: after-owner-kill: Windows Firewall profiles/DNS rules untouched
+[16:23:20]     [16:22:00] === 5. tunnel service stopped while active ===
+[16:23:20]     [16:23:03] ERROR: tunnel-down: guard did not become Active
+[16:23:20]     [16:23:03] RESULT: FAIL (aborted; 46 checks, 0 failures)
+[16:23:20]     [16:23:03] === cleanup ===
+[16:23:20]     [16:23:20] cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[16:23:20]     [16:23:20] === DONE ===
+[16:23:20] === START FailClosed (2027-01-02 16:23:20) ===
+[16:24:02] === END FailClosed exit=1 duration=41s log=C:\Users\<user>\ROshield-Retest\secver-2522\failclosed-console.log ===
+[16:24:02]     [16:23:23] guard_present=True guard_was_running=True
+[16:24:02]     [16:23:23] === precondition: no active session, stop guard, start tunnel manually ===
+[16:24:02]     [16:23:58] tunnel_started=Running handshake=0
+[16:24:02]     [16:23:58] ERROR: The WireGuard tunnel did not produce a handshake.
+[16:24:02]     [16:23:58] RESULT: FAIL
+[16:24:02]     [16:23:58] === cleanup ===
+[16:24:02]     [16:24:02] post_cleanup: guard=Running tunnel=Stopped env_account_enabled=False
+[16:24:02]     [16:24:02] === DONE ===
+[16:24:02] === START Setup (2027-01-02 16:24:02) ===
+[16:25:25] === END Setup exit=1 duration=83s log=C:\Users\<user>\ROshield-Retest\secver-2522\setup-console.log ===
+[16:25:25]     [16:25:19] FAIL: verify-assoc ok: Could not start the verification session: VPN is not ready: VPN tunnel did not become ready.
+[16:25:25]     [16:25:20] === Host connectivity ===
+[16:25:25]     [16:25:20] PASS: host HTTPS direct after tests (HTTP 200)
+[16:25:25]     [16:25:21] PASS: Windows Firewall profiles remain Allow
+[16:25:25]     [16:25:22] PASS: no legacy RobloxVPN firewall rules
+[16:25:25]     [16:25:22] === Final idle state ===
+[16:25:25]     [16:25:24] PASS: final: guard phase Idle
+[16:25:25]     [16:25:24] PASS: final: isolation not applied
+[16:25:25]     [16:25:24] PASS: final: zero WFP filters
+[16:25:25]     [16:25:24] PASS: final: tunnel service stopped
+[16:25:25]     [16:25:24] PASS: final: guard service running
+[16:25:25]     [16:25:25] PASS: final: RobloxEnv disabled
+[16:25:25]     [16:25:25] PASS: final: no environment app processes
+[16:25:25]     [16:25:25] RESULT: FAIL - 30 checks, 1 failures
+[16:25:25] === START AssociationFlow (2027-01-02 16:25:25) ===
+[16:26:43] === END AssociationFlow exit=1 duration=78s log=C:\Users\<user>\ROshield-Retest\secver-2522\association-console.log ===
+[16:26:43]     [16:25:27] PASS: ProgId display name present
+[16:26:43]     [16:25:27] === assoc-end (restore) ===
+[16:26:43]     [16:25:27] PASS: assoc-end ok: Environment account re-locked with a new random password and the guard is running.
+[16:26:43]     [16:25:28] PASS: guard running and Idle after restore
+[16:26:43]     [16:25:28] PASS: RobloxEnv disabled after restore
+[16:26:43]     [16:25:28] PASS: DPAPI secret readable after rotation
+[16:26:43]     [16:25:28] === verify association in a short protected session ===
+[16:26:43]     [16:26:42] FAIL: verify-assoc ok: Could not start the verification session: VPN is not ready: VPN tunnel did not become ready.
+[16:26:43]     [16:26:42] === final idle state ===
+[16:26:43]     [16:26:43] PASS: guard Idle at end
+[16:26:43]     [16:26:43] PASS: no WFP filters at end
+[16:26:43]     [16:26:43] PASS: tunnel stopped at end
+[16:26:43]     [16:26:43] PASS: RobloxEnv disabled at end
+[16:26:43]     [16:26:43] RESULT: FAIL - 16 checks, 1 failures
+[16:26:43] == Preparing UI button test ==
+[16:33:44] === END UiButtons exit=1 ===
+[16:33:44]     n\20270102-2.5.22-dev\buttons-test-2522.ps1:43 char:3
+[16:33:44]     +   $all = $r.FindAll([System.Windows.Automation.TreeScope]<ipv6>Descendant ...
+[16:33:44]     +   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[16:33:44]         + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+[16:33:44]         + FullyQualifiedErrorId : InvokeMethodOnNull
+[16:33:44]      
+[16:33:44]     Exception calling "FromHandle" with "1" argument(s): "Operation timed out. (Exception from HRESULT: 0x80131505)"
+[16:33:44]     At <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\reports\security-verificatio
+[16:33:44]     n\20270102-2.5.22-dev\buttons-test-2522.ps1:40 char:40
+[16:33:44]     + ... h) { return [System.Windows.Automation.AutomationElement]<ipv6>FromHandle ...
+[16:33:44]     +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[16:33:44]         + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+[16:33:44]         + FullyQualifiedErrorId : COMException
+[16:33:45]      
+[16:33:45]     You cannot call a method on a null-valued expression.
+[16:33:45]     At <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\reports\security-verificatio
+[16:33:45]     n\20270102-2.5.22-dev\buttons-test-2522.ps1:58 char:3
+[16:33:45]     +   $b = $root.FindFirst([System.Windows.Automation.TreeScope]<ipv6>Descend ...
+[16:33:45]     +   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[16:33:45]         + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+[16:33:45]         + FullyQualifiedErrorId : InvokeMethodOnNull
+[16:33:45]      
+[16:33:45]     Exception calling "FindAll" with "2" argument(s): "Operation timed out. (Exception from HRESULT: 0x80131505)"
+[16:33:45]     At <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\reports\security-verificatio
+[16:33:45]     n\20270102-2.5.22-dev\buttons-test-2522.ps1:50 char:3
+[16:33:45]     +   $buttons = $root.FindAll([System.Windows.Automation.TreeScope]<ipv6>Des ...
+[16:33:45]     +   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[16:33:45]         + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+[16:33:45]         + FullyQualifiedErrorId : COMException
+[16:33:45]      
+[16:33:45] == SUMMARY ==
+[16:33:45] EXIT SecurityUnitTestsElevated=0
+[16:33:45] EXIT FinalVerification=1
+[16:33:45] EXIT NoLeak=1
+[16:33:45] EXIT Isolation=1
+[16:33:45] EXIT FailClosed=1
+[16:33:45] EXIT Setup=1
+[16:33:45] EXIT AssociationFlow=1
+[16:33:45] EXIT UiButtons=1
+[16:33:45] DONE at 2027-01-02 16:33:45
+

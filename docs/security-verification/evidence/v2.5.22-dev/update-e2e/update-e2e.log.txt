@@ -1,0 +1,60 @@
+﻿[16:48:00] START elevated=True user=<host>\<user>
+[16:48:00] OldInstaller=<userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\dist\dev\ROshield-Setup-2.5.21-dev.exe sha256=DAA023EC5E7C410791173A5119DF52F110603348249A68E288F365B4BA4643E5
+[16:48:00] == Close launchers and disarm ==
+[16:48:04] == Install 2.5.21-dev (previous dev build) ==
+[16:48:10] old install exit=0
+[16:48:13] installed old version={   "version": "2.5.21-dev",   "channel": "dev",   "development": true }
+[16:48:18] == Launch 2.5.21-dev launcher ==
+[16:48:21] old launcher pid=22420 hwnd=2033476 title=[ROshield 2.5.21-dev — Isolated Sandbox]
+[16:48:21] == Wait for the automatic update check ==
+[16:48:23] automatic update notification appeared: hwnd=264398 title=[تحديث متوفر]
+[16:48:23] AUTO_DIALOG: ControlType.Text|تحديث ROshield|enabled=True|offscreen=False || ControlType.Text|يوجد تحديث جديد (2.5.22-dev)|enabled=True|offscreen=False || ControlType.Pane|يوجد تحديث جديد (2.5.22-dev)|enabled=True|offscreen=False || ControlType.Button|تحديث الآن — Update now|enabled=True|offscreen=False || ControlType.Button|لاحقاً|enabled=True|offscreen=False
+[16:48:25] postponed automatic prompt; now pressing the manual تحديث button
+[16:48:25] == Press the main تحديث button ==
+[16:48:25] MAIN_UPDATE_BUTTON attempt=1 name=[تحديث متاح] enabled=True
+[16:48:26] manual update dialog appeared: hwnd=329934 title=[تحديث البرنامج]
+[16:48:26] DIALOG_SNAPSHOT_0: ControlType.Text|تحديث ROshield|enabled=True|offscreen=False || ControlType.Text|يوجد تحديث جديد (2.5.22-dev)|enabled=True|offscreen=False || ControlType.Pane|يوجد تحديث جديد (2.5.22-dev)|enabled=True|offscreen=False || ControlType.Button|تحديث الآن — Update now|enabled=True|offscreen=False || ControlType.Button|لاحقاً|enabled=True|offscreen=False
+[16:48:26] DIALOG_FINAL: ControlType.Text|تحديث ROshield|enabled=True|offscreen=False || ControlType.Text|يوجد تحديث جديد (2.5.22-dev)|enabled=True|offscreen=False || ControlType.Pane|يوجد تحديث جديد (2.5.22-dev)|enabled=True|offscreen=False || ControlType.Button|تحديث الآن — Update now|enabled=True|offscreen=False || ControlType.Button|لاحقاً|enabled=True|offscreen=False
+[16:48:26] == Click تحديث الآن ==
+[16:48:26] clicked تحديث الآن; waiting for download, helper, silent install and relaunch
+[16:48:30] old launcher exited at 4s
+[16:48:39] new launcher pid=5860 hwnd=329946 title=[ROshield 2.5.22-dev — Isolated Sandbox]
+[16:48:43] installed CLI version after update={   "version": "2.5.22-dev",   "channel": "dev",   "development": true }
+[16:48:43] AFTER_UPDATE_FILE Launcher\RobloxVpn.Launcher.exe ProductVersion=2.5.22-dev FileVersion=<ipv4>
+[16:48:43] AFTER_UPDATE_FILE Guard\RobloxVpn.Guard.exe ProductVersion=2.5.22-dev FileVersion=<ipv4>
+[16:48:43] AFTER_UPDATE_FILE Cli\RobloxVpn.Cli.exe ProductVersion=2.5.22-dev FileVersion=<ipv4>
+[16:48:43] AFTER_UPDATE_FILE Browser\RobloxIsoBrowser.exe ProductVersion=2.5.22-dev FileVersion=<ipv4>
+[16:48:43] APP_LOG_NEW_LINES=7
+[16:48:43] APP| 2027-01-02 16:48:30 [INFO] Guard: stopping session (stop-environment).
+[16:48:43] APP| 2027-01-02 16:48:30 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty.
+[16:48:43] APP| 2027-01-02 16:48:32 [INFO] Guard: stopping session (service-stop).
+[16:48:43] APP| 2027-01-02 16:48:32 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty.
+[16:48:43] APP| 2027-01-02 16:48:32 [INFO] Guard: loop stopped.
+[16:48:43] APP| 2027-01-02 16:48:37 [INFO] Guard: loop starting.
+[16:48:43] APP| 2027-01-02 16:48:38 [INFO] Guard: started idle. Tunnel and isolation are off; host networking untouched.
+[16:48:43] UPDATE_LOG_NEW_LINES=5
+[16:48:43] UPD| [2027-01-02T16:<ipv6>.6536823+<ipv6>] Update helper started. installer=C:\ProgramData\RobloxVPN\updates\ROshield-Setup-2.5.22-dev.exe parentPid=22420
+[16:48:43] UPD| [2027-01-02T16:<ipv6>.7642204+<ipv6>] SHA-256 verified.
+[16:48:43] UPD| [2027-01-02T16:<ipv6>.3025972+<ipv6>] Running the installer silently (attempt 1)...
+[16:48:43] UPD| [2027-01-02T16:<ipv6>.7786184+<ipv6>] Installer finished with exit code 0.
+[16:48:43] UPD| [2027-01-02T16:<ipv6>.8219120+<ipv6>] Launcher started after update.
+[16:48:43] TEST update-button-real-feed PASS
+[16:48:43] == Running full UI button test on the updated 2.5.22-dev ==
+[16:51:25] UI_BUTTONS_EXIT=1
+[16:51:25] UI| TEST update PASS
+[16:51:25] UI| TEST support PASS (opened=True, closed=True)
+[16:51:25] UI| TEST verify-idle PASS
+[16:51:25] UI| TEST settings PASS
+[16:51:25] UI| TEST stop-apps PASS
+[16:51:25] UI| TEST start-protection FAIL (messagebox)
+[16:51:25] UI| RESULT update=PASS
+[16:51:25] UI| RESULT support=PASS
+[16:51:25] UI| RESULT verify-idle=PASS
+[16:51:25] UI| RESULT settings=PASS
+[16:51:25] UI| RESULT stop-idle=PASS
+[16:51:25] UI| RESULT start-protection=FAIL
+[16:51:25] UI| SUMMARY pass=5 fail=1 total=6
+[16:51:25] E2E_DONE uiExit=1
+[16:51:25] E2E_UPDATE_RESULT=PASS
+[16:51:25] E2E_UI_RESULT=FAIL_OR_BLOCKED (see buttons-test.log)
+

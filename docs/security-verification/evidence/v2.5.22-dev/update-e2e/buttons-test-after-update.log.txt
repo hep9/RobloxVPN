@@ -1,0 +1,48 @@
+﻿=== buttons test start === startedByTest=False pid=5860 title=[ROshield 2.5.22-dev — Isolated Sandbox]
+MAIN_ELEMENTS: ControlType.Text|ROshield || ControlType.Text|ISOLATED SANDBOX || ControlType.Text|2.5.22-dev || ControlType.Button|تحديث || ControlType.Button|مساهمة تقديرية إلى صاحب المشروع — دعم اختياري || ControlType.Button|تحقق من الحماية — Verify Protection || ControlType.Button|تشغيل الحماية — Start protection || ControlType.Text|سجل النشاط || ControlType.Text|Activity log || ControlType.Edit|Activity log
+UPDATE_BUTTON_FOUND: [تحديث]
+UPDATE_BUTTON: invoked [تحديث]
+UPDATE_DIALOG: ControlType.Text|تحديث ROshield || ControlType.Text|أنت على أحدث إصدار (2.5.22-dev) || ControlType.Pane|أنت على أحدث إصدار (2.5.22-dev) || ControlType.Button|إغلاق
+UPDATE_DIALOG_STATE: latest=True updateOffered=False
+UPDATE_CLOSE: button [إغلاق]
+UPDATE_GONE: True
+TEST update PASS
+SUPPORT_BUTTON: invoked [مساهمة تقديرية إلى صاحب المشروع — دعم اختياري]
+SUPPORT_OPEN_LOGGED: True windowFound=True
+SUPPORT_WINDOW: hwnd=1771548 title=[مساهمة تقديرية إلى صاحب المشروع]
+SUPPORT_WINDOW: hwnd=329946 title=[ROshield 2.5.22-dev — Isolated Sandbox]
+SUPPORT_LATER_CLICK screen=909,737 dialog=776x587
+SUPPORT_LOG_AFTER: 2027-01-02 16:48:30 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 16:48:32 [INFO] Guard: stopping session (service-stop). / 2027-01-02 16:48:32 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty. / 2027-01-02 16:48:32 [INFO] Guard: loop stopped. / 2027-01-02 16:48:37 [INFO] Guard: loop starting. / 2027-01-02 16:48:38 [INFO] Guard: started idle. Tunnel and isolation are off; host networking untouched. / 2027-01-02 16:48:51 [INFO] Support dialog opening. / 2027-01-02 16:49:57 [INFO] Support dialog closed.
+TEST support PASS (opened=True, closed=True)
+VERIFY_BUTTON: invoked [تحقق من الحماية — Verify Protection]
+VERIFY_DIALOG: ControlType.Pane|OK || ControlType.Pane|Verification found problems:
+
+ - Per-account WFP isolation for RobloxEnv is not active. (Start protection with the main button first.)
+ - VPN is not verified: no egress verification
+VERIFY_CLOSE: WM_CLOSE
+VERIFY_GONE: True
+LOG_AFTER_VERIFY: [16:48:38] Launcher ready. Checking guard, VPN, per-account isolation and environment state... / [16:49:59] Verifying current protection state... / [16:49:59] Verify: FAIL: Per-account WFP isolation for RobloxEnv is not active. (Start protection with the main button first.); VPN is not verified: no egress verification
+TEST verify-idle PASS
+clicked base=134,707 scale=1 rel=134,707 screen=454,823 window=1280x799
+SETTINGS_DIALOG: ControlType.Text|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Pane|إعداد ROshield || ControlType.Text|التهيئة التلقائية || ControlType.Text|الحساب المعزول، السر المشفّر، الإعدادات، وخدمة الحارس || ControlType.Text|جاهزة · الحساب والسر والإعدادات والحارس تعمل || ControlType.Pane|جاهزة · الحساب والسر والإعدادات والحارس تعمل || ControlType.Button|تهيئة تلقائية — Run setup || ControlType.Text|اتصال VPN (WireGuard) || ControlType.Text|استيراد ملف .conf من Proton أو أي مزوّد، ثم اختبار النفق || ControlType.Text|جاهز · ملف WireGuard مستورد وخدمة النفق موجودة || ControlType.Pane|جاهز · ملف WireGuard مستورد وخدمة النفق موجودة || ControlType.Button|اختبار الاتصال — Test VPN || ControlType.Pane|كيف أحصل على ملف VPN؟ || ControlType.Pane|استيراد ملف WireGuard || ControlType.Text|تثبيت Roblox || ControlType.Text|تنزيل مثبّت Roblox الرسمي وتثبيته داخل حساب RobloxEnv || ControlType.Text|مثبّت لحساب RobloxEnv || ControlType.Pane|مثبّت لحساب RobloxEnv || ControlType.Button|إعادة تثبيت Roblox — Reinstall || ControlType.Pane|تثبيت من ملف محلي... || ControlType.Text|المتصفح الافتراضي لحساب RobloxEnv (اختياري) || ControlType.Text|تحديد المتصفح الذي يفتح منه تسجيل دخول Roblox || ControlType.Text|المتصفح الداخلي هو الافتراضي لحساب RobloxEnv || ControlType.Pane|المتصفح الداخلي هو الافتراضي لحساب RobloxEnv || ControlType.Button|إعداد المتصفح — Guided step || ControlType.Pane|لماذا هذه الخطوة اختيارية؟ || ControlType.Text|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 16:50:01 || ControlType.Pane|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 16:50:01 || ControlType.Pane|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 16:50:01 || ControlType.Pane|الإعداد مكتمل — التطبيق جاهز للتشغيل · آخر فحص 16:50:01 || ControlType.Text|سجل خطوات الإعداد || ControlType.Text|Setup log || ControlType.Edit|Setup log || ControlType.Pane|Setup log || ControlType.Pane|Setup log || ControlType.Button|تحديث || ControlType.Button|إعادة الفحص — Check again || ControlType.Button|إغلاق || ControlType.Button|حسناً — رجوع — Back
+SETTINGS_REFRESH: invoked [إعادة الفحص — Check again]
+SETTINGS_CLOSE: invoked [إغلاق]
+SETTINGS_GONE: True
+TEST settings PASS
+clicked base=134,333 scale=1 rel=134,333 screen=454,449 window=1280x799
+STOP_APPS_TAIL: 2027-01-02 16:48:37 [INFO] Guard: loop starting. / 2027-01-02 16:48:38 [INFO] Guard: started idle. Tunnel and isolation are off; host networking untouched. / 2027-01-02 16:48:51 [INFO] Support dialog opening. / 2027-01-02 16:49:57 [INFO] Support dialog closed. / 2027-01-02 16:50:06 [INFO] Guard: stopping session (stop-environment). / 2027-01-02 16:50:06 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty.
+TEST stop-apps PASS
+START_PROTECTION: invoked [تشغيل الحماية — Start protection]
+START_ERROR_DIALOG: ControlType.Pane|OK || ControlType.Pane|VPN is not ready: VPN tunnel did not become ready.
+START_ERROR_CLOSE: WM_CLOSE
+TEST start-protection FAIL (messagebox)
+=== RESULTS ===
+RESULT update=PASS
+RESULT support=PASS
+RESULT verify-idle=PASS
+RESULT settings=PASS
+RESULT stop-idle=PASS
+RESULT start-protection=FAIL
+SUMMARY pass=5 fail=1 total=6
+=== DONE ===
+

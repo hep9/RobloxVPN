@@ -78,7 +78,7 @@ RobloxVpnGuard (خدمة ويندوز، LocalSystem، تشغيل مؤجل للا
 - **مراجعة الكود من المشرف منشورة:** [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) — فلاتر WFP، خدمة الحارس، التحقق من VPN، المحدّث، وسكربتات التغليف PowerShell، مع اللي انصلح واللي باقي.
 - **توقيع التحديثات:** manifests موقّعة بـEd25519 بمفتاح عام مثبّت، مع صلاحية ومنع downgrade وإلغاء وتدوير مفاتيح. المفتاح الخاص محمي بمفتاح Windows CNG (TPM على جهاز المشرف). [docs/UPDATE_SIGNING.md](docs/UPDATE_SIGNING.md).
 - **تحصينات في الكود الحالي:** فحص Authenticode لمثبّت Roblox وملف Roblox التنفيذي و`wg.exe`، SHA-256 إلزامي لتحديثات البرنامج، بصمات/توقيعات مثبّتة لأدوات البناء، ملكية وACL آمنة لـProgramData مع حماية reparse/TOCTOU، تحقق صارم من IPC الحارس، منع ICMP echo على مستوى الجهاز، فلاتر DNS دائمة، مسح عمليات الحساب بالـSID قبل شيل الحماية، كشف تلاعب WFP/ICMP يتحقق من الإجراء والوزن والشروط مو بس الاسم، هوك توقيع Authenticode للمثبّت (لسه يحتاج شهادة CA)، بناء deterministic مع provenance موقّع، و.NET 10 LTS.
-- **تقرير آخر فحص أمان:** [docs/security-verification/v2.5.18.md](docs/security-verification/v2.5.18.md) و[v2.5.19-dev.md](docs/security-verification/v2.5.19-dev.md) — مع الأدلة المنقّحة.
+- **تقارير آخر فحص أمان:** [docs/security-verification/v2.5.22-dev.md](docs/security-verification/v2.5.22-dev.md) (آخر dev)، و[v2.5.20-dev.md](docs/security-verification/v2.5.20-dev.md)، و[v2.5.18.md](docs/security-verification/v2.5.18.md) و[v2.5.19-dev.md](docs/security-verification/v2.5.19-dev.md) — مع الأدلة المنقّحة.
 
 آخر نتائج معروفة على النسخة المنشورة (2026-12-30، stable v2.5.18 — ومصدر dev v2.5.19-dev هو نفسه):
 
@@ -91,6 +91,8 @@ RobloxVpnGuard (خدمة ويندوز، LocalSystem، تشغيل مؤجل للا
 | تثبيت المرشح + إطلاق Roblox الحقيقي + الاختبارات المرتفعة (NoLeak / FinalVerification / Isolation / FailClosed / Setup / AssociationFlow) | NOT TESTED على هذه النسخة |
 
 بعد إعادة التسمية إلى ROshield أُضيف اختبارا توافق في `tests/security` (هوية بروتوكول التحديث، رابط الـfeed، وقبول اسم المثبّتين)؛ المجموعة الحالية (non-admin) تعطي **26 PASS / 0 FAIL / 1 SKIP**. كود 2.5.18 القديم نفسه (المبني من `7683f44`) قُبل لديه المثبّت الجديد وmanifest موقّع بالمفتاح الإنتاجي (`rvpn-26b7af5c`) في اختبار محلي.
+
+**تحديث dev (2027-01-02): v2.5.22-dev** — نفس كود `2.5.21-dev` اللي عند صاحب المشروع (بدون تغيير سلوك)، مع الشعار الجديد وصوره. زر التحديث اتفحص حقيقي عبر GitHub: `2.5.21-dev` لاقى `2.5.22-dev` في الفيد، نزّله، تحقق من SHA-256، ثبّته ورجع فتح `2.5.22-dev`. النتائج الكاملة والحالات اللي توقفت بسبب انقطاع مزوّد VPN في [docs/security-verification/v2.5.22-dev.md](docs/security-verification/v2.5.22-dev.md).
 
 المشروع **مش مُتحقق بالكامل**. فيه بنود لسه NOT TESTED: تثبيت المرشح محلياً، إطلاق Roblox الحقيقي مع نافذة المحدّث، الاختبارات المرتفعة، إعادة تشغيل حقيقية، قطع الطاقة (ملغى بقرار المستخدم)، تثبيت على جهاز نظيف، شهادة CA موثوقة، مثبّت reproducible، مراجعة أمنية خارجية، وتسجيل دخول/لعب/voice Roblox في اختبار آلي. المصفوفة الكاملة في [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
 

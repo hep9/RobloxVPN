@@ -1,0 +1,39 @@
+﻿[16:24:03] === Setup snapshot (setup-info) ===
+[16:24:03] PASS: setup-info returns JSON
+[16:24:03] PASS: settings present
+[16:24:03] PASS: RobloxEnv account exists
+[16:24:03] PASS: DPAPI environment secret readable by this admin
+[16:24:03] PASS: guard service installed and running
+[16:24:03] PASS: WireGuard installed
+[16:24:03] PASS: VPN config present and valid
+[16:24:03] PASS: tunnel service installed
+[16:24:03] PASS: official Roblox installed for RobloxEnv
+[16:24:03] PASS: internal browser installed
+[16:24:03] PASS: snapshot readyToPlay
+[16:24:03] === Idempotent provisioning (setup-apply) ===
+[16:24:04] PASS: setup-apply ok: Automatic setup is complete. The guard is running and idle.
+[16:24:04] === WireGuard config normalization preview (vpn-normalize) ===
+[16:24:04] PASS: vpn-normalize ok
+[16:24:04] PASS: normalized AllowedIPs is split
+[16:24:04] PASS: normalized AllowedIPs has no literal /0
+[16:24:04] PASS: endpoint candidates: <ipv4>:51820, [<ipv6>]:51820
+[16:24:04] PASS: primary endpoint reported
+[16:24:04] === Roblox installer download (download-roblox) ===
+[16:24:05] PASS: RobloxPlayerInstaller.exe downloaded to cache
+[16:24:05] PASS: downloaded file is a PE and large enough
+[16:24:05] === Short protected session + association probe (verify-assoc) ===
+[16:25:19] FAIL: verify-assoc ok: Could not start the verification session: VPN is not ready: VPN tunnel did not become ready.
+[16:25:20] === Host connectivity ===
+[16:25:20] PASS: host HTTPS direct after tests (HTTP 200)
+[16:25:21] PASS: Windows Firewall profiles remain Allow
+[16:25:22] PASS: no legacy RobloxVPN firewall rules
+[16:25:22] === Final idle state ===
+[16:25:24] PASS: final: guard phase Idle
+[16:25:24] PASS: final: isolation not applied
+[16:25:24] PASS: final: zero WFP filters
+[16:25:24] PASS: final: tunnel service stopped
+[16:25:24] PASS: final: guard service running
+[16:25:25] PASS: final: RobloxEnv disabled
+[16:25:25] PASS: final: no environment app processes
+[16:25:25] RESULT: FAIL - 30 checks, 1 failures
+

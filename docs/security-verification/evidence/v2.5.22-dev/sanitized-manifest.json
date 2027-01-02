@@ -1,0 +1,149 @@
+﻿{
+    "generatedUtc":  "2027-01-02T13:56:07Z",
+    "note":  "Automated redaction is best-effort; human review is required before publication. Raw packet captures are excluded.",
+    "copied":  [
+                   {
+                       "source":  "elevated\\app-log-excerpt-noleak-e.txt",
+                       "output":  "elevated\\app-log-excerpt-noleak-e.txt",
+                       "outputSha256":  "cd146e42dd324f94a1e9f65ff5728ae8581084e99bb9f367a7d18350a76e46e3"
+                   },
+                   {
+                       "source":  "elevated\\association-console.log.txt",
+                       "output":  "elevated\\association-console.log.txt",
+                       "outputSha256":  "2ed03f64ec5ae51575359fcea40621856dfc9c4e3c385d7feabc39406e5ca4f4"
+                   },
+                   {
+                       "source":  "elevated\\failclosed-console.log.txt",
+                       "output":  "elevated\\failclosed-console.log.txt",
+                       "outputSha256":  "7ca2828d49291c5c249d0bd9e4be491823dcd89f806d2afff4067da1d6858222"
+                   },
+                   {
+                       "source":  "elevated\\final-report.txt",
+                       "output":  "elevated\\final-report.txt",
+                       "outputSha256":  "94f7ddd836ca9f1fecbb7c9ce85a7773fd73add43333f9471db1cea7d5f262ab"
+                   },
+                   {
+                       "source":  "elevated\\final-results.json",
+                       "output":  "elevated\\final-results.json",
+                       "outputSha256":  "211f1405d78a245d50ee67499c1bf0750b784b9788f6f603a9f73e48b0a97df6"
+                   },
+                   {
+                       "source":  "elevated\\final-verification.log.txt",
+                       "output":  "elevated\\final-verification.log.txt",
+                       "outputSha256":  "e90ac4c18072b861bd1bf6b533f8e9d901439585a9facc4fcd9758df3570bc31"
+                   },
+                   {
+                       "source":  "elevated\\isolation-console.log.txt",
+                       "output":  "elevated\\isolation-console.log.txt",
+                       "outputSha256":  "6f5dd76fe797f7ca2c6d9e1d937f4be036839852eedb845f9d0f99e49d1b1739"
+                   },
+                   {
+                       "source":  "elevated\\no-leak.log.txt",
+                       "output":  "elevated\\no-leak.log.txt",
+                       "outputSha256":  "0cda90da7d11fff90fe2514662a6964ad6b3ed87bf332c1694afc985de472ee8"
+                   },
+                   {
+                       "source":  "elevated\\no-leak-report.txt",
+                       "output":  "elevated\\no-leak-report.txt",
+                       "outputSha256":  "22ce5533a98966e9bfbbae2c611a26428eb3e38352115603b9d59cabf3f5f160"
+                   },
+                   {
+                       "source":  "elevated\\no-leak-security-tests.txt",
+                       "output":  "elevated\\no-leak-security-tests.txt",
+                       "outputSha256":  "954c496e389e18017edce2c733e2274db899057386eeb331cf61316ce1aa6d19"
+                   },
+                   {
+                       "source":  "elevated\\run.log.txt",
+                       "output":  "elevated\\run.log.txt",
+                       "outputSha256":  "394a59a47d55dd8a7083e4aca6826622d9e5be77744cfb3e91bbaf2185e04f6e"
+                   },
+                   {
+                       "source":  "elevated\\security-tests-elevated.log.txt",
+                       "output":  "elevated\\security-tests-elevated.log.txt",
+                       "outputSha256":  "954c496e389e18017edce2c733e2274db899057386eeb331cf61316ce1aa6d19"
+                   },
+                   {
+                       "source":  "elevated\\setup-console.log.txt",
+                       "output":  "elevated\\setup-console.log.txt",
+                       "outputSha256":  "90e1262ece92492bdc9f2a96cb42651ee456a9d7ea18d9f2378a055041e21468"
+                   },
+                   {
+                       "source":  "nonadmin\\authenticode-selftest.txt",
+                       "output":  "nonadmin\\authenticode-selftest.txt",
+                       "outputSha256":  "0e827f2f10c5f09c4c1d519e3bf138061431a5cf2d0e3090c47f19a0d1e76d48"
+                   },
+                   {
+                       "source":  "nonadmin\\build.txt",
+                       "output":  "nonadmin\\build.txt",
+                       "outputSha256":  "3615a7aeae3c2473e394d2098c191a716e5941b9ad3a43ff0951df6d65b7c2e8"
+                   },
+                   {
+                       "source":  "nonadmin\\cli-version.txt",
+                       "output":  "nonadmin\\cli-version.txt",
+                       "outputSha256":  "ff8eb009aa12cc7945ab52499fdf2da58a5305aceea562744443d164e9f3ca05"
+                   },
+                   {
+                       "source":  "nonadmin\\fileversions.txt",
+                       "output":  "nonadmin\\fileversions.txt",
+                       "outputSha256":  "fd8e976cc501c2fd38ee8c1ec67caebe40e1d5fbce2aec44ec943c79a703eb4f"
+                   },
+                   {
+                       "source":  "nonadmin\\package-2.5.22-dev.txt",
+                       "output":  "nonadmin\\package-2.5.22-dev.txt",
+                       "outputSha256":  "787b2b5eba4abf356698afecce8975716655cecac2200e0de4ea2ad4081685f2"
+                   },
+                   {
+                       "source":  "nonadmin\\powershell-syntax.txt",
+                       "output":  "nonadmin\\powershell-syntax.txt",
+                       "outputSha256":  "c2924d6320b3f002c531a35043fb1ce60666ca1b925fdfd231ba09032c7f88f1"
+                   },
+                   {
+                       "source":  "nonadmin\\publish-2.5.22-dev.txt",
+                       "output":  "nonadmin\\publish-2.5.22-dev.txt",
+                       "outputSha256":  "cc34b7bfa41d7e9235fdb51073735f5498767df16240b26716084f4398a2fed6"
+                   },
+                   {
+                       "source":  "nonadmin\\security-unit-nonadmin.txt",
+                       "output":  "nonadmin\\security-unit-nonadmin.txt",
+                       "outputSha256":  "1e255344067a99f6d8919279ed4d9afb85bdd07626bdfd4276a5761ad4e4f350"
+                   },
+                   {
+                       "source":  "nonadmin\\verify-release-post-publish.txt",
+                       "output":  "nonadmin\\verify-release-post-publish.txt",
+                       "outputSha256":  "a627bff53d933b785547fa209c93b3eae37cddeb3c0023b210efc03374886043"
+                   },
+                   {
+                       "source":  "nonadmin\\verify-release-pre-publish.txt",
+                       "output":  "nonadmin\\verify-release-pre-publish.txt",
+                       "outputSha256":  "3e17794ed2e06cb29cc0fdb7f29dcc1d77b2e16d256d2eb0a711daa639f94eae"
+                   },
+                   {
+                       "source":  "ui\\buttons-test-idle-run.log.txt",
+                       "output":  "ui\\buttons-test-idle-run.log.txt",
+                       "outputSha256":  "67f60c33faa0132dfa2ef6adf8bda7cb57d6a76ac10494ab62700175de6fb729"
+                   },
+                   {
+                       "source":  "update-e2e\\buttons-after-update-runner.log.txt",
+                       "output":  "update-e2e\\buttons-after-update-runner.log.txt",
+                       "outputSha256":  "f24f9803d998cc3cd554b0896017c1b9bf2816a5f82b375ecd13e2a9ea974719"
+                   },
+                   {
+                       "source":  "update-e2e\\buttons-test-after-update.log.txt",
+                       "output":  "update-e2e\\buttons-test-after-update.log.txt",
+                       "outputSha256":  "3bf739e570c6c82471808a209059db2715f3191e5a1e77f6691a8584efb3730d"
+                   },
+                   {
+                       "source":  "update-e2e\\update-e2e.log.txt",
+                       "output":  "update-e2e\\update-e2e.log.txt",
+                       "outputSha256":  "520a7ba63c1015f39e42489510ce20116fcb3a1bd966bdcd3074b0e927eb9313"
+                   },
+                   {
+                       "source":  "update-e2e\\update-helper.log.txt",
+                       "output":  "update-e2e\\update-helper.log.txt",
+                       "outputSha256":  "3af2cc8192118b1c621bd7416f9ba42d46674809afecdcb811802b93a3b6b5a6"
+                   }
+               ],
+    "excludedBinaryOrOther":  [
+
+                              ]
+}

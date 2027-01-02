@@ -1,0 +1,17 @@
+﻿powershell.exe : Exception calling "Invoke" with "0" argument(s): "Operation timed out. (Exception from HRESULT: 
+0x80131505)"
+At <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\reports\security-verificatio
+n\20270102-2.5.22-dev\update-e2e-2522.ps1:255 char:3
++   & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $UiScript ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Exception calli...T: 0x80131505)":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+At <userprofile>\OneDrive\Documents\deepseek-harness\default-workspace\roblox-vpn-sandbox\reports\security-verificatio
+n\20270102-2.5.22-dev\buttons-test-2522.ps1:51 char:249
++ ... tomation.InvokePattern]<ipv6>Pattern, [ref]$inv)) { $inv.Invoke(); return ...
++                                                     ~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : COMException
+ 
+

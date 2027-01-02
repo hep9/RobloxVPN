@@ -1,0 +1,6 @@
+﻿[2027-01-02T16:<ipv6>.6536823+<ipv6>] Update helper started. installer=C:\ProgramData\RobloxVPN\updates\ROshield-Setup-2.5.22-dev.exe parentPid=22420
+[2027-01-02T16:<ipv6>.7642204+<ipv6>] SHA-256 verified.
+[2027-01-02T16:<ipv6>.3025972+<ipv6>] Running the installer silently (attempt 1)...
+[2027-01-02T16:<ipv6>.7786184+<ipv6>] Installer finished with exit code 0.
+[2027-01-02T16:<ipv6>.8219120+<ipv6>] Launcher started after update.
+

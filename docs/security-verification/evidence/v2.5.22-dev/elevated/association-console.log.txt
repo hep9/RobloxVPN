@@ -1,0 +1,22 @@
+﻿[16:25:25] === assoc-begin ===
+[16:25:26] PASS: assoc-begin ok
+[16:25:26] PASS: temporary password returned (value not logged)
+[16:25:26] PASS: guard stopped during guided step
+[16:25:26] PASS: RobloxEnv enabled during guided step
+[16:25:27] PASS: DPAPI secret readable during guided step
+[16:25:27] PASS: RobloxIsoBrowser ProgId registered in RobloxEnv HKCU
+[16:25:27] PASS: ProgId display name present
+[16:25:27] === assoc-end (restore) ===
+[16:25:27] PASS: assoc-end ok: Environment account re-locked with a new random password and the guard is running.
+[16:25:28] PASS: guard running and Idle after restore
+[16:25:28] PASS: RobloxEnv disabled after restore
+[16:25:28] PASS: DPAPI secret readable after rotation
+[16:25:28] === verify association in a short protected session ===
+[16:26:42] FAIL: verify-assoc ok: Could not start the verification session: VPN is not ready: VPN tunnel did not become ready.
+[16:26:42] === final idle state ===
+[16:26:43] PASS: guard Idle at end
+[16:26:43] PASS: no WFP filters at end
+[16:26:43] PASS: tunnel stopped at end
+[16:26:43] PASS: RobloxEnv disabled at end
+[16:26:43] RESULT: FAIL - 16 checks, 1 failures
+

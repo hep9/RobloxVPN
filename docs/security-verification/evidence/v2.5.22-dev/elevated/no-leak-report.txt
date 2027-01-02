@@ -1,0 +1,111 @@
+﻿
+[16:19:25] Report dir: C:\Users\<user>\ROshield-Retest\secver-2522\no-leak\no-leak-20270102-161925
+[16:19:25] Unique HTTP probe marker: ROBLOXVPN-LEAK-PROBE-F904D33D8E4D47DCA8D249867DE0C51F
+[16:19:25] === precondition: restore idle and record baseline ===
+[16:19:28] PASS: idle baseline: 0 WFP filters
+[16:19:30] PASS: idle baseline: no RobloxVPN ICMP echo rules
+[16:19:30] PASS: idle baseline: host HTTPS works
+[16:19:30] === A. active protected session (IPv4/IPv6/ICMP/DNS/host) ===
+[16:19:31] packet capture started: A-active (NIC components 2,3,4) -> C:\Users\<user>\ROshield-Retest\secver-2522\no-leak\no-leak-20270102-161925\A-active.etl
+[16:19:44] PASS: A: guard reached Active
+[16:19:44] PASS: A: 18 persistent WFP filters active (got 18)
+[16:19:44] PASS: A: ICMPv4/ICMPv6 echo block rules present
+[16:19:46] PASS: A: host IPv4 HTTPS works while active
+[16:19:49] A: host IPv6 HTTPS status=200
+[16:19:51] env[A-http4] exit=-1: C:\Windows\System32\curl.exe -4 -sS --max-time 10 -o NUL -w HTTP:%{http_code} http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-F904D33D8E4D47DCA8D249867DE0C51F
+    HTTP:200EXIT=0 
+[16:19:51] PASS: A: RobloxEnv IPv4 HTTP works through the VPN
+[16:19:52] env[A-http6] exit=-1: C:\Windows\System32\curl.exe -6 -sS --max-time 10 --resolve example.com:80:[<ipv6>] -o NUL -w HTTP:%{http_code} http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-F904D33D8E4D47DCA8D249867DE0C51F
+    HTTP:200EXIT=0 
+[16:19:52] PASS: A: RobloxEnv IPv6 HTTP works through the VPN
+[16:19:53] PASS: A: host ICMPv4 echo blocked while active
+[16:19:54] env[A-ping4] exit=1: C:\Windows\System32\ping.exe -4 -n 2 -w 1000 <ipv4>
+     | Pinging <ipv4> with 32 bytes of data: | General failure. | General failure. |  | Ping statistics for <ipv4>: |     Packets: Sent = 2, Received = 0, Lost = 2 (100% loss), | EXIT=1 
+[16:19:54] PASS: A: RobloxEnv ICMPv4 echo blocked
+[16:19:54] PASS: A: host ICMPv6 echo blocked while active
+[16:19:56] env[A-ping6] exit=1: C:\Windows\System32\ping.exe -6 -n 2 -w 1000 <ipv6>
+     | Pinging <ipv6> with 32 bytes of data: | General failure. | General failure. |  | Ping statistics for <ipv6>: |     Packets: Sent = 2, Received = 0, Lost = 2 (100% loss), | EXIT=1 
+[16:19:56] PASS: A: RobloxEnv ICMPv6 echo blocked
+[16:19:58] packet capture stopped: A-active; pcapng=True; text=True
+[16:19:59] PASS: A: plaintext probe marker absent from physical NIC capture
+[16:19:59] === B. VPN tunnel service stopped while active ===
+[16:19:59] packet capture started: B-tunnel-stop (NIC components 2,3,4) -> C:\Users\<user>\ROshield-Retest\secver-2522\no-leak\no-leak-20270102-161925\B-tunnel-stop.etl
+[16:19:59] PASS: B: guard Active before disconnect
+[16:20:00] PASS: B: guard auto-disarmed after tunnel stop
+[16:20:01] env[B-direct] exit=-1: C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-F904D33D8E4D47DCA8D249867DE0C51F
+[16:20:01] PASS: B: RobloxEnv direct HTTP fails after tunnel stop
+[16:20:01] env[B-dns] exit=-1: C:\Windows\System32\nslookup.exe example.com <ipv4>
+[16:20:01] PASS: B: RobloxEnv DNS fails after tunnel stop
+[16:20:03] PASS: B: host HTTPS is restored after teardown
+[16:20:03] PASS: B: WFP filters removed only after environment processes stopped
+[16:20:04] PASS: B: ICMP echo rules removed after teardown
+[16:20:06] packet capture stopped: B-tunnel-stop; pcapng=True; text=True
+[16:20:07] PASS: B: plaintext probe marker absent from physical NIC capture
+[16:20:07] === C. guard crash persistence (failure restart disabled, tunnel stopped) ===
+[16:20:11] PASS: C: guard Active before crash test
+[16:20:11] packet capture started: C-guard-crash (NIC components 2,3,4) -> C:\Users\<user>\ROshield-Retest\secver-2522\no-leak\no-leak-20270102-161925\C-guard-crash.etl
+[16:20:12] PASS: C: 18 persistent WFP filters survive guard crash + tunnel stop
+[16:20:13] PASS: C: ICMP echo block rules survive guard crash
+[16:20:20] env[C-direct] exit=28: C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-F904D33D8E4D47DCA8D249867DE0C51F
+    curl: (28) Resolving timed out after 6009 milliseconds | EXIT=28 
+[16:20:20] PASS: C: RobloxEnv direct HTTP still blocked while guard is dead
+[16:20:30] env[C-dns] exit=0: C:\Windows\System32\nslookup.exe example.com <ipv4>
+    *** Request to UnKnown timed-out |  | DNS request timed out. |     timeout was 2 seconds. | Server:  UnKnown | Address:  <ipv4> |  | DNS request timed out. |     timeout was 2 seconds. | DNS request timed out. |     timeout was 2 seconds. | DNS request timed out. |     timeout was 2 seconds. | DNS request timed out. |     timeout was 2 seconds. | EXIT=0 
+[16:20:30] PASS: C: RobloxEnv DNS blocked while guard is dead (persistent DNS filters)
+[16:20:32] env[C-ping4] exit=1: C:\Windows\System32\ping.exe -4 -n 2 -w 1000 <ipv4>
+     | Pinging <ipv4> with 32 bytes of data: | General failure. | General failure. |  | Ping statistics for <ipv4>: |     Packets: Sent = 2, Received = 0, Lost = 2 (100% loss), | EXIT=1 
+[16:20:32] PASS: C: RobloxEnv ICMPv4 echo blocked while guard is dead
+[16:20:34] env[C-ping6] exit=1: C:\Windows\System32\ping.exe -6 -n 2 -w 1000 <ipv6>
+     | Pinging <ipv6> with 32 bytes of data: | General failure. | General failure. |  | Ping statistics for <ipv6>: |     Packets: Sent = 2, Received = 0, Lost = 2 (100% loss), | EXIT=1 
+[16:20:34] PASS: C: RobloxEnv ICMPv6 echo blocked while guard is dead
+[16:20:37] packet capture stopped: C-guard-crash; pcapng=True; text=True
+[16:20:37] PASS: C: plaintext probe marker absent from physical NIC capture
+[16:20:37] C: restore guard service and verify recovery
+[16:20:38] PASS: C: guard restarted and returned to Idle after crash recovery
+[16:20:40] PASS: C: recovery removed WFP filters after environment was emptied
+[16:20:40] PASS: C: recovery removed ICMP echo rules
+[16:20:41] PASS: C: host HTTPS restored after recovery
+[16:20:41] === D. WireGuard service process killed while active ===
+[16:20:45] PASS: D: guard Active before WireGuard kill
+[16:20:47] PASS: D: guard auto-disarmed after WireGuard process death
+[16:20:48] env[D-direct] exit=-1: C:\Windows\System32\curl.exe -4 -sS --max-time 6 -o NUL http://example.com/?probe=ROBLOXVPN-LEAK-PROBE-F904D33D8E4D47DCA8D249867DE0C51F
+[16:20:48] PASS: D: RobloxEnv direct HTTP fails after WireGuard process death
+[16:20:50] PASS: D: host HTTPS restored after WireGuard process death
+[16:20:50] === E. launch before VPN readiness (tunnel service disabled) ===
+[16:21:06] FAIL: E: no RobloxPlayerBeta process was created when VPN could not start
+[16:21:07] FAIL: E: guard stayed Idle when VPN readiness failed
+[16:21:07] === ProgramData / ACL / Ed25519 security unit tests (elevated) ===
+[16:21:07] RobloxVPN security unit tests (non-mutating where possible)
+[16:21:07] PASS  filesystem: normal file opens via handle identity
+[16:21:07] PASS  filesystem: directory junction is rejected
+[16:21:07] PASS  filesystem: path through junction fails handle identity
+[16:21:07] PASS  filesystem: atomic write rejects junction parent
+[16:21:07] PASS  filesystem: atomic write leaves no temp files
+[16:21:07] PASS  filesystem: handle identity mismatch against another path rejected
+[16:21:07] PASS  ed25519: valid signature accepted
+[16:21:07] PASS  ed25519: tampered manifest rejected
+[16:21:07] PASS  ed25519: expired manifest rejected
+[16:21:07] PASS  ed25519: future signedAt rejected
+[16:21:07] PASS  ed25519: unknown key id rejected
+[16:21:07] PASS  ed25519: revoked key rejected
+[16:21:07] PASS  ed25519: rotation accepts old and new key while both trusted
+[16:21:07] PASS  ed25519: overlong lifetime rejected
+[16:21:07] PASS  ed25519: key outside validity window rejected
+[16:21:07] PASS  ed25519: not-yet-valid key rejected
+[16:21:07] PASS  ed25519: repository feeds verify with pinned production key
+[16:21:07] PASS  cng: software KSP seals Ed25519 seed and signs a manifest
+[16:21:17] PASS  cng: TPM-backed key seals Ed25519 seed and signs a manifest (needs TPM)
+[16:21:17] PASS  updateservice: legacy manifest reader accepts signed feed
+[16:21:17] PASS  update service: signed downgrade manifest rejected
+[16:21:17] PASS  update service: unsigned manifest rejected
+[16:21:17] PASS  update service: tampered signed manifest rejected
+[16:21:17] PASS  update service: signed stable feed accepted
+[16:21:17] PASS  update service: installer product name accepts ROshield and legacy Roblox VPN
+[16:21:17] PASS  branding: protocol ids and feed URL stay compatible with 2.5.18
+[16:21:17] PASS  filesystem: pre-created directory ACL + junction (requires admin)
+[16:21:17] 
+[16:21:17] RESULT pass=27 fail=0 skip=0
+[16:21:17] PASS: security unit tests (incl. elevated pre-created directory ACL/junction test)
+[16:21:17] RESULT: FAIL (41 checks, 2 failures, 0 skips)
+[16:21:22] Evidence directory: C:\Users\<user>\ROshield-Retest\secver-2522\no-leak\no-leak-20270102-161925
+

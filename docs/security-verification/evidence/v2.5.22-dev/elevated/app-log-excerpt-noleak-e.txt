@@ -1,0 +1,14 @@
+﻿# Sanitized excerpt of C:\ProgramData\RobloxVPN\logs\app.log (IPs redacted)
+# Shows NoLeak scenario E: the guard re-enabled the disabled tunnel service, the VPN became
+# Active with US egress, and Roblox launched only after isolation was active.
+
+2027-01-02 16:20:50 [INFO] Guard: stopping session (stop-environment).
+2027-01-02 16:20:51 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty.
+2027-01-02 16:20:52 [INFO] Guard: activation requested by process 10760.
+2027-01-02 16:20:55 [INFO] Guard: isolation active (RobloxEnv only); tunnel LUID 14918723538255872; egress <ipv6> (US).
+2027-01-02 16:20:57 [INFO] Roblox launched as RobloxEnv, pid 13992.
+2027-01-02 16:21:07 [INFO] Guard: stopping session (owner-lost).
+2027-01-02 16:21:07 [INFO] Stopped 1 process(es) owned by the environment account.
+2027-01-02 16:21:08 [INFO] Guard: session stopped; protective filters removed after confirming RobloxEnv is empty.
+2027-01-02 16:21:08 [INFO] Guard: Removed Roblox auto-start from the environment account.
+
